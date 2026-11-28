@@ -44,6 +44,7 @@ func _run() -> void:
 
 	_check_scene(stage)
 	_check_boot_routing()
+	_check_textures(stage)
 	_check_timeline(stage)
 	_check_pivots(stage)
 	await _check_camera(stage)
@@ -74,6 +75,19 @@ func _check_scene(stage) -> void:
 		"pixel_size is the live 3D idle height over the illustrated idle (%0.6f m/px)" % sprite.pixel_size)
 	_check(sprite.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
 		"cast shadow is off by default (ellipse shadow is the default)")
+	# The Web build is GL Compatibility / WebGL2: two-sided drawing means a billboard whose normal
+	# faces away still draws, `shaded = false` keeps the illustrated colour (no light rig on a
+	# billboard that has no meaningful normal), and blend transparency plus a 0.22 alpha scissor
+	# keeps the antialiased silhouette while dropping the near-invisible baked shadow.
+	_check(sprite.double_sided, "sprite is double-sided (a flipped billboard still draws)")
+	_check(sprite.transparent and sprite.alpha_cut == SpriteBase3D.ALPHA_CUT_DISCARD
+		and is_equal_approx(sprite.alpha_scissor_threshold, 0.22),
+		"transparent blend + 0.22 alpha scissor: the art's own alpha is composited, not discarded")
+	_check(sprite.visible and sprite.position.z == 0.0
+		and (stage.get("actor") as Node3D).position.z == 0.0,
+		"the sprite is visible at world z 0.0 — the fighters' plane, not behind the camera")
+	_check(is_equal_approx(sprite.pixel_size, 0.003160) and sprite.pixel_size > 0.0,
+		"pixel_size is non-zero (%.6f m/px) so the quad has real world size" % sprite.pixel_size)
 	_check(stage.get("hud") != null, "preview HUD exists")
 	var arena3d = stage.get("arena")
 	_check(not arena3d.is_processing(), "the arena's own camera/beat process is frozen")
@@ -94,6 +108,35 @@ func _check_boot_routing() -> void:
 		"boot gate: ?sprite=1 is found among other parameters")
 	_check(title_script.should_boot_sprite_test("") == false,
 		"boot gate: an empty query boots the normal title screen")
+
+
+## The nine PNGs through the same `ResourceLoader` path the browser build uses. This is the check
+## that fails LOUDLY instead of drawing an invisible sprite: a stripped pack, a failed import or a
+## 0×0 texture is a hard FAIL here, not a silent `PlaceholderTexture2D` on screen.
+func _check_textures(stage) -> void:
+	var paths := ["idle_01.png", "walk_01_contact_a.png", "walk_02_pass_a.png",
+		"walk_03_contact_b.png", "walk_04_pass_b.png", "box_01_windup.png", "box_02_contact.png",
+		"box_03_followthrough.png", "guard_01.png"]
+	var table: Dictionary = stage.get("FRAME_TEXTURES")
+	_check(table.size() == 9, "all 9 legacy_feedback PNGs are statically preloaded (%d entries)"
+		% table.size())
+	for path in paths:
+		var tex := ResourceLoader.load("res://assets/sprites/legacy_feedback/" + path) as Texture2D
+		var dims := "NULL"
+		var ok := false
+		if tex != null:
+			dims = "%d×%d %s" % [tex.get_width(), tex.get_height(), tex.get_class()]
+			ok = tex.get_width() > 0 and tex.get_height() > 0 and not (tex is PlaceholderTexture2D)
+		_check(ok, "ResourceLoader: %s → %s" % [path, dims])
+	var live: Array = stage.get("_textures")
+	var no_placeholder := true
+	for t in live:
+		if t == null or t is PlaceholderTexture2D or t.get_width() <= 0:
+			no_placeholder = false
+	_check(live.size() == 10 and no_placeholder,
+		"the timeline holds %d loaded frames, none a PlaceholderTexture2D" % live.size())
+	_check(String(stage.get("_load_summary")).begins_with("FRAMES 9/9"),
+		"HUD frame summary reports every PNG imported (%s)" % stage.get("_load_summary"))
 
 
 func _check_timeline(stage) -> void:
@@ -120,13 +163,42 @@ func _check_pivots(stage) -> void:
 	var sprite: Sprite3D = stage.get("sprite")
 	var actor: Node3D = stage.get("actor")
 	_check(is_equal_approx(actor.position.y, 0.0), "the actor root sits on world y 0 (the sand)")
-	# The pivot is at the sprite's own origin, so the foot anchor is exactly on the sand plane.
+	# A centred quad with a zero offset leaves exactly one placement: the node's own position.
+	# The sole and crown below are DERIVED from that position and the picture's own geometry,
+	# which is what catches a figure anchored under the sand (the invisible-sprite bug) — a
+	# check that only measured points at y ≥ 0 could never see it.
+	_check(sprite.centered and sprite.offset.is_equal_approx(Vector2.ZERO),
+		"the quad is centred on its node origin with a zero pixel offset (no corner maths)")
 	var pivots: Array = stage.get("_pivots")
-	var pivot: Vector2 = pivots[0]
-	var want := Vector2(-pivot.x, -pivot.y)
-	_check(sprite.offset.is_equal_approx(want),
-		"foot pivot (%.1f, %.1f) is placed at the sprite origin" % [pivot.x, pivot.y])
-	# Every frame's offset differs only by its own pivot, so nothing is re-scaled per frame.
+	var textures: Array = stage.get("_textures")
+	var anchors: Array = stage.get("_anchors")
+	var px := sprite.pixel_size
+	var idle_tex: Texture2D = textures[0]
+	var pivot0: Vector2 = pivots[0]
+	var anchor: Vector3 = sprite.position
+	var half_h := float(idle_tex.get_height()) * 0.5
+	var sole_y := anchor.y + (half_h - pivot0.y) * px
+	var crown_y := anchor.y + (half_h - (pivot0.y - 488.0)) * px
+	_check(absf(sole_y) <= 0.002,
+		"the authored sole row %.0f lands ON the sand (world y %+.4f m)" % [pivot0.y, sole_y])
+	_check(absf(crown_y - 1.542) <= 0.005,
+		"the illustrated crown (488 px above the sole) is 1.542 m up (%.3f m)" % crown_y)
+	_check(sole_y > -0.05 and crown_y > 1.0,
+		"the figure stands above the sand instead of being buried under it")
+	# Every frame (walk keys are a different image size and pivot) puts its own sole on y 0.
+	var worst := 0.0
+	var worst_label := ""
+	for i in pivots.size():
+		var pivot: Vector2 = pivots[i]
+		var tex: Texture2D = textures[i]
+		var a: Vector3 = anchors[i]
+		var off := absf(a.y + (float(tex.get_height()) * 0.5 - pivot.y) * px)
+		if off > worst:
+			worst = off
+			worst_label = String((stage.get("_labels") as PackedStringArray)[i])
+	_check(worst <= 0.002,
+		"every frame's own pivot row lands on the sand (worst %s at %+.4f m)" % [worst_label, worst])
+	# Every frame's anchor differs only by its own pivot, so nothing is re-scaled per frame.
 	var same_scale := true
 	for i in pivots.size():
 		if not is_equal_approx(sprite.pixel_size, 1.542 / 488.0):
@@ -154,6 +226,19 @@ func _check_camera(stage) -> void:
 			% [heights[0], heights[1], heights[2]])
 	_check(camera.fov == 30.0 and is_equal_approx(camera.position.z, 4.10),
 		"default lens is the match fight camera (fov 30°, 4.10 m)")
+	# The actor is drawn only if the camera actually sees it: feet, mid-body and crown all project
+	# inside the viewport and test inside the camera frustum.
+	var view: Rect2 = stage.get_viewport().get_visible_rect()
+	var seen := true
+	for height in [0.0, 0.77, 1.542]:
+		var point := Vector3(0.0, height, 0.0)
+		if not camera.is_position_in_frustum(point) or not view.has_point(camera.unproject_position(point)):
+			seen = false
+	_check(seen, "the sprite at (0, 0…1.54, 0) sits inside the fight camera's frustum and viewport")
+	# The HUD names the file actually on screen, with the size its texture loaded at.
+	var line := String(stage.call("_status_line"))
+	_check(line.contains("idle_01.png") and line.contains("1536×1024"),
+		"HUD status line carries the active frame's filename and dimensions (%s)" % line)
 
 
 func _check_gates(stage) -> void:

@@ -144,6 +144,8 @@ jobs:
           test -s "$out/index.html"
           # GitHub Pages runs Jekyll otherwise and drops `_`-prefixed files.
           touch "$out/.nojekyll"
+          # Never publish without it: a silent Jekyll pass is what hides Godot's own assets.
+          test -f "$out/.nojekyll"
           cd "$out"
           git init -q
           git checkout -q --orphan main

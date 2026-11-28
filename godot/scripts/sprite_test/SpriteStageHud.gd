@@ -20,6 +20,7 @@ const GOLD := Color(1.0, 0.86, 0.32, 1.0)
 var stage: Node = null
 
 var _buttons: Dictionary = {}
+var _load: Label = null
 var _status: Label = null
 var _sheet: TextureRect = null
 var _sheet_caption: Label = null
@@ -95,6 +96,15 @@ func _ready() -> void:
 	legend.add_theme_font_size_override("font_size", 10)
 	legend.add_theme_color_override("font_color", DIM)
 	column.add_child(legend)
+
+	# Frame/template readout: "FRAMES 9/9 PNGs · all imported". It is the one line that says the
+	# illustrated art actually made it into the build — an empty or 0×0 texture can never draw.
+	_load = Label.new()
+	_load.name = "Frames"
+	_load.add_theme_font_override("font", FONT)
+	_load.add_theme_font_size_override("font_size", 10)
+	_load.add_theme_color_override("font_color", GOLD)
+	column.add_child(_load)
 
 	_status = Label.new()
 	_status.name = "Status"
@@ -208,6 +218,8 @@ func _on_ellipse_opacity(v: float) -> void:
 func refresh() -> void:
 	if stage == null:
 		return
+	if _load != null:
+		_load.text = String(stage.get("_load_summary"))
 	var camera_mode: int = int(stage.get("camera_mode"))
 	var shadow_mode: int = int(stage.get("shadow_mode"))
 	var footwork: int = int(stage.get("footwork"))

@@ -8585,3 +8585,159 @@ its two local strings.
   `cf37f6e` (O8: preview `index.pck` 51,386,664 B), and this change only edits one GDScript file.
 * **The URL is expected, not confirmed.** `?sprite=1` routing is proven at the parser level; the
   live `JavaScriptBridge` read and the browser's own query string have not been exercised.
+## PART P — INVISIBLE FEEDBACK SPRITE IN THE WEB PREVIEW (2026-11-28, `preview/sprite-test`)
+
+Owner brief: *"FIX INVISIBLE FEEDBACK SPRITE IN WEB PREVIEW + ADD .nojekyll."* Fully autonomous.
+Worked in a private worktree on `work/sprite-visible` at `7640f7d` (`preview/sprite-test` was
+checked out by another chat), pushed ff-only to `origin/preview/sprite-test`. `main`,
+`feature/3d-cel-shaded`, `work/stage-cleanup` and production `gh-pages` were not touched.
+
+### P1. What was actually wrong (and it was not the textures)
+
+The brief's leading hypothesis was that the Web exporter stripped the nine
+`godot/assets/sprites/legacy_feedback/` PNGs from `index.pck`. **That was not the cause.** A
+`Web Preview` build was exported here and inspected in a real browser: `strings index.pck | grep
+legacy_feedback` already listed all nine textures plus their `.import` remaps, the browser console
+was **clean** (no `push_error`, no missing-resource line), and the sprite was still invisible —
+the beach, the sand, the contact ellipse and the HUD all drew, with an empty patch of beach
+exactly where Feedback should stand.
+
+The real cause was **quad placement**. `_style_sprite()` set `centered = false` and `_set_frame()`
+set `offset = Vector2(-pivot.x, -pivot.y)` — i.e. `(-768, -900)` on a 1536×1024 frame. With a
+non-centred quad that is the picture's top-left *corner* offset, not the pivot: the quad landed at
+world y −2.84…+0.39 m, so the whole 1.54 m figure sat **2.45 m under the sand plane**, hidden by
+the opaque beach. The only part left above ground was the empty 124 px margin below the sole
+(row 900…1024 of the PNG), which is transparent — hence "an invisible Feedback whose contact
+shadow is still in the right place". Every existing check passed, because each one measured
+points at y ≥ 0 (`unproject_position(Vector3(0, 0, 0))`, `sprite.offset == -pivot`) instead of the
+quad.
+
+The fix removes the ambiguity instead of re-deriving a corner formula: the quad is **`centered`
+with `offset = Vector2.ZERO`**, and the anchoring is the sprite **node position**, computed once
+per frame by the new `_anchor_for()`:
+
+```
+texture pixel (u, v) on a centred quad sits at local
+    x = (u − w/2)·pixel_size,   y = (h/2 − v)·pixel_size
+node position = −(that, at the pivot)  →  sole row on the actor origin
+```
+
+`idle_01.png` (1536×1024, pivot 768,900) → node `(0, +1.226, 0)`; a walk key (460×620, pivot
+229.7,566) → `(0.001, +0.809, 0)`. Anchors are precomputed in `_build_timeline()` into
+`_anchors: Array[Vector3]`, so a frame swap is still one texture reference plus one `Vector3`
+write — **no per-frame allocation** was added anywhere.
+
+### P2. `godot/scripts/sprite_test/SpriteStageTest.gd`
+
+* **Nine static preloads** (`TEX_IDLE … TEX_GUARD`) plus a `FRAME_TEXTURES` dictionary keyed by
+  filename. `_build_timeline()` now reads that table and never calls `load(path)`, so the frames
+  are hard dependencies in `index.pck` by construction; a runtime path string is not a dependency
+  the exporter walks, and a stripped PNG used to fall back to a `PlaceholderTexture2D` (draws
+  nothing) with only a `push_warning`. Every entry is now re-checked on boot: null, 0×0 or
+  placeholder is a `push_error` into the browser console.
+* `_load_summary` (`"FRAMES 9/9 PNGs · all imported"`) and `_file_labels`
+  (`"idle_01.png 1536×1024"`) are built once and shown by the HUD; `_status_line()` carries the
+  **active frame's filename and the size its texture actually loaded at**.
+* `_style_sprite()`: `centered = true`, `offset = Vector2.ZERO` (new); `billboard`,
+  `shaded = false`, `double_sided = true`, `transparent = true`,
+  `alpha_cut = ALPHA_CUT_DISCARD` @ `0.22`, `pixel_size = 0.003160` and
+  `cast_shadow = OFF` were already correct for WebGL2 and are now asserted.
+* `_anchor_for()` + `_anchors`; `_set_frame()` writes `sprite.position` and the ghost's
+  `position` (z `GHOST_DEPTH = −0.004`) instead of `offset`.
+* Stage props: `booth_on`/`speakers_on` were already `false` and `stage_props_enabled` is
+  `false` in `_build_stage()`; the illustrated Afternoon/Sunset/Night backdrops stay unobstructed
+  (re-verified in the browser through a light cycle — see P6). No change needed.
+
+### P3. `godot/scripts/sprite_test/SpriteStageHud.gd`
+
+One new gold `Label` under the key legend showing `_load_summary`, refreshed in `refresh()` —
+the line that says whether the illustrated art actually made it into the build.
+
+### P4. `godot/tools/sprite_stage_check.gd` — suite 47 → 69 checks
+
+New `_check_textures()`: the preload table has 9 entries; **all nine PNGs are loaded through
+`ResourceLoader.load()` exactly as the Web build does** and must be non-null, non-placeholder and
+> 0×0 (9 checks); the timeline holds 10 loaded frames with no `PlaceholderTexture2D`; the HUD
+summary starts `FRAMES 9/9`.
+
+Assertions added (23 new, 1 replaced — itemised, which is the RULES requirement):
+
+| # | Assertion |
+| --- | --- |
+| 1 | `sprite is double-sided (a flipped billboard still draws)` |
+| 2 | `transparent blend + 0.22 alpha scissor: the art's own alpha is composited, not discarded` |
+| 3 | `the sprite is visible at world z 0.0 — the fighters' plane, not behind the camera` |
+| 4 | `pixel_size is non-zero (0.003160 m/px) so the quad has real world size` |
+| 5 | `all 9 legacy_feedback PNGs are statically preloaded (9 entries)` |
+| 6–14 | `ResourceLoader: <file> → 1536×1024 CompressedTexture2D` ×9 |
+| 15 | `the timeline holds 10 loaded frames, none a PlaceholderTexture2D` |
+| 16 | `HUD frame summary reports every PNG imported (FRAMES 9/9 PNGs · all imported)` |
+| 17 | `the sprite at (0, 0…1.54, 0) sits inside the fight camera's frustum and viewport` |
+| 18 | `HUD status line carries the active frame's filename and dimensions (…)` |
+| 19 | `the quad is centred on its node origin with a zero pixel offset (no corner maths)` |
+| 20 | `the authored sole row 900 lands ON the sand (world y -0.0000 m)` |
+| 21 | `the illustrated crown (488 px above the sole) is 1.542 m up (1.542 m)` |
+| 22 | `the figure stands above the sand instead of being buried under it` |
+| 23 | `every frame's own pivot row lands on the sand (worst idle 0 at +0.0000 m)` |
+
+Removed/replaced: `foot pivot (768.0, 900.0) is placed at the sprite origin`, which asserted
+`offset == −pivot` — the exact formula that produced the bug. Its replacement (#19–#23) derives
+the sole and crown from the **node's own state** and the picture geometry, so anchoring the figure
+under the sand now fails headlessly.
+
+### P5. `.github/workflows/deploy-sprite-preview.yml` — `.nojekyll`
+
+`.nojekyll` was **already written** at `7640f7d` (`touch "$out/.nojekyll"` in the publish step,
+before `git init`/`git add -A`, matching `deploy-web.yml`), so item 2 needed no functional change.
+A guard was added so a future edit cannot silently drop it:
+`test -f "$out/.nojekyll"` immediately after the `touch`, failing the publish step instead of
+quietly serving a Jekyll build that eats `_`-prefixed files.
+
+### P6. Verification actually run
+
+Godot 4.5 stable headless (`/tmp/godot/Godot_v4.5-stable_linux.x86_64`), `--headless --path godot
+--import` first, in the `work/sprite-visible` worktree based on `7640f7d`:
+
+| Suite | Baseline | After | FAIL |
+| --- | --- | --- | --- |
+| `headless_roster_check` | 505 | 505 | 0 |
+| `live_match_check` | 676 | 676 | 0 |
+| `facing_audit` | 310 | 310 | 0 |
+| `animation_feel_audit` | 444 | 444 | 0 |
+| `sprite_stage_check` | 47 | **69** | 0 |
+
+**This pass was also verified in a real browser, not only headlessly.** The actual `Web Preview`
+preset was exported here (`--headless --export-release "Web Preview" …/index.html`; export
+templates `Godot_v4.5-stable_export_templates.tpz`), served over HTTP and opened in the Cloud
+browser at `?sprite=1` on a 1280×720 canvas:
+
+* **Before the fix**: beach, painted sky, 3D sand, contact ellipse and the full HUD drawn;
+  **no Feedback**; `index.pck` contained all nine PNGs; console clean; `CAST` shadow mode also
+  produced no fighter shadow (the quad was under the ground).
+* **After the fix**: Feedback stands on the sand at the fight camera, sole on the sand line, soft
+  contact ellipse under him, walk frames travelling, HUD showing `FRAMES 9/9 PNGs · all imported`
+  and the active `file 1536×1024` readout. Re-checked after pressing **L** through
+  AFTERNOON → SUNSET: the illustrated backdrop re-grades, the sprite stays visible and the booth
+  and speaker towers stay **off** (the prop gate survives a phase change).
+
+Screenshots of the local server were scratch files and are not committed.
+
+### P7. Rules compliance and limitations
+
+* Only `preview/sprite-test` (via `work/sprite-visible`) was written. `git status` on the final
+  tree lists exactly four modified files: `godot/scripts/sprite_test/SpriteStageTest.gd`,
+  `godot/scripts/sprite_test/SpriteStageHud.gd`, `godot/tools/sprite_stage_check.gd`,
+  `.github/workflows/deploy-sprite-preview.yml`.
+* `git diff --name-only 7640f7d -- godot/scripts/BaseFighter.gd godot/scripts/fighters
+  godot/scripts/match godot/scripts/rhythm godot/scripts/stages godot/scenes/BaseFighter.tscn
+  docs` is **empty**: attack frame data, combat/displacement, the 132 BPM walk keys, Crowd Hype,
+  the 31 Patois entries and the 22 comic callouts are untouched, and no `/docs` export changed.
+* No per-frame allocation added: the new work is `_ready()`-time (preloads, anchors, labels) plus
+  the per-swap `Vector3` copy that replaced the per-swap `Vector2` offset write.
+* **Not verified**: the GitHub Actions job itself (it needs the preview repository and
+  `PREVIEW_DEPLOY_TOKEN`) and the deployed site at
+  `https://geefense.github.io/Sound-Clash-Brawl-Preview/?sprite=1`. What *was* verified is the
+  same preset built by the same commands, in a browser. Mobile/Chromebook touch buttons and the
+  contact-sheet capture on a real device remain an owner check.
+* The temporary diagnostic script and both export directories were removed; only `/tmp/godot`
+  (the pinned engine) was left behind.

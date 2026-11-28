@@ -21,6 +21,37 @@ extends Node3D
 ## displayed frame or the sampled tick changes (≈10 Hz at most), never every frame.
 
 const FRAME_DIR := "res://assets/sprites/legacy_feedback/"
+## Every illustrated frame is a static `preload`, never a `load()` by path string. A path built
+## at runtime is not a dependency the exporter walks, so the Web build could ship a pack without
+## the PNG and boot a `PlaceholderTexture2D` — which draws NOTHING: an invisible Feedback with
+## no error on screen. A `preload` is a hard dependency in `index.pck`, so the nine frames travel
+## with the build by construction. The boot path still re-checks each texture's size (see
+## `_build_timeline`) and `tools/sprite_stage_check.gd` loads all nine through `ResourceLoader`,
+## so a 0×0 or null texture fails loudly instead of drawing an empty quad.
+const TEX_IDLE := preload("res://assets/sprites/legacy_feedback/idle_01.png")
+const TEX_WALK_CONTACT_A := preload("res://assets/sprites/legacy_feedback/walk_01_contact_a.png")
+const TEX_WALK_PASS_A := preload("res://assets/sprites/legacy_feedback/walk_02_pass_a.png")
+const TEX_WALK_CONTACT_B := preload("res://assets/sprites/legacy_feedback/walk_03_contact_b.png")
+const TEX_WALK_PASS_B := preload("res://assets/sprites/legacy_feedback/walk_04_pass_b.png")
+const TEX_BOX_WINDUP := preload("res://assets/sprites/legacy_feedback/box_01_windup.png")
+const TEX_BOX_CONTACT := preload("res://assets/sprites/legacy_feedback/box_02_contact.png")
+const TEX_BOX_FOLLOWTHROUGH := preload("res://assets/sprites/legacy_feedback/box_03_followthrough.png")
+const TEX_GUARD := preload("res://assets/sprites/legacy_feedback/guard_01.png")
+
+## The same nine textures, keyed by the filename the timeline names. One table, so a frame can
+## never be added to `FRAMES` without its preload (the loader would fail loudly on boot).
+const FRAME_TEXTURES := {
+	"idle_01.png": TEX_IDLE,
+	"walk_01_contact_a.png": TEX_WALK_CONTACT_A,
+	"walk_02_pass_a.png": TEX_WALK_PASS_A,
+	"walk_03_contact_b.png": TEX_WALK_CONTACT_B,
+	"walk_04_pass_b.png": TEX_WALK_PASS_B,
+	"box_01_windup.png": TEX_BOX_WINDUP,
+	"box_02_contact.png": TEX_BOX_CONTACT,
+	"box_03_followthrough.png": TEX_BOX_FOLLOWTHROUGH,
+	"guard_01.png": TEX_GUARD,
+}
+
 ## Preloaded, not a global `class_name`: the production export drops both files, and a
 ## `class_name` would leave the test helper registered in the shared global class cache.
 const HUD_SCRIPT := preload("res://scripts/sprite_test/SpriteStageHud.gd")
@@ -49,6 +80,8 @@ const LONG_DISTANCE := 7.8206
 const ORTHO_SIZE := 2.1971
 
 const WALK_WRAP_M := 3.0
+## The ghost frame's depth behind the live one, in metres.
+const GHOST_DEPTH := -0.004
 
 const FRAMES := [
 	{"name": "idle", "index": 0, "file": "idle_01.png", "pivot": Vector2(768.0, 900.0), "hold": 0.4545, "walk": false},
@@ -104,6 +137,16 @@ var _durations: PackedFloat32Array = PackedFloat32Array()
 var _walk_flags: PackedByteArray = PackedByteArray()
 var _pivots: Array[Vector2] = []
 var _labels: PackedStringArray = PackedStringArray()
+## `file 1536×1024` per timeline entry, built once — the HUD reads the active frame's own file
+## and the dimensions the texture actually loaded at, so a wrong or missing import is visible.
+var _file_labels: PackedStringArray = PackedStringArray()
+## `FRAMES 9/9 PNGs · …`, shown in the HUD panel and asserted by the headless check.
+var _load_summary: String = ""
+## Where the sprite NODE must sit for its authored foot pivot to land on the actor's origin,
+## one Vector3 per entry, built once. The quad itself stays `centered` with a zero offset, so
+## the anchoring uses the one documented placement instead of `offset`'s pixel corner maths —
+## see `_anchor_for`.
+var _anchors: Array[Vector3] = []
 var _cursor: int = 0
 var _frame_age: float = 0.0
 var _shown_tick: int = -1
@@ -131,18 +174,55 @@ func _ready() -> void:
 
 
 # ---------------------------------------------------------------- construction
+## Reads the `preload`ed table — never a runtime path. A null or 0×0 texture is a hard
+## `push_error` (a stripped pack shows up in the browser console instead of silently drawing an
+## empty quad) and it is counted into `_load_summary`, which the HUD prints and the check reads.
 func _build_timeline() -> void:
+	var loaded_pngs := 0
+	var missing: PackedStringArray = PackedStringArray()
+	var seen: PackedStringArray = PackedStringArray()
 	for spec in FRAMES:
-		var tex := load(FRAME_DIR + String(spec["file"])) as Texture2D
-		if tex == null:
-			push_warning("SpriteStageTest: missing frame %s" % spec["file"])
+		var file := String(spec["file"])
+		var tex := FRAME_TEXTURES.get(file) as Texture2D
+		var ok := tex != null and tex.get_width() > 0 and tex.get_height() > 0
+		if not ok:
+			push_error("SpriteStageTest: frame %s loaded no texture (null or 0×0)" % file)
+			if not missing.has(file):
+				missing.append(file)
 			tex = PlaceholderTexture2D.new()
+		if not seen.has(file):
+			seen.append(file)
+			if ok:
+				loaded_pngs += 1
 		_textures.append(tex)
 		_durations.append(float(spec["hold"]))
 		_walk_flags.append(1 if spec["walk"] else 0)
 		_pivots.append(spec["pivot"])
 		_labels.append("%s %d" % [spec["name"], int(spec["index"])])
+		_file_labels.append("%s %d×%d" % [file, tex.get_width(), tex.get_height()])
+		_anchors.append(_anchor_for(tex, spec["pivot"]))
 		loop_seconds += float(spec["hold"])
+	_load_summary = "FRAMES %d/%d PNGs · %s" % [loaded_pngs, FRAME_TEXTURES.size(),
+		"all imported" if missing.is_empty() else "MISSING %s" % ", ".join(missing)]
+
+
+## How the picture is anchored, stated once. The quad is `centered`, so it spans ±size/2 around
+## the node origin and texture pixel (u, v) sits at local
+##   x = (u − w/2)·pixel_size,  y = (h/2 − v)·pixel_size
+## (Godot's centred quad is unambiguous in both axes). Placing the node at the negative of that
+## for the authored pivot puts the sole row exactly on the actor origin — y 0 on the sand.
+##
+## This is deliberately NOT `offset = −pivot` with `centered = false`. That put the picture's
+## TOP-LEFT corner on the pivot, which dropped the whole 1.54 m figure 2.45 m BELOW the sand
+## plane; the opaque beach hid all of it and the only part left above ground was the empty
+## 124 px margin under the sole. That is the invisible Feedback the Web preview showed, and no
+## existing check could see it because every one of them measured points at y ≥ 0 instead of
+## the quad. `tools/sprite_stage_check.gd` now derives the sole and crown from the node's own
+## position, so the same mistake fails headlessly.
+func _anchor_for(tex: Texture2D, pivot: Vector2) -> Vector3:
+	var w := float(tex.get_width())
+	var h := float(tex.get_height())
+	return Vector3((w * 0.5 - pivot.x) * PIXEL_SIZE, (pivot.y - h * 0.5) * PIXEL_SIZE, 0.0)
 
 
 ## The shipped beach stage, built exactly as a match builds it (`Arena3D._ready`). Its own
@@ -186,7 +266,12 @@ func _style_sprite(s: Sprite3D) -> void:
 	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	s.alpha_scissor_threshold = 0.22
 	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	s.centered = false
+	# Centred quad + zero pixel offset: the only placement that then exists is the node position,
+	# which `_anchor_for` derives from the frame's own pivot. Nothing here depends on how a
+	# `centered = false` quad's corner is offset in pixels, which is where the invisible sprite
+	# came from.
+	s.centered = true
+	s.offset = Vector2.ZERO
 	s.pixel_size = PIXEL_SIZE
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -269,8 +354,8 @@ func _process(delta: float) -> void:
 	_refresh_hud_throttled()
 
 
-## The frame swap is the only work a new frame costs: one texture reference, two offsets, and
-## the outgoing frame handed to the ghost. No allocation.
+## The frame swap is the only work a new frame costs: one texture reference, one anchor and the
+## outgoing frame handed to the ghost. No allocation.
 func _set_frame(index: int, force: bool) -> void:
 	if sprite == null:
 		return
@@ -278,11 +363,12 @@ func _set_frame(index: int, force: bool) -> void:
 	if not force and sprite.texture == tex:
 		_shown_label = _labels[index]
 		return
+	var anchor := _anchors[index]
 	if ghost != null and sprite.texture != null:
 		ghost.texture = sprite.texture
-		ghost.offset = sprite.offset
+		ghost.position = Vector3(anchor.x, anchor.y, GHOST_DEPTH)
 	sprite.texture = tex
-	sprite.offset = Vector2(-_pivots[index].x, -_pivots[index].y)
+	sprite.position = anchor
 	_shown_label = _labels[index]
 
 
@@ -297,11 +383,14 @@ func _refresh_hud_throttled() -> void:
 	hud.refresh_status(_status_line())
 
 
+## The active frame's own filename and the size its texture actually loaded at sit next to the
+## animation name, so the preview HUD answers "which file is on screen, and did it import?"
+## without opening a console.
 func _status_line() -> String:
 	var speed := _current_speed()
-	return "%s · tick %d · %s · %s · speed %.2f m/s · loop %.2f s%s" % [
-		_shown_label, tick, _camera_label(), _shadow_label(), speed, loop_seconds,
-		" · PAUSED" if paused else (" · 0.25×" if slow_motion else ""),
+	return "%s · %s · tick %d · %s · %s · speed %.2f m/s · loop %.2f s%s" % [
+		_shown_label, _file_labels[_cursor], tick, _camera_label(), _shadow_label(), speed,
+		loop_seconds, " · PAUSED" if paused else (" · 0.25×" if slow_motion else ""),
 	]
 
 

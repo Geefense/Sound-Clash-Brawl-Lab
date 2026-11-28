@@ -43,6 +43,7 @@ func _run() -> void:
 	await process_frame
 
 	_check_scene(stage)
+	_check_boot_routing()
 	_check_timeline(stage)
 	_check_pivots(stage)
 	await _check_camera(stage)
@@ -76,6 +77,23 @@ func _check_scene(stage) -> void:
 	_check(stage.get("hud") != null, "preview HUD exists")
 	var arena3d = stage.get("arena")
 	_check(not arena3d.is_processing(), "the arena's own camera/beat process is frozen")
+
+
+## The Web Preview boots straight into this stage only when the URL asks for it. The gate is
+## a pure query parser, so it is provable without a browser; the `web` feature guard and the
+## scene-exists guard stay in `TitleScreen._wants_sprite_test()`, which is why a desktop run or
+## the production export can never reach this scene even with the parameter present.
+func _check_boot_routing() -> void:
+	var title_script := load("res://scripts/ui/TitleScreen.gd")
+	_check(title_script != null, "the boot flow script loads for the query gate")
+	if title_script == null:
+		return
+	_check(title_script.should_boot_sprite_test("?sprite=1") == true,
+		"boot gate: ?sprite=1 boots the sprite stage")
+	_check(title_script.should_boot_sprite_test("?foo=1&sprite=1") == true,
+		"boot gate: ?sprite=1 is found among other parameters")
+	_check(title_script.should_boot_sprite_test("") == false,
+		"boot gate: an empty query boots the normal title screen")
 
 
 func _check_timeline(stage) -> void:

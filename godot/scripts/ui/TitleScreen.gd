@@ -487,10 +487,40 @@ func _draw_beat_toast(width: float) -> void:
 
 ## True only in a Web build that actually carries the sprite-test scene and was opened with
 ## `?sprite=1`. Nothing in a desktop build or the production Web export can enter this path.
+## The two engine/asset guards stay here; the query decision itself is the pure helper below,
+## so a headless check can prove the routing without a browser.
 func _wants_sprite_test() -> bool:
 	if not OS.has_feature("web"):
 		return false
 	if not ResourceLoader.exists("res://scenes/SpriteStageTest.tscn"):
 		return false
+	return should_boot_sprite_test(_web_search_query())
+
+
+## The browser's `window.location.search` (`"?sprite=1"`), or `""` when the JavaScript
+## bridge is missing or returns nothing. A browser that blocks the eval must still boot the
+## normal title screen, so this never fails hard.
+static func _web_search_query() -> String:
 	var raw = JavaScriptBridge.eval("window.location.search", true)
-	return raw != null and String(raw).contains("sprite=1")
+	if raw == null:
+		return ""
+	return String(raw)
+
+
+## Preview-only URL gate (2026-11-28): does this query string ask for the Sprite Stage Test?
+## A pure parse of the query — no engine feature, no browser, no file check — so it is
+## testable headlessly with a literal string. `?sprite=1`, `sprite=1` and any position among
+## other parameters (`?foo=1&sprite=1`) are true; `""`, `?sprite=0`, `?sprite` and
+## `?not_sprite=1` are false. Only the exact value `1` counts, so a stray parameter cannot
+## switch the build into the diagnostic scene by accident.
+static func should_boot_sprite_test(search_query: String) -> bool:
+	var query := search_query.strip_edges()
+	if query.begins_with("?"):
+		query = query.substr(1)
+	if query == "":
+		return false
+	for pair in query.split("&", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() == 2 and parts[0].uri_decode() == "sprite" and parts[1].uri_decode() == "1":
+			return true
+	return false

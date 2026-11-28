@@ -8495,3 +8495,93 @@ committed there would be deleted on the next production deploy. The current `gh-
 (`565d0ce`) has no preview folders at all. A preview was therefore **not** published: the Web
 Preview export is returned instead, and a preview route needs the production workflow to stop
 replacing the whole tree (or a separate preview branch/repository) before it can be safe.
+
+### O9. Separate Chromebook preview deploy for `?sprite=1` — November 28, 2026
+
+**Branch:** `preview/sprite-test`, based on `cf37f6e` ("Play the illustrated Feedback on the beach
+in a preview-only sprite stage"). `origin/preview/sprite-test` did **not** exist at task start
+(`git fetch origin --prune` listed only `main`, `gh-pages`, `feature/3d-cel-shaded`), so the branch
+was created from that commit and pushed fast-forward. `feature/3d-cel-shaded`, `main` and the Lab
+`gh-pages` branch are untouched; no history was rewritten and nothing was force-pushed.
+
+This closes the blocker recorded in O8, which said a preview could not be published because
+`deploy-web.yml` mirrors a fresh build over the **root of `gh-pages`** and would delete any preview
+folder there. The fix is the option O8 named: a separate repository.
+
+#### O9a. `?sprite=1` query routing
+
+* `godot/scripts/ui/TitleScreen.gd` — new `static func should_boot_sprite_test(search_query:
+  String) -> bool`. A pure parse of a query string: accepts `?sprite=1`, `sprite=1` and
+  `?sprite=1` in any position (`?foo=1&sprite=1`); rejects `""`, `?sprite=0`, `?sprite` (no
+  value) and `?not_sprite=1`. Only the exact value `1` counts. It reads no engine feature, no
+  browser and no file, which is what makes it testable headlessly.
+* `_wants_sprite_test()` keeps the two guards that must not be testable-by-string: it returns
+  false unless `OS.has_feature("web")` **and** `res://scenes/SpriteStageTest.tscn` exists, then
+  delegates the decision to the helper. A desktop run or the production Web export therefore
+  cannot enter the diagnostic scene even with the parameter present.
+* New `static func _web_search_query() -> String` reads `window.location.search` through
+  `JavaScriptBridge.eval(..., true)` and returns `""` when the bridge is missing or returns
+  nothing. It is only reached after the `web` guard, and a null result boots the normal title
+  screen instead of failing.
+* `_ready()` still changes to `SpriteStageTest.tscn` before `MusicBed.play_title()`, so the boot
+  into the preview is direct.
+* `godot/tools/sprite_stage_check.gd` — new `_check_boot_routing()` (four checks: the script
+  loads, plus the three required query cases). The suite went **43 → 47 checks**.
+
+#### O9b. `.github/workflows/deploy-sprite-preview.yml` (new file)
+
+* Triggers: `workflow_dispatch` and `push` to `branches: [preview/sprite-test]`.
+* Godot **4.5-stable** + `Godot_v4.5-stable_export_templates.tpz`, installed and version-checked
+  by the same script as `deploy-web.yml` (`4.5.stable.official.` assertion, cached editor and
+  templates, `web_nothreads_release.zip` required).
+* Exports the **`Web Preview`** preset (preset.1), not `Web`: it is the same single-threaded GL
+  Compatibility / WebGL2 build but keeps `SpriteStageTest.tscn`, `scripts/sprite_test/*` and the
+  `legacy_feedback` frames the production preset strips. Output goes to `$RUNNER_TEMP/web`, never
+  into the checkout and never into `/docs`.
+* Publishes to `Geefense/Sound-Clash-Brawl-Preview` (`main`) with `secrets.PREVIEW_DEPLOY_TOKEN`
+  via a clean orphan commit (`git checkout --orphan main`, `git add -A`, `git push --force
+  HEAD:main`). The step fails with an explicit `::error::` if the token is missing. The only push
+  target in the file is that repository; this workflow never writes Lab `gh-pages`, and
+  `deploy-web.yml` is unchanged.
+* Target URL: `https://geefense.github.io/Sound-Clash-Brawl-Preview/?sprite=1`.
+
+**Owner steps still required (not done here):** create the public `Sound-Clash-Brawl-Preview`
+repository, set its Pages source to "Deploy from a branch" → `main` / `(root)`, and add a
+fine-grained token with `contents: write` on that repository as `PREVIEW_DEPLOY_TOKEN` in this
+repository. Nothing is published until those exist.
+
+#### O9c. Verification actually run (Godot 4.5 stable, headless, no GPU)
+
+Baseline at `cf37f6e`, before any edit, after `godot --headless --path godot --import`:
+
+| Suite | Baseline | After | FAIL |
+| --- | --- | --- | --- |
+| `headless_roster_check` | 505 | 505 | 0 |
+| `live_match_check` | 676 | 676 | 0 |
+| `facing_audit` | 310 | 310 | 0 |
+| `animation_feel_audit` | 444 | 444 | 0 |
+| `sprite_stage_check` | 43 | **47** | 0 |
+
+New checks reported: `boot gate: ?sprite=1 boots the sprite stage`,
+`?sprite=1 is found among other parameters`, `an empty query boots the normal title screen`, all
+PASS. Workflow YAML parsed with PyYAML (triggers, branch filter, six steps, preset name and preview
+repository all read back correctly).
+
+`git diff --stat` vs `cf37f6e` covers only `godot/scripts/ui/TitleScreen.gd` (+32/−1) and
+`godot/tools/sprite_stage_check.gd` (+18), plus the new workflow. `git diff --name-only cf37f6e --
+godot/scripts/BaseFighter.gd godot/scripts/fighters godot/scripts/match godot/scripts/rhythm
+godot/scripts/stages docs` is **empty**: attack frame data, combat/displacement, the 132 BPM walk
+keys, Crowd Hype and the Patois dictionary are untouched, and no `/docs` export changed. No
+per-frame allocation was added — the gate runs once in `_ready()`, and the helper allocates only
+its two local strings.
+
+#### O9d. What is NOT verified
+
+* **Nothing rendered.** No GPU here, so no frame of the preview site or the sprite stage was seen.
+  The headless checks prove state and query routing, never pixels.
+* **The workflow has never run.** It needs GitHub Actions, the preview repository and
+  `PREVIEW_DEPLOY_TOKEN`; no export templates were installed in this sandbox, so the
+  `Web Preview` export itself was not rebuilt here. It was already exported successfully at
+  `cf37f6e` (O8: preview `index.pck` 51,386,664 B), and this change only edits one GDScript file.
+* **The URL is expected, not confirmed.** `?sprite=1` routing is proven at the parser level; the
+  live `JavaScriptBridge` read and the browser's own query string have not been exercised.

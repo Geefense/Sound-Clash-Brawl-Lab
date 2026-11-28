@@ -1,0 +1,155 @@
+# Sound Clash Brawl — publish the preview-only Sprite Stage Test to its OWN GitHub Pages site.
+#
+# Why a second workflow and a second repository: `deploy-web.yml` force-mirrors the production
+# build to the ROOT of this repository's `gh-pages` (`git push --force HEAD:gh-pages`), so any
+# preview folder committed there is deleted by the next production deploy. This workflow
+# therefore pushes to a different repository entirely:
+#
+#   https://geefense.github.io/Sound-Clash-Brawl-Preview/?sprite=1
+#
+# Sound-Clash-Brawl-Lab's `gh-pages` branch is never touched by this file, and
+# `deploy-web.yml` is unchanged, so production keeps its own pipeline.
+#
+# The exported build is the `Web Preview` preset (godot/export_presets.cfg preset.1). It is the
+# same single-threaded GL Compatibility / WebGL2 export as `Web` — no SharedArrayBuffer, so no
+# COOP/COEP headers, which GitHub Pages cannot set — and it differs only in that it KEEPS the
+# isolated `SpriteStageTest.tscn`, its two scripts and the illustrated `legacy_feedback` frames
+# that the production preset strips. `?sprite=1` is what routes the boot into that scene
+# (TitleScreen.should_boot_sprite_test); without the parameter the preview site boots the
+# normal title screen.
+#
+# The export goes to $RUNNER_TEMP, never into the checkout, so a run cannot dirty the branch or
+# commit a build (the repo's /docs export is deliberately untouched).
+#
+# Owner setup, once:
+#   1. Create Geefense/Sound-Clash-Brawl-Preview (public).
+#   2. Settings -> Pages -> Source: "Deploy from a branch" -> `main` / `(root)`.
+#   3. Create a fine-grained PAT with `contents: read and write` on that repository only and
+#      save it in THIS repository as the secret `PREVIEW_DEPLOY_TOKEN`.
+# After that every push to `preview/sprite-test` republishes the preview site automatically.
+
+name: Deploy Sprite Preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - preview/sprite-test
+
+# The build only reads this repository; the preview repository is pushed with its own token.
+permissions:
+  contents: read
+
+# One preview publish at a time; never cancel a run that is already pushing.
+concurrency:
+  group: sprite-preview-publish
+  cancel-in-progress: false
+
+env:
+  # Pinned engine, identical to deploy-web.yml. Both URLs are the official 4.5-stable assets:
+  #   Godot_v4.5-stable_linux.x86_64.zip
+  #   Godot_v4.5-stable_export_templates.tpz
+  GODOT_VERSION: 4.5-stable
+  # Directory name Godot itself expects under ~/.local/share/godot/export_templates.
+  GODOT_TEMPLATE_DIR: 4.5.stable
+  # The preview site. The token must be scoped to this repository.
+  PREVIEW_REPOSITORY: Geefense/Sound-Clash-Brawl-Preview
+
+jobs:
+  build:
+    name: Export the Web Preview preset
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the preview branch
+        uses: actions/checkout@v4
+
+      - name: Cache the Godot editor and export templates
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-templates
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} with export templates
+        env:
+          VERSION: ${{ env.GODOT_VERSION }}
+          TEMPLATE_DIR: ${{ env.GODOT_TEMPLATE_DIR }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/godot"
+          mkdir -p "$root/templates"
+          editor="$root/Godot_v${VERSION}_linux.x86_64"
+
+          if [ ! -x "$editor" ]; then
+            curl -fsSL --retry 3 -o "$root/godot.zip" \
+              "https://github.com/godotengine/godot/releases/download/${VERSION}/Godot_v${VERSION}_linux.x86_64.zip"
+            unzip -q -o "$root/godot.zip" -d "$root"
+            chmod +x "$editor"
+          fi
+
+          # The tpz is a renamed zip holding templates/<platform>.zip for every platform.
+          if [ ! -f "$root/templates/web_nothreads_release.zip" ]; then
+            curl -fsSL --retry 3 -o "$root/templates.tpz" \
+              "https://github.com/godotengine/godot/releases/download/${VERSION}/Godot_v${VERSION}_export_templates.tpz"
+            unzip -q -o "$root/templates.tpz" -d "$root/tpz"
+            cp -R "$root/tpz/templates/." "$root/templates/"
+          fi
+
+          # Fail loudly if the download is not the pinned build or is missing the Web template.
+          reported="$("$editor" --version)"
+          echo "Godot reports: $reported"
+          case "$reported" in
+            "${TEMPLATE_DIR}.official."*) ;;
+            *)
+              echo "::error::Expected ${TEMPLATE_DIR}.official.*, downloaded '$reported'"
+              exit 1
+              ;;
+          esac
+          test -f "$root/templates/web_nothreads_release.zip"
+
+          ln -sfn "$editor" "$root/godot"
+          install -d "$HOME/.local/share/godot/export_templates"
+          ln -sfn "$root/templates" "$HOME/.local/share/godot/export_templates/${TEMPLATE_DIR}"
+          echo "$root" >> "$GITHUB_PATH"
+
+      - name: Import the project headlessly
+        run: godot --headless --path godot --import
+
+      - name: Export the Web Preview preset
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/web"
+          rm -rf "$out"
+          mkdir -p "$out"
+          # Preset "Web Preview", not "Web": this build must carry SpriteStageTest.tscn.
+          godot --headless --path godot --export-release "Web Preview" "$out/index.html"
+          ls -l "$out"
+          test -s "$out/index.html"
+          test -s "$out/index.pck"
+          test -s "$out/index.wasm"
+          test -s "$out/index.js"
+
+      # Clean orphan sync: a build has no files worth keeping, so the preview repository's
+      # `main` becomes exactly this export. The push target is the preview repository only.
+      - name: Publish the build to Sound-Clash-Brawl-Preview
+        env:
+          TOKEN: ${{ secrets.PREVIEW_DEPLOY_TOKEN }}
+          PREVIEW_REPO: ${{ env.PREVIEW_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TOKEN:-}" ]; then
+            echo "::error::secrets.PREVIEW_DEPLOY_TOKEN is missing. Add a token with contents: write on ${PREVIEW_REPO} under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          out="$RUNNER_TEMP/web"
+          test -s "$out/index.html"
+          # GitHub Pages runs Jekyll otherwise and drops `_`-prefixed files.
+          touch "$out/.nojekyll"
+          cd "$out"
+          git init -q
+          git checkout -q --orphan main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish the sprite preview from ${GITHUB_SHA::7}"
+          git push --force "https://x-access-token:${TOKEN}@github.com/${PREVIEW_REPO}.git" HEAD:main
+          echo "Published ${GITHUB_SHA::7} to https://geefense.github.io/Sound-Clash-Brawl-Preview/?sprite=1"

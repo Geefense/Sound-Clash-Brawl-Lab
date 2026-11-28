@@ -91,13 +91,13 @@ func _ready() -> void:
 		float(stage.get("ellipse_opacity")) if stage != null else 0.55, _on_ellipse_opacity)
 
 	var legend := Label.new()
-	legend.text = "FX OFF · one actor · fight camera. Touch or keys; no F-keys are bound."
+	legend.text = "FX OFF · one actor · fight camera · NIGHT. Touch or keys; no F-keys are bound."
 	legend.add_theme_font_override("font", FONT)
 	legend.add_theme_font_size_override("font_size", 10)
 	legend.add_theme_color_override("font_color", DIM)
 	column.add_child(legend)
 
-	# Frame/template readout: "FRAMES 9/9 PNGs · all imported". It is the one line that says the
+	# Frame/template readout: "FRAMES 10/10 PNGs · all imported". It is the one line that says the
 	# illustrated art actually made it into the build — an empty or 0×0 texture can never draw.
 	_load = Label.new()
 	_load.name = "Frames"

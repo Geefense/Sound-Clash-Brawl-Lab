@@ -1,20 +1,27 @@
 extends Node3D
 ## Sprite Stage Test — illustrated Feedback on the current 3D beach stage (preview only).
 ##
-## THE LOOP (the checkpoint this file exists for): idle → two steps → BOX → guard → short
-## pause, FX off, at the fight-camera distance, one fixed-Y billboard `Sprite3D` standing on
-## the sand at the fighters' z 0 plane. Diagnostics (stage/camera/shadow/lighting/footwork/
-## presentation filters, frame stepping, ghost, contact-sheet capture) hang off the same
-## object; nothing here is referenced by the match.
+## THE LOOP (the checkpoint this file exists for): idle → two steps → BOX → idle, on the NIGHT
+## stage, FX off, at the fight-camera distance, one fixed-Y billboard `Sprite3D` standing on
+## the sand at the fighters' z 0 plane. BOX is the reference video's five-pose pitcher sequence
+## (`Feedback_Baseball_Pitch_BOX_Lean_Comparison.mp4`): knee lift → stride out → plant → palm
+## contact → follow-through, then straight back to idle (the old trailing guard pose is gone).
+## Diagnostics (stage/camera/shadow/lighting/footwork/presentation filters, frame stepping,
+## ghost, contact-sheet capture) hang off the same object; nothing here is referenced by the
+## match.
 ##
 ## Reuse, not a second stage: the whole set is the shipped `Arena3D` — illustrated backdrop,
 ## sand, lights, booth, speakers, the three time-of-day presets — built once by its own
 ## `_ready()`. This script then freezes the arena's own `_process` (so its camera cannot fight
 ## the test camera) and owns only the preview actor's root x, the camera and the shadow.
 ##
-## Units: the arena's 140 px = 1 m, floor line at 2D y 600 = world y 0. The billboard's
-## `pixel_size` is ONE global number derived from the live 3D Feedback's measured idle height,
-## so disagreement between the illustrated sets shows up instead of being normalised away.
+## Units: the arena's 140 px = 1 m, floor line at 2D y 600 = world y 0. Two illustrated canvas
+## scales are in play and each frame declares which one it belongs to: the aligned pack / walk
+## panel (`PIXEL_SIZE`, the live 3D Feedback's 1.542 m over the pack's 488 px figure) and the
+## pitcher set (`PITCHER_PIXEL_SIZE`, the same 1.542 m over that set's 1204 px standing figure).
+## A single number cannot place both — it would draw the 1024×1536 pitcher frames 3.8 m tall —
+## but the number is per ART SET, never per frame of the same set, so disagreement inside a set
+## still shows up instead of being normalised away.
 ##
 ## No per-frame allocations: textures are loaded once, the timeline is packed arrays, and the
 ## per-frame path is adds and transform writes. The HUD string is rebuilt only when the
@@ -26,19 +33,22 @@ const FRAME_DIR := "res://assets/sprites/legacy_feedback/"
 ## the PNG and boot a `PlaceholderTexture2D` — which draws NOTHING: an invisible Feedback with
 ## no error on screen. A `preload` is a hard dependency in `index.pck`, so the nine frames travel
 ## with the build by construction. The boot path still re-checks each texture's size (see
-## `_build_timeline`) and `tools/sprite_stage_check.gd` loads all nine through `ResourceLoader`,
+## `_build_timeline`) and `tools/sprite_stage_check.gd` loads all ten through `ResourceLoader`,
 ## so a 0×0 or null texture fails loudly instead of drawing an empty quad.
 const TEX_IDLE := preload("res://assets/sprites/legacy_feedback/idle_01.png")
 const TEX_WALK_CONTACT_A := preload("res://assets/sprites/legacy_feedback/walk_01_contact_a.png")
 const TEX_WALK_PASS_A := preload("res://assets/sprites/legacy_feedback/walk_02_pass_a.png")
 const TEX_WALK_CONTACT_B := preload("res://assets/sprites/legacy_feedback/walk_03_contact_b.png")
 const TEX_WALK_PASS_B := preload("res://assets/sprites/legacy_feedback/walk_04_pass_b.png")
-const TEX_BOX_WINDUP := preload("res://assets/sprites/legacy_feedback/box_01_windup.png")
-const TEX_BOX_CONTACT := preload("res://assets/sprites/legacy_feedback/box_02_contact.png")
-const TEX_BOX_FOLLOWTHROUGH := preload("res://assets/sprites/legacy_feedback/box_03_followthrough.png")
-const TEX_GUARD := preload("res://assets/sprites/legacy_feedback/guard_01.png")
+## BOX, in the reference video's own order. Each is a byte-identical copy of an original
+## transparent PNG already in the repo (see AGENTS.md PART Q for the source path and SHA-256).
+const TEX_BOX_KNEE_LIFT := preload("res://assets/sprites/legacy_feedback/box_01_knee_lift.png")
+const TEX_BOX_STRIDE_OUT := preload("res://assets/sprites/legacy_feedback/box_02_stride_out.png")
+const TEX_BOX_PLANT := preload("res://assets/sprites/legacy_feedback/box_03_plant.png")
+const TEX_BOX_CONTACT := preload("res://assets/sprites/legacy_feedback/box_04_contact.png")
+const TEX_BOX_FOLLOWTHROUGH := preload("res://assets/sprites/legacy_feedback/box_05_followthrough.png")
 
-## The same nine textures, keyed by the filename the timeline names. One table, so a frame can
+## The same ten textures, keyed by the filename the timeline names. One table, so a frame can
 ## never be added to `FRAMES` without its preload (the loader would fail loudly on boot).
 const FRAME_TEXTURES := {
 	"idle_01.png": TEX_IDLE,
@@ -46,10 +56,11 @@ const FRAME_TEXTURES := {
 	"walk_02_pass_a.png": TEX_WALK_PASS_A,
 	"walk_03_contact_b.png": TEX_WALK_CONTACT_B,
 	"walk_04_pass_b.png": TEX_WALK_PASS_B,
-	"box_01_windup.png": TEX_BOX_WINDUP,
-	"box_02_contact.png": TEX_BOX_CONTACT,
-	"box_03_followthrough.png": TEX_BOX_FOLLOWTHROUGH,
-	"guard_01.png": TEX_GUARD,
+	"box_01_knee_lift.png": TEX_BOX_KNEE_LIFT,
+	"box_02_stride_out.png": TEX_BOX_STRIDE_OUT,
+	"box_03_plant.png": TEX_BOX_PLANT,
+	"box_04_contact.png": TEX_BOX_CONTACT,
+	"box_05_followthrough.png": TEX_BOX_FOLLOWTHROUGH,
 }
 
 ## Preloaded, not a global `class_name`: the production export drops both files, and a
@@ -62,6 +73,21 @@ const HUD_SCRIPT := preload("res://scripts/sprite_test/SpriteStageHud.gd")
 const REFERENCE_HEIGHT_M := 1.542
 const IDLE_FIGURE_PX := 488.0
 const PIXEL_SIZE := REFERENCE_HEIGHT_M / IDLE_FIGURE_PX     # 0.003160 m/px
+
+## The pitcher set is drawn on a 1024×1536 canvas with a 1204 px crown-to-sole standing figure
+## (`box_01_knee_lift.png`: alpha ≥ 0.22 rows 203…1406). One scale for the whole set, taken from
+## its one standing pose, so the stride and plant poses keep their own drawn size instead of
+## being stretched to life size frame by frame.
+const PITCHER_FIGURE_PX := 1204.0
+const PITCHER_PIXEL_SIZE := REFERENCE_HEIGHT_M / PITCHER_FIGURE_PX     # 0.001281 m/px
+
+## BOX on the authored 60 Hz tick grid: 9 startup + 4 active + 18 recovery = 31 ticks. The nine
+## startup ticks are split evenly across the three windup poses (3 ticks = 50 ms each), and the
+## palm-contact frame therefore starts exactly on tick 9, the first active tick.
+const TICK := 1.0 / 60.0
+const BOX_WINDUP_TICKS := 3
+const BOX_ACTIVE_TICKS := 4
+const BOX_RECOVERY_TICKS := 18
 
 ## The preview actor's own speed only. Authored = boot separation at CONTACT (246.0 px mean)
 ## over one 132 BPM beat; measured = the least-squares slide-minimising speed over the four
@@ -83,17 +109,22 @@ const WALK_WRAP_M := 3.0
 ## The ghost frame's depth behind the live one, in metres.
 const GHOST_DEPTH := -0.004
 
+## Pivots are MEASURED from each frame's own alpha channel (alpha ≥ 0.22, scissor 0.22): the
+## centre column of the grounded shoe in the bottom 8 rows and that shoe's lowest row, which is
+## the sole line. The contact and follow-through frames also put a mic-cord loop on the floor;
+## the widest run in that band is the shoe, the thin one is the cord, so the cord can never
+## become the anchor. Each entry carries its canvas scale (`px`), see PITCHER_PIXEL_SIZE.
 const FRAMES := [
-	{"name": "idle", "index": 0, "file": "idle_01.png", "pivot": Vector2(768.0, 900.0), "hold": 0.4545, "walk": false},
-	{"name": "walk", "index": 0, "file": "walk_01_contact_a.png", "pivot": Vector2(229.7, 566.0), "hold": 0.2273, "walk": true},
-	{"name": "walk", "index": 1, "file": "walk_02_pass_a.png", "pivot": Vector2(229.7, 566.0), "hold": 0.2273, "walk": true},
-	{"name": "walk", "index": 2, "file": "walk_03_contact_b.png", "pivot": Vector2(229.7, 566.0), "hold": 0.2273, "walk": true},
-	{"name": "walk", "index": 3, "file": "walk_04_pass_b.png", "pivot": Vector2(229.7, 566.0), "hold": 0.2273, "walk": true},
-	{"name": "box", "index": 0, "file": "box_01_windup.png", "pivot": Vector2(768.0, 900.0), "hold": 0.1500, "walk": false},
-	{"name": "box", "index": 1, "file": "box_02_contact.png", "pivot": Vector2(768.0, 900.0), "hold": 0.0667, "walk": false},
-	{"name": "box", "index": 2, "file": "box_03_followthrough.png", "pivot": Vector2(768.0, 900.0), "hold": 0.3000, "walk": false},
-	{"name": "guard", "index": 0, "file": "guard_01.png", "pivot": Vector2(768.0, 900.0), "hold": 0.2273, "walk": false},
-	{"name": "pause", "index": 0, "file": "guard_01.png", "pivot": Vector2(768.0, 900.0), "hold": 0.1136, "walk": false},
+	{"name": "idle", "index": 0, "file": "idle_01.png", "pivot": Vector2(768.0, 900.0), "px": PIXEL_SIZE, "hold": 0.4545, "walk": false},
+	{"name": "walk", "index": 0, "file": "walk_01_contact_a.png", "pivot": Vector2(229.7, 566.0), "px": PIXEL_SIZE, "hold": 0.2273, "walk": true},
+	{"name": "walk", "index": 1, "file": "walk_02_pass_a.png", "pivot": Vector2(229.7, 566.0), "px": PIXEL_SIZE, "hold": 0.2273, "walk": true},
+	{"name": "walk", "index": 2, "file": "walk_03_contact_b.png", "pivot": Vector2(229.7, 566.0), "px": PIXEL_SIZE, "hold": 0.2273, "walk": true},
+	{"name": "walk", "index": 3, "file": "walk_04_pass_b.png", "pivot": Vector2(229.7, 566.0), "px": PIXEL_SIZE, "hold": 0.2273, "walk": true},
+	{"name": "box", "index": 0, "file": "box_01_knee_lift.png", "pivot": Vector2(424.0, 1406.0), "px": PITCHER_PIXEL_SIZE, "hold": BOX_WINDUP_TICKS * TICK, "walk": false},
+	{"name": "box", "index": 1, "file": "box_02_stride_out.png", "pivot": Vector2(220.0, 1351.0), "px": PITCHER_PIXEL_SIZE, "hold": BOX_WINDUP_TICKS * TICK, "walk": false},
+	{"name": "box", "index": 2, "file": "box_03_plant.png", "pivot": Vector2(218.5, 1356.0), "px": PITCHER_PIXEL_SIZE, "hold": BOX_WINDUP_TICKS * TICK, "walk": false},
+	{"name": "box", "index": 3, "file": "box_04_contact.png", "pivot": Vector2(901.0, 898.0), "px": PIXEL_SIZE, "hold": BOX_ACTIVE_TICKS * TICK, "walk": false},
+	{"name": "box", "index": 4, "file": "box_05_followthrough.png", "pivot": Vector2(912.0, 900.0), "px": PIXEL_SIZE, "hold": BOX_RECOVERY_TICKS * TICK, "walk": false},
 ]
 
 enum StageMode { BEACH, FLAT }
@@ -115,7 +146,10 @@ var booth_on: bool = false
 var speakers_on: bool = false
 var camera_mode: CameraMode = CameraMode.FIGHT
 var shadow_mode: ShadowMode = ShadowMode.ELLIPSE
-var light_mode: int = 0
+## NIGHT is the boot preset (PHASES[2]): the illustrated night backdrop is the one the owner
+## asked to preview first, and the fight reads best on it. `cycle_light` then walks
+## Night → Afternoon → Sunset → Night with the same `(mode + 1) % 3` arithmetic.
+var light_mode: int = 2
 var footwork: Footwork = Footwork.AUTHORED
 var manual_speed: float = 1.62
 var tint_mode: TintMode = TintMode.UNSHADED
@@ -136,6 +170,9 @@ var _textures: Array[Texture2D] = []
 var _durations: PackedFloat32Array = PackedFloat32Array()
 var _walk_flags: PackedByteArray = PackedByteArray()
 var _pivots: Array[Vector2] = []
+## The canvas scale each frame's own pixels are drawn at (`PIXEL_SIZE` for the pack and walk
+## panel, `PITCHER_PIXEL_SIZE` for the 1024×1536 pitcher set), one float per entry.
+var _pixel_sizes: PackedFloat32Array = PackedFloat32Array()
 var _labels: PackedStringArray = PackedStringArray()
 ## `file 1536×1024` per timeline entry, built once — the HUD reads the active frame's own file
 ## and the dimensions the texture actually loaded at, so a wrong or missing import is visible.
@@ -198,9 +235,10 @@ func _build_timeline() -> void:
 		_durations.append(float(spec["hold"]))
 		_walk_flags.append(1 if spec["walk"] else 0)
 		_pivots.append(spec["pivot"])
+		_pixel_sizes.append(float(spec["px"]))
 		_labels.append("%s %d" % [spec["name"], int(spec["index"])])
 		_file_labels.append("%s %d×%d" % [file, tex.get_width(), tex.get_height()])
-		_anchors.append(_anchor_for(tex, spec["pivot"]))
+		_anchors.append(_anchor_for(tex, spec["pivot"], float(spec["px"])))
 		loop_seconds += float(spec["hold"])
 	_load_summary = "FRAMES %d/%d PNGs · %s" % [loaded_pngs, FRAME_TEXTURES.size(),
 		"all imported" if missing.is_empty() else "MISSING %s" % ", ".join(missing)]
@@ -208,9 +246,12 @@ func _build_timeline() -> void:
 
 ## How the picture is anchored, stated once. The quad is `centered`, so it spans ±size/2 around
 ## the node origin and texture pixel (u, v) sits at local
-##   x = (u − w/2)·pixel_size,  y = (h/2 − v)·pixel_size
+##   x = (u − w/2)·px_size,  y = (h/2 − v)·px_size
 ## (Godot's centred quad is unambiguous in both axes). Placing the node at the negative of that
 ## for the authored pivot puts the sole row exactly on the actor origin — y 0 on the sand.
+##
+## `px_size` is the frame's own canvas scale, because the pitcher set is drawn at 2.4× the
+## pack's pixel height; the same formula then holds for every frame without touching the quad.
 ##
 ## This is deliberately NOT `offset = −pivot` with `centered = false`. That put the picture's
 ## TOP-LEFT corner on the pivot, which dropped the whole 1.54 m figure 2.45 m BELOW the sand
@@ -219,10 +260,10 @@ func _build_timeline() -> void:
 ## existing check could see it because every one of them measured points at y ≥ 0 instead of
 ## the quad. `tools/sprite_stage_check.gd` now derives the sole and crown from the node's own
 ## position, so the same mistake fails headlessly.
-func _anchor_for(tex: Texture2D, pivot: Vector2) -> Vector3:
+func _anchor_for(tex: Texture2D, pivot: Vector2, px_size: float) -> Vector3:
 	var w := float(tex.get_width())
 	var h := float(tex.get_height())
-	return Vector3((w * 0.5 - pivot.x) * PIXEL_SIZE, (pivot.y - h * 0.5) * PIXEL_SIZE, 0.0)
+	return Vector3((w * 0.5 - pivot.x) * px_size, (pivot.y - h * 0.5) * px_size, 0.0)
 
 
 ## The shipped beach stage, built exactly as a match builds it (`Arena3D._ready`). Its own
@@ -354,8 +395,8 @@ func _process(delta: float) -> void:
 	_refresh_hud_throttled()
 
 
-## The frame swap is the only work a new frame costs: one texture reference, one anchor and the
-## outgoing frame handed to the ghost. No allocation.
+## The frame swap is the only work a new frame costs: one texture reference, one float, one
+## anchor and the outgoing frame handed to the ghost. No allocation.
 func _set_frame(index: int, force: bool) -> void:
 	if sprite == null:
 		return
@@ -364,10 +405,16 @@ func _set_frame(index: int, force: bool) -> void:
 		_shown_label = _labels[index]
 		return
 	var anchor := _anchors[index]
+	var px_size := _pixel_sizes[index]
 	if ghost != null and sprite.texture != null:
+		# The ghost keeps the OUTGOING frame's own scale and placement: frames no longer share
+		# one pixel_size, so copying only the texture would draw the old picture at the new
+		# frame's scale.
 		ghost.texture = sprite.texture
-		ghost.position = Vector3(anchor.x, anchor.y, GHOST_DEPTH)
+		ghost.pixel_size = sprite.pixel_size
+		ghost.position = Vector3(sprite.position.x, sprite.position.y, GHOST_DEPTH)
 	sprite.texture = tex
+	sprite.pixel_size = px_size
 	sprite.position = anchor
 	_shown_label = _labels[index]
 
@@ -437,6 +484,7 @@ func cycle_shadow() -> void:
 	_refresh_hud()
 
 
+## Boot is NIGHT (light_mode 2), so L walks Night → Afternoon → Sunset → Night.
 func cycle_light() -> void:
 	light_mode = (light_mode + 1) % 3
 	_apply_lighting()

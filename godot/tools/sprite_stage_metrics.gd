@@ -38,17 +38,21 @@ const PX_PER_M := 140.0                # Arena3D.PX_PER_M — 2D arena pixels to
 const BPM := 132.0
 
 ## The frames SpriteStageTest plays, in authored order. `pivot` is the authored foot anchor:
-## the aligned pack's common (768, 900), and the four-key walk panel's sole (229.7, 566).
+## the aligned pack's common (768, 900), the four-key walk panel's sole (229.7, 566), and the
+## MEASURED sole of each pitcher pose (grounded shoe centre column, lowest alpha ≥ 0.22 row).
+## The pitcher set is drawn on a 1024×1536 canvas at 2.4× the pack's pixel height; this harness
+## still works in source pixels, so its height columns are not comparable across the two sets.
 const FRAMES := [
 	{"anim": "idle", "index": 0, "file": "idle_01.png", "pivot": Vector2(768.0, 900.0), "seconds": 0.4545, "grounded": true, "note": "aligned pack 01_idle"},
 	{"anim": "walk", "index": 0, "file": "walk_01_contact_a.png", "pivot": Vector2(229.7, 566.0), "seconds": 0.2273, "grounded": true, "note": "four-key CONTACT A"},
 	{"anim": "walk", "index": 1, "file": "walk_02_pass_a.png", "pivot": Vector2(229.7, 566.0), "seconds": 0.2273, "grounded": true, "note": "four-key PASS A"},
 	{"anim": "walk", "index": 2, "file": "walk_03_contact_b.png", "pivot": Vector2(229.7, 566.0), "seconds": 0.2273, "grounded": true, "note": "four-key CONTACT B"},
 	{"anim": "walk", "index": 3, "file": "walk_04_pass_b.png", "pivot": Vector2(229.7, 566.0), "seconds": 0.2273, "grounded": true, "note": "four-key PASS B"},
-	{"anim": "box", "index": 0, "file": "box_01_windup.png", "pivot": Vector2(768.0, 900.0), "seconds": 0.1500, "grounded": true, "note": "aligned 12_backhand_windup"},
-	{"anim": "box", "index": 1, "file": "box_02_contact.png", "pivot": Vector2(768.0, 900.0), "seconds": 0.0667, "grounded": false, "note": "aligned 13_box_palm (foot off ground)"},
-	{"anim": "box", "index": 2, "file": "box_03_followthrough.png", "pivot": Vector2(768.0, 900.0), "seconds": 0.3000, "grounded": true, "note": "aligned 14_followthrough"},
-	{"anim": "guard", "index": 0, "file": "guard_01.png", "pivot": Vector2(768.0, 900.0), "seconds": 0.2273, "grounded": true, "note": "aligned 08_block"},
+	{"anim": "box", "index": 0, "file": "box_01_knee_lift.png", "pivot": Vector2(424.0, 1406.0), "seconds": 0.0500, "grounded": true, "note": "pitcher knee lift (Foot_Off_Ground)"},
+	{"anim": "box", "index": 1, "file": "box_02_stride_out.png", "pivot": Vector2(220.0, 1351.0), "seconds": 0.0500, "grounded": true, "note": "pitcher stride out"},
+	{"anim": "box", "index": 2, "file": "box_03_plant.png", "pivot": Vector2(218.5, 1356.0), "seconds": 0.0500, "grounded": true, "note": "pitcher plant"},
+	{"anim": "box", "index": 3, "file": "box_04_contact.png", "pivot": Vector2(901.0, 898.0), "seconds": 0.0667, "grounded": true, "note": "aligned 13_box_palm (palm contact)"},
+	{"anim": "box", "index": 4, "file": "box_05_followthrough.png", "pivot": Vector2(912.0, 900.0), "seconds": 0.3000, "grounded": true, "note": "aligned 14_followthrough"},
 ]
 
 ## Support intervals for the walk. `support` names the planted shoe; `ambiguous` records that
@@ -380,14 +384,15 @@ func _report_walk(ref: Dictionary) -> void:
 func _report_box(ref: Dictionary) -> void:
 	var pixel_size := float(ref["measured"]) / float(_first("idle", 0)["figure_h"])
 	var windup := _first("box", 0)
-	var contact := _first("box", 1)
-	var recovery := _first("box", 2)
+	var contact := _first("box", 3)
+	var recovery := _first("box", 4)
 	var hand_cut := float(windup["bbox"].end.x)
 	print("\n-- BOX weight shift (visual proxy: alpha-weighted silhouette centroid, facing +X) --")
 	print("hand-growth region = columns past the wind-up frame's right edge (x > %.0f)" % hand_cut)
 	print("\n| frame | lead foot cx | centroid x | centroid - lead foot px | centroid m | without hand px | without hand m |")
 	print("| --- | --- | --- | --- | --- | --- | --- |")
-	for f in [windup, contact, recovery]:
+	for f in [_first("box", 0), _first("box", 1), _first("box", 2), _first("box", 3),
+			_first("box", 4)]:
 		var lead := _lead_foot_cx(f)
 		var c := float(f["centroid_x"])
 		var c2 := _centroid_excluding(f, hand_cut)
@@ -395,20 +400,24 @@ func _report_box(ref: Dictionary) -> void:
 		print("| box %d `%s` | %.1f | %.1f | %+.1f | %+.3f | %+.1f | %+.3f |"
 			% [f["index"], f["file"], lead, c, c - lead, (c - lead) * pixel_size,
 				c2 - lead, (c2 - lead) * pixel_size])
+	print("\nThe `m` columns use the PACK pixel_size (measured 3D height / idle figure), so they are")
+	print("valid for box 3 and box 4 only: boxes 0–2 are drawn on the 1024×1536 pitcher canvas and")
+	print("must be read in px, or scaled by 1.542/1204 = 0.001281 m/px.")
 	var shift := (float(contact["centroid_x"]) - float(windup["centroid_x"])) * pixel_size
 	var shift2 := (float(contact["centroid_no_hand"]) - float(windup["centroid_no_hand"])) * pixel_size
 	print("\nshift wind-up -> contact: %+.3f m with the hand (%+.3f m without it)"
 		% [shift, shift2])
-	print("frame that first shows hand growth: box 1 `%s` (right edge %d -> %d, +%d px)"
+	print("frame that first shows hand growth: box 3 `%s` (right edge %d -> %d, +%d px)"
 		% [contact["file"], windup["bbox"].end.x, contact["bbox"].end.x,
 			contact["bbox"].end.x - windup["bbox"].end.x])
-	print("frames and ms before it: the wind-up pose is the only earlier frame, held %.1f ms"
-		% (float(windup["seconds"]) * 1000.0))
-	print("The shift PRECEDING the growth is therefore one frame (%.0f ms) long, and it is a"
-		% (float(windup["seconds"]) * 1000.0))
-	print("pose sample, not an interpolated in-between: the pack has one drawing per phase.")
-	print("\nPre-wind-up BOX lean image present in the repo (`Feedback_Baseball_Pitch_BOX_Foot_Off_Ground.png`,")
-	print("`art-source/feedback/box-handoff-2026-11-13/`): catalogued, not used as a runtime frame.")
+	var before_ms := 0.0
+	for i in 3:
+		before_ms += float(_first("box", i)["seconds"]) * 1000.0
+	print("frames and ms before it: the three wind-up poses (knee lift, stride out, plant), held %.1f ms"
+		% before_ms)
+	print("Each of those is one drawing held on the 60 Hz tick grid, not an interpolated in-between.")
+	print("\nThe pre-wind-up lean image that used to sit outside the loop (`Feedback_Baseball_Pitch_BOX_Foot_Off_Ground.png`,")
+	print("`art-source/feedback/box-handoff-2026-11-13/`) is now the runtime wind-up frame `box_01_knee_lift.png`.")
 
 
 func _report_timing(ref: Dictionary) -> void:
@@ -420,19 +429,21 @@ func _report_timing(ref: Dictionary) -> void:
 	var startup_ms := float(box.get("startup", 0)) / 60.0 * 1000.0
 	var active_ms := float(box.get("active", 0)) / 60.0 * 1000.0
 	var recovery_ms := float(box.get("recovery", 0)) / 60.0 * 1000.0
-	var windup_ms := float(_first("box", 0)["seconds"]) * 1000.0
-	var contact_ms := float(_first("box", 1)["seconds"]) * 1000.0
-	var follow_ms := float(_first("box", 2)["seconds"]) * 1000.0
+	var windup_ms := 0.0
+	for i in 3:
+		windup_ms += float(_first("box", i)["seconds"]) * 1000.0
+	var contact_ms := float(_first("box", 3)["seconds"]) * 1000.0
+	var follow_ms := float(_first("box", 4)["seconds"]) * 1000.0
 	var total_ms := startup_ms + active_ms + recovery_ms
 	var total_art_ms := windup_ms + contact_ms + follow_ms
 	var total_ticks := int(box.get("startup", 0)) + int(box.get("active", 0)) + int(box.get("recovery", 0))
-	print("| startup / wind-up | 1 (`box_01_windup`) | %.1f | %d | %.1f |" % [windup_ms, int(box.get("startup", 0)), startup_ms])
-	print("| impact / active | 1 (`box_02_contact`) | %.1f | %d | %.1f |" % [contact_ms, int(box.get("active", 0)), active_ms])
-	print("| recovery | 1 (`box_03_followthrough`) | %.1f | %d | %.1f |" % [follow_ms, int(box.get("recovery", 0)), recovery_ms])
-	print("| **total** | 3 | %.1f | %d | %.1f |" % [total_art_ms, total_ticks, total_ms])
+	print("| startup / wind-up | 3 (`box_01_knee_lift` → `box_02_stride_out` → `box_03_plant`) | %.1f | %d | %.1f |" % [windup_ms, int(box.get("startup", 0)), startup_ms])
+	print("| impact / active | 1 (`box_04_contact`) | %.1f | %d | %.1f |" % [contact_ms, int(box.get("active", 0)), active_ms])
+	print("| recovery | 1 (`box_05_followthrough`) | %.1f | %d | %.1f |" % [follow_ms, int(box.get("recovery", 0)), recovery_ms])
+	print("| **total** | 5 | %.1f | %d | %.1f |" % [total_art_ms, total_ticks, total_ms])
 	print("\nCompared against: `BaseFighter.attacks[&\"strong\"]` (K / BOX head backhand), anim keys %s / %s / %s — the live" % [box.get("anim_startup", "?"), box.get("anim_active", "?"), box.get("anim_recovery", "?")])
 	print("3D Feedback head/backhand. Read-only: this tool never writes frame data.")
-	print("The illustrated pack is 3 drawings; the runtime BOX is 31 ticks. The illustrated")
+	print("The pitcher set is 5 drawings; the runtime BOX is 31 ticks. The illustrated")
 	print("durations used by the test are the runtime phases, not invented animation timing.")
 
 

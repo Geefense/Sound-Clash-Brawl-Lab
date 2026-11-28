@@ -3,8 +3,10 @@ extends SceneTree
 ## Run with: godot --headless --path godot --script res://tools/sprite_stage_check.gd
 ##
 ## Boots the real `SpriteStageTest.tscn` and asserts the playable baseline and every diagnostic
-## control's STATE: the loop order and holds, the foot pivot on the sand, the one global
-## pixel_size, the three camera modes keeping the same fighter framing, the booth / speaker
+## control's STATE: the loop order and holds, the pitcher-style BOX sequence (five poses,
+## 9/4/18 ticks, palm contact on the first active tick, no trailing guard pose), the measured
+## foot pivot of every frame on the sand with its own canvas scale, the NIGHT boot preset and
+## the L cycle, the three camera modes keeping the same fighter framing, the booth / speaker
 ## gates, the shadow modes, the filters and flip, pause / step, and the contact-sheet capture.
 ##
 ## There is no GPU in this environment, so this proves state and geometry, never pixels. The
@@ -14,6 +16,12 @@ extends SceneTree
 
 const SCENE := "res://scenes/SpriteStageTest.tscn"
 const TOLERANCE_PX := 1.0
+## The two illustrated canvas scales: the aligned pack / walk panel (488 px standing figure on
+## a 1536×1024 canvas) and the pitcher set (1204 px standing figure on a 1024×1536 canvas).
+## Both are the live 3D Feedback's 1.542 m, so neither set is normalised away.
+const PACK_PIXEL_SIZE := 1.542 / 488.0
+const PITCHER_PIXEL_SIZE := 1.542 / 1204.0
+const BOX_FIGURE_PX := [1204.0, 1156.0, 1182.0, 487.0, 486.0]
 
 var _failures: int = 0
 var _checks: int = 0
@@ -47,6 +55,8 @@ func _run() -> void:
 	_check_textures(stage)
 	_check_timeline(stage)
 	_check_pivots(stage)
+	_check_box(stage)
+	await _check_night(stage)
 	await _check_camera(stage)
 	_check_gates(stage)
 	await _check_controls(stage)
@@ -110,15 +120,16 @@ func _check_boot_routing() -> void:
 		"boot gate: an empty query boots the normal title screen")
 
 
-## The nine PNGs through the same `ResourceLoader` path the browser build uses. This is the check
+## The ten PNGs through the same `ResourceLoader` path the browser build uses. This is the check
 ## that fails LOUDLY instead of drawing an invisible sprite: a stripped pack, a failed import or a
 ## 0×0 texture is a hard FAIL here, not a silent `PlaceholderTexture2D` on screen.
 func _check_textures(stage) -> void:
 	var paths := ["idle_01.png", "walk_01_contact_a.png", "walk_02_pass_a.png",
-		"walk_03_contact_b.png", "walk_04_pass_b.png", "box_01_windup.png", "box_02_contact.png",
-		"box_03_followthrough.png", "guard_01.png"]
+		"walk_03_contact_b.png", "walk_04_pass_b.png", "box_01_knee_lift.png",
+		"box_02_stride_out.png", "box_03_plant.png", "box_04_contact.png",
+		"box_05_followthrough.png"]
 	var table: Dictionary = stage.get("FRAME_TEXTURES")
-	_check(table.size() == 9, "all 9 legacy_feedback PNGs are statically preloaded (%d entries)"
+	_check(table.size() == 10, "all 10 legacy_feedback PNGs are statically preloaded (%d entries)"
 		% table.size())
 	for path in paths:
 		var tex := ResourceLoader.load("res://assets/sprites/legacy_feedback/" + path) as Texture2D
@@ -135,7 +146,7 @@ func _check_textures(stage) -> void:
 			no_placeholder = false
 	_check(live.size() == 10 and no_placeholder,
 		"the timeline holds %d loaded frames, none a PlaceholderTexture2D" % live.size())
-	_check(String(stage.get("_load_summary")).begins_with("FRAMES 9/9"),
+	_check(String(stage.get("_load_summary")).begins_with("FRAMES 10/10"),
 		"HUD frame summary reports every PNG imported (%s)" % stage.get("_load_summary"))
 
 
@@ -144,13 +155,13 @@ func _check_timeline(stage) -> void:
 	for label in stage.get("_labels"):
 		labels.append(String(label))
 	var want := ["idle 0", "walk 0", "walk 1", "walk 2", "walk 3", "box 0", "box 1", "box 2",
-		"guard 0", "pause 0"]
-	_check(labels == want, "loop order is idle → two steps → BOX → guard → pause (%s)" % [labels])
+		"box 3", "box 4"]
+	_check(labels == want, "loop order is idle → two steps → the five BOX poses → idle (%s)" % [labels])
 	var total := float(stage.get("loop_seconds"))
-	_check(total > 2.0 and total < 2.5, "loop is %.3f s (≈ 2 s of idle → steps → BOX → guard → pause)" % total)
+	_check(total > 1.80 and total < 1.95, "loop is %.3f s (idle → steps → BOX → back to idle)" % total)
 	var durations: PackedFloat32Array = stage.get("_durations")
-	_check(is_equal_approx(durations[1], 0.2273) and is_equal_approx(durations[5], 0.1500)
-		and is_equal_approx(durations[6], 0.0667) and is_equal_approx(durations[7], 0.3000),
+	_check(is_equal_approx(durations[1], 0.2273) and is_equal_approx(durations[5], 3.0 / 60.0)
+		and is_equal_approx(durations[8], 4.0 / 60.0) and is_equal_approx(durations[9], 18.0 / 60.0),
 		"holds preserve the authored timing (132 BPM walk keys; BOX 9/4/18 ticks)")
 	var walk := PackedByteArray(stage.get("_walk_flags"))
 	var walk_frames := 0
@@ -185,25 +196,128 @@ func _check_pivots(stage) -> void:
 		"the illustrated crown (488 px above the sole) is 1.542 m up (%.3f m)" % crown_y)
 	_check(sole_y > -0.05 and crown_y > 1.0,
 		"the figure stands above the sand instead of being buried under it")
-	# Every frame (walk keys are a different image size and pivot) puts its own sole on y 0.
+	# Every frame (walk keys and pitcher frames are different image sizes, pivots AND canvas
+	# scales) puts its own sole on y 0 using the scale it declares.
+	var pixel_sizes: PackedFloat32Array = stage.get("_pixel_sizes")
 	var worst := 0.0
 	var worst_label := ""
+	var scale_ok := true
+	var pitcher_frames := 0
 	for i in pivots.size():
 		var pivot: Vector2 = pivots[i]
 		var tex: Texture2D = textures[i]
 		var a: Vector3 = anchors[i]
-		var off := absf(a.y + (float(tex.get_height()) * 0.5 - pivot.y) * px)
+		var s := pixel_sizes[i]
+		var off := absf(a.y + (float(tex.get_height()) * 0.5 - pivot.y) * s)
 		if off > worst:
 			worst = off
 			worst_label = String((stage.get("_labels") as PackedStringArray)[i])
+		if not is_equal_approx(s, _expected_px(tex)):
+			scale_ok = false
+		if not is_equal_approx(s, PACK_PIXEL_SIZE):
+			pitcher_frames += 1
 	_check(worst <= 0.002,
-		"every frame's own pivot row lands on the sand (worst %s at %+.4f m)" % [worst_label, worst])
-	# Every frame's anchor differs only by its own pivot, so nothing is re-scaled per frame.
-	var same_scale := true
-	for i in pivots.size():
-		if not is_equal_approx(sprite.pixel_size, 1.542 / 488.0):
-			same_scale = false
-	_check(same_scale, "one pixel_size for every frame (no per-frame rescaling)")
+		"every frame's own pivot row lands on the sand with its own scale (worst %s at %+.4f m)"
+			% [worst_label, worst])
+	_check(scale_ok,
+		"every frame declares its canvas scale (pack/walk %.6f m/px, pitcher set %.6f m/px)"
+			% [PACK_PIXEL_SIZE, PITCHER_PIXEL_SIZE])
+	_check(pitcher_frames == 3,
+		"only the three 1024×1536 windup poses rescale; idle, walk, contact and recovery keep the pack's")
+	# Life size, not stretched: the standing knee lift is 1.542 m and the lunge poses sit in a
+	# human range instead of every frame being normalised to the same height.
+	var heights := PackedStringArray()
+	var life_size := true
+	for k in BOX_FIGURE_PX.size():
+		var m: float = float(BOX_FIGURE_PX[k]) * pixel_sizes[5 + k]
+		heights.append("%.2f m" % m)
+		if m < 1.40 or m > 1.56:
+			life_size = false
+	_check(life_size, "every BOX frame is drawn at human scale (%s)" % ", ".join(heights))
+
+
+## The canvas scale a texture must be drawn at, derived from its own canvas rather than from the
+## table under test: every 1024×1536 original is the pitcher set, everything else the pack.
+func _expected_px(tex: Texture2D) -> float:
+	if tex.get_width() == 1024 and tex.get_height() == 1536:
+		return PITCHER_PIXEL_SIZE
+	return PACK_PIXEL_SIZE
+
+
+## The pitcher sequence itself, against the reference video's own beats: five BOX poses in
+## order, the authored 9 / 4 / 18 tick grid, palm contact starting exactly on tick 9 (the first
+## active tick), and no 08_block guard pose trailing the follow-through.
+func _check_box(stage) -> void:
+	var labels: PackedStringArray = stage.get("_labels")
+	var textures: Array = stage.get("_textures")
+	var durations: PackedFloat32Array = stage.get("_durations")
+	_check(labels.size() == 10, "the loop still holds ten entries (%d)" % labels.size())
+	if labels.size() != 10:
+		return
+	var names := PackedStringArray()
+	for i in range(5, 10):
+		names.append(String((textures[i] as Texture2D).resource_path).get_file())
+	var want := PackedStringArray(["box_01_knee_lift.png", "box_02_stride_out.png",
+		"box_03_plant.png", "box_04_contact.png", "box_05_followthrough.png"])
+	_check(names == want,
+		"BOX is the five-pose pitcher sequence in the reference order (%s)" % ", ".join(names))
+	var tags := PackedStringArray(["box 0", "box 1", "box 2", "box 3", "box 4"])
+	_check(labels.slice(5, 10) == tags, "the five BOX entries are box 0…4 (%s)"
+		% ", ".join(labels.slice(5, 10)))
+
+	var startup := float(durations[5]) + float(durations[6]) + float(durations[7])
+	_check(absf(startup - 9.0 / 60.0) <= 0.0002,
+		"windup is 9 startup ticks over three poses (%0.1f ms = 3 × 50 ms)" % (startup * 1000.0))
+	_check(absf(float(durations[8]) - 4.0 / 60.0) <= 0.0002,
+		"palm contact holds 4 active ticks (%0.1f ms)" % (float(durations[8]) * 1000.0))
+	_check(absf(float(durations[9]) - 18.0 / 60.0) <= 0.0002,
+		"follow-through holds 18 recovery ticks (%0.1f ms)" % (float(durations[9]) * 1000.0))
+
+	var box_start := 0.0
+	for i in 5:
+		box_start += float(durations[i])
+	var contact_start := box_start
+	for i in range(5, 8):
+		contact_start += float(durations[i])
+	var into_box := contact_start - box_start
+	_check(absf(into_box - 9.0 / 60.0) <= 0.0002 and into_box < 10.0 / 60.0
+		and names[3].begins_with("box_04_contact"),
+		"palm contact begins exactly on tick 9, the first active tick (%0.2f ms into BOX)"
+			% (into_box * 1000.0))
+
+	var guard_trailing := false
+	for i in textures.size():
+		if String((textures[i] as Texture2D).resource_path).ends_with("guard_01.png"):
+			guard_trailing = true
+	_check(not guard_trailing, "the trailing 08_block / guard_01 pose is gone from the loop")
+	_check(labels[9] == "box 4" and labels[(9 + 1) % labels.size()] == "idle 0",
+		"the follow-through recovers directly into idle 0 (no block pose in between)")
+
+
+## NIGHT is the boot preset and L still walks Night → Afternoon → Sunset → Night.
+func _check_night(stage) -> void:
+	var arena = stage.get("arena")
+	_check(int(stage.get("light_mode")) == 2, "the stage boots on NIGHT (light_mode 2 = PHASES[2])")
+	_check(String(arena.phase_name()).to_lower().contains("night"),
+		"Arena3D is showing the night rig on boot (%s)" % arena.phase_name())
+	var buttons: Dictionary = (stage.get("hud") as CanvasLayer).get("_buttons")
+	var light_button: Button = buttons.get("light")
+	_check(light_button != null and String(light_button.text).contains("NIGHT"),
+		"the LIGHT button reads NIGHT on boot (%s)"
+			% (String(light_button.text) if light_button != null else "missing"))
+	stage.call("cycle_light")
+	await process_frame
+	_check(int(stage.get("light_mode")) == 0
+		and String(arena.phase_name()).to_lower().contains("afternoon"),
+		"L once: NIGHT → AFTERNOON (%s)" % arena.phase_name())
+	stage.call("cycle_light")
+	await process_frame
+	_check(int(stage.get("light_mode")) == 1
+		and String(arena.phase_name()).to_lower().contains("sunset"),
+		"L twice: AFTERNOON → SUNSET (%s)" % arena.phase_name())
+	stage.call("cycle_light")
+	await process_frame
+	_check(int(stage.get("light_mode")) == 2, "L thrice: SUNSET → NIGHT, back to the boot preset")
 
 
 func _check_camera(stage) -> void:

@@ -8741,3 +8741,224 @@ Screenshots of the local server were scratch files and are not committed.
   contact-sheet capture on a real device remain an owner check.
 * The temporary diagnostic script and both export directories were removed; only `/tmp/godot`
   (the pinned engine) was left behind.
+
+## PART Q — PITCHER-STYLE BOX SEQUENCE & NIGHT BOOT PRESET (2026-11-28, `preview/sprite-test`)
+
+Base: `origin/preview/sprite-test` at **f3222c4** ("Add files via upload", only added
+`godot/assets/sprites/stage/jamaican_speaker_2d.png`; PART P's `5e4c58a` is its parent chain).
+Work branch: `work/box-pitcher` (the branch `preview/sprite-test` itself is checked out by another
+chat's worktree, so this pass could not check it out locally; the pushed commit is the same
+lineage, fast-forward from f3222c4).
+
+### Q1. What the reference video actually contains
+
+`artifacts/sound-clash/art-source/references/Feedback_Baseball_Pitch_BOX_Lean_Comparison.mp4`
+(also at the repository root as `Feedback_Baseball_Pitch_BOX_Lean_Comparison.mp4`; 703,743 bytes,
+1600×540, H.264, 60 fps, 10.78 s, two side-by-side panels). It was decoded with the
+`imageio-ffmpeg` 9.0.2 binary in a throwaway venv (no system ffmpeg in this VM) at 2 fps and every
+frame was read. The two panels — red **"A TOUCH MORE LEAN"** and grey **"PREVIOUS SUBTLE LEAN"** —
+play the SAME five labelled poses, each with the footer `POSE / TIMING TEST · APPEARANCE PENDING`
+(the knee lift panel says `APPEARANCE CLEANUP STILL PENDING` / `KNEE LIFT - MOVEMENT CANDIDATE`):
+
+| # | on-screen label | beat in the BOX |
+| --- | --- | --- |
+| 1 | `1 - KNEE LIFT` | startup: pitcher leg lift, support foot planted |
+| 2 | `2 - STRIDE OUT` | startup: front leg strides out, rear foot still planted |
+| 3 | `3 - PLANT` | startup: weight arrives over the plant |
+| 4 | `4 - BOX` | active: the oversized open palm makes contact |
+| 5 | `5 - FOLLOW-THROUGH` | recovery: the arm and body rotate through |
+
+**No MP4 frame is used as a runtime texture.** The video was read only to fix the pose ORDER; the
+runtime art is the original transparent PNGs in Q2.
+
+### Q2. Pose → original transparent PNG (byte-identical copies, SHA-256)
+
+All five were copied with `cp` into `godot/assets/sprites/legacy_feedback/` and verified with
+`sha256sum` against the source. Nothing was resampled, cropped, recoloured or re-encoded.
+
+| runtime file | source path in this repository | canvas | figure px | SHA-256 |
+| --- | --- | --- | --- | --- |
+| `box_01_knee_lift.png` | `artifacts/sound-clash/art-source/references/Feedback_Baseball_Pitch_BOX_Foot_Off_Ground.png` (same bytes as `art-source/feedback/box-handoff-2026-11-13/Subtle lean knee-lift sprite.png` and `godot/assets/sprites/feedback/box-footoff-ground-2026-11-15/…`) | 1024×1536 | 1204 | `66503f8e41cfef8853ea89c2e9d23c55a23c2c0e56f22f5ee898cc9e4f832efc` |
+| `box_02_stride_out.png` | `artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Pitcher-inspired stride-out windup pose.png` | 1024×1536 | 1156 | `649dc9571a5907e0f4881eed98e60ad2fe3a3cc188cf0885a706c968863f48ad` |
+| `box_03_plant.png` | `artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Rear-view stride with looping mic cable.png` | 1024×1536 | 1182 | `822c9cb19b412b369164c994fedea410d7b416ca2a671dd21bb93c776a52325d` |
+| `box_04_contact.png` | `godot/assets/sprites/feedback/aligned/13_box_palm.png` (the pack's oversized-palm BOX) | 1536×1024 | 487 | `40fd81c2efec60b918a8db253fb2dd52e96b0dd74ed7d10c73dbf522d28e95f2` |
+| `box_05_followthrough.png` | `godot/assets/sprites/feedback/aligned/14_followthrough.png` | 1536×1024 | 486 | `83345247bad8d195e96cda35ef916f58174bd34f352708b47eb2fda66c0c31b3` |
+
+Removed from the folder because they are superseded (their sources are untouched):
+`box_01_windup.png` ← `aligned/12_backhand_windup.png`, `box_02_contact.png` ←
+`aligned/13_box_palm.png`, `box_03_followthrough.png` ← `aligned/14_followthrough.png`.
+`guard_01.png` (a copy of `aligned/08_block.png`) is **no longer in the loop** but was left on disk
+as unused pack art; it is still inside the preview pack.
+
+#### Missing-drawing report (explicit)
+
+* **Pose 3 `PLANT` has no original transparent PNG of its own in this repository.** No file is
+  drawn or named as the video's plant; `box_03_plant.png` above is the closest available original
+  (a full-resolution 1024×1536 rear-view stride with the mic cable looping, from the same
+  2026-11-13 handoff batch). **Missing file: a dedicated `Feedback_BOX_Pitcher_PLANT.png`
+  (pose 3) — it does not exist on disk.** The sequence therefore uses the stride/plant originals
+  as a pair; if the owner redraws pose 3, only `box_03_plant.png` needs replacing.
+* Other candidates inspected and **not** used: `Knee-Lift Pitcher with Coiled Mic Cable.png` and
+  `Subtle Lean Knee-Lift Windup.png` (duplicate knee-lift variants of pose 1),
+  `Rear-view windup sprite with cable wraps.png` (1536×1024 canvas, figure drawn small),
+  `Stride pose with two loose mic loops.png` (**unusable: no real alpha — the background is baked
+  in as a noisy blob**), and `Five-pose microphone and slap continuity sheet.png` (a composite
+  contact sheet on a white background, not a transparent single frame).
+* The video's own footers still say *appearance pending / cleanup still pending*: cross-pose mic
+  hand, cable continuity and the 08_block cable review remain the owner's art call and were **not**
+  touched here.
+
+### Q3. Timeline: the authored 9 / 4 / 18 ticks, with no trailing block pose
+
+The loop is now `idle → walk 0…3 → box 0…4 → idle` (ten entries; the old `guard 0` and `pause 0`
+entries — `08_block.png` / `guard_01.png` — are gone, so the follow-through recovers straight into
+`idle_01.png`).
+
+| frame | file | ticks | hold |
+| --- | --- | --- | --- |
+| box 0 | `box_01_knee_lift.png` | 3 | 0.0500 s |
+| box 1 | `box_02_stride_out.png` | 3 | 0.0500 s |
+| box 2 | `box_03_plant.png` | 3 | 0.0500 s |
+| box 3 | `box_04_contact.png` | **4 active** | 0.0667 s |
+| box 4 | `box_05_followthrough.png` | **18 recovery** | 0.3000 s |
+
+Nine startup ticks are split evenly across the three windup poses (3 × 50 ms = 150 ms), so the
+palm-contact frame starts **exactly on tick 9, the first active tick**; the table is now generated
+from `TICK = 1/60`, `BOX_WINDUP_TICKS = 3`, `BOX_ACTIVE_TICKS = 4`, `BOX_RECOVERY_TICKS = 18`
+instead of hand-typed seconds. BOX total is 31 ticks = 516.7 ms; the whole loop is 1.880 s.
+`sprite_stage_metrics.gd` prints exactly that: illustrated 150.0 / 66.7 / 300.0 ms against the live
+`BaseFighter` `strong` (BOX) 9 / 4 / 18 ticks — the holds are the runtime phases, not invented
+animation timing.
+
+### Q4. Anchoring and the two canvas scales
+
+Pivots are **measured from each frame's own alpha channel** (alpha ≥ 0.22, the runtime scissor):
+the widest run of opaque columns in the bottom 8 rows is the grounded shoe (the thin run next to it
+in boxes 3/4 is the mic-cord loop on the floor, so the cord can never become the anchor), its
+centre column is the pivot x and its lowest row the sole line. The quad stays `centered` with
+`offset = Vector2.ZERO`, so the only placement is the node position:
+
+| frame | measured pivot (px) | pixel_size | node anchor (m) | rendered figure |
+| --- | --- | --- | --- | --- |
+| box 0 knee lift | 424.0, 1406 | 0.0012807 | (+0.1127, +0.8171, 0) | 1.542 m |
+| box 1 stride out | 220.0, 1351 | 0.0012807 | (+0.3740, +0.7467, 0) | 1.481 m |
+| box 2 plant | 218.5, 1356 | 0.0012807 | (+0.3759, +0.7531, 0) | 1.514 m |
+| box 3 contact | 901.0, 898 | 0.0031598 | (−0.4203, +1.2197, 0) | 1.539 m |
+| box 4 follow-through | 912.0, 900 | 0.0031598 | (−0.4550, +1.2260, 0) | 1.536 m |
+
+The pitcher set is drawn on a 1024×1536 canvas at 2.4× the pack's pixel height, so **one** global
+`pixel_size` cannot place both: at the pack's 0.003160 m/px the knee lift would render 3.80 m tall.
+Each frame therefore declares its canvas scale (`px` in `FRAMES`): `PITCHER_PIXEL_SIZE =
+1.542 / 1204` for the three 1024×1536 frames, `PIXEL_SIZE = 1.542 / 488` for idle, walk, contact
+and recovery. The number is per ART SET, never per frame of the same set, so the stride and plant
+poses keep their own drawn size (1.48 m / 1.51 m lunging) instead of being stretched to 1.542 m.
+Every frame's sole lands on world y 0 (worst 0.0000 m, asserted per frame).
+
+Two consequences recorded honestly, both art issues rather than code issues:
+
+* The support shoe of each drawing sits on the actor origin, so the pitch set advances the body
+  over the plant while the pack's contact/follow-through drawings (drawn right of their canvas
+  centre) put the torso on the other side of the axis: the figure shifts horizontally between
+  box 2 and box 3. Measured pivots are the requested anchoring; the drift is in the drawings.
+* `sprite_stage_metrics.gd`'s `m` columns use the pack scale, so its box 0–2 rows must be read in
+  px (it now says so in its own output).
+
+### Q5. NIGHT is the boot preset
+
+`light_mode` defaults to **2** (`PHASES[2]`, "Late-Night Sound Clash") instead of 0. `cycle_light`
+is unchanged (`(mode + 1) % 3`), so **L walks Night → Afternoon → Sunset → Night** as asked.
+Booth, speakers and FX stay off (`stage_props_enabled = false`, `booth_on = false`,
+`speakers_on = false`), and the camera is still the match fight lens (30°, 4.10 m). The HUD legend
+now reads `FX OFF · one actor · fight camera · NIGHT.`
+
+### Q6. Tests
+
+Run headless from `godot/` with `/tmp/godot/Godot_v4.5-stable_linux.x86_64 --headless --path .
+--script res://tools/<suite>.gd` after `--import`.
+
+| Suite | Baseline | After | FAIL |
+| --- | --- | --- | --- |
+| `headless_roster_check` | 505 | 505 | 0 |
+| `live_match_check` | 676 | 676 | 0 |
+| `facing_audit` | 310 | 310 | 0 |
+| `animation_feel_audit` | 444 | 444 | 0 |
+| `sprite_stage_check` | 69 | **87** | 0 |
+
+`sprite_stage_check` went 69 → 87 (+18 checks: 16 new assertions, and the old single
+"one pixel_size for every frame" assertion replaced by three). Every changed/new assertion:
+
+1. Replaced "the loop order is idle → two steps → BOX → guard → pause" with "idle → two steps →
+   the five BOX poses → idle".
+2. Replaced "one pixel_size for every frame (no per-frame rescaling)" with three checks: every
+   frame declares its canvas scale; only the three 1024×1536 windup poses rescale; every BOX frame
+   is drawn at human scale (prints 1.54 / 1.48 / 1.51 / 1.54 / 1.54 m).
+3. "every frame's own pivot row lands on the sand" now uses each frame's own pixel_size.
+4. `all 9 legacy_feedback PNGs are statically preloaded` → `all 10 …`.
+5. `HUD frame summary reports every PNG imported` now expects `FRAMES 10/10`.
+6. `holds preserve the authored timing` now asserts 3/60 at box 0, 4/60 at box 3, 18/60 at box 4
+   (and still 0.2273 s for the walk keys).
+7. `loop is 2.221 s` (guard + pause) → `1.880 s` (no guard, no pause).
+8. NEW `the loop still holds ten entries (10)`.
+9. NEW `BOX is the five-pose pitcher sequence in the reference order` (file names from the live
+   `resource_path`s, not the table under test).
+10. NEW `the five BOX entries are box 0…4`.
+11. NEW `windup is 9 startup ticks over three poses (150.0 ms = 3 × 50 ms)`.
+12. NEW `palm contact holds 4 active ticks (66.7 ms)`.
+13. NEW `follow-through holds 18 recovery ticks (300.0 ms)`.
+14. NEW `palm contact begins exactly on tick 9, the first active tick (150.00 ms into BOX)` —
+    measured from cumulative holds and requiring the frame at that instant to be
+    `box_04_contact.png`.
+15. NEW `the trailing 08_block / guard_01 pose is gone from the loop`.
+16. NEW `the follow-through recovers directly into idle 0`.
+17. NEW `the stage boots on NIGHT (light_mode 2 = PHASES[2])`.
+18. NEW `Arena3D is showing the night rig on boot (Late-Night Sound Clash)`.
+19. NEW `the LIGHT button reads NIGHT on boot (LIGHT: NIGHT   [L])`.
+20. NEW three-step L cycle: `NIGHT → AFTERNOON`, `AFTERNOON → SUNSET`, `SUNSET → NIGHT`.
+21. NEW `every frame declares its canvas scale (pack/walk 0.003160 m/px, pitcher set 0.001281 m/px)`.
+
+Also updated, outside the suites: `sprite_stage_metrics.gd` now carries the ten frames with the
+measured pivots, reports BOX as 3 windup + 1 active + 1 recovery drawings, and warns that its `m`
+columns are pack-scale. `SpriteStageHud.gd` reads `FRAMES 10/10 PNGs` and the NIGHT legend.
+
+### Q7. Browser verification (Cloud browser, real WebGL2)
+
+The real `Web Preview` preset was exported (`--headless --export-release "Web Preview"
+/tmp/d924-box/web/index.html`, export templates 4.5.stable) and served on port 3000; the Cloud
+browser opened `?sprite=1` at 1280×720. `strings index.pck | grep legacy_feedback` lists all ten
+frames. On screen:
+
+* **boot**: NIGHT backdrop, Feedback standing on the sand at the fight camera, sole on the sand
+  line, contact ellipse, HUD `LIGHT: NIGHT`, `BOOTH: OFF`, `SPEAKERS: OFF`, `CAMERA: FIGHT 30°`,
+  `FRAMES 10/10 PNGs · all imported`.
+* **SPACE pause + → 5 steps**: the knee-lift windup (`box 0`).
+* **+3 steps**: the palm-contact BOX frame, feet planted on the sand.
+* **+1 step**: the follow-through.
+* **P**: the in-game contact sheet composes `CONTACT SHEET · 10 frames · 1561×168 px …
+  user://sprite_stage_contact.png (ok)` — idle, the four walk keys and the five pitcher poses, in
+  order, with no block pose.
+* **Console**: no errors. Only two kinds of warning: Chrome's `GPU stall due to ReadPixels`
+  performance note and the `AudioContext was not allowed to start` autoplay policy notice.
+
+Screenshots were scratch files under `/tmp` plus `artifacts/box-*.png` in the chat workspace and are
+**not** committed.
+
+### Q8. Rules compliance and limitations
+
+* Only `preview/sprite-test` was written (through `work/box-pitcher` at f3222c4). Binary changes:
+  five added PNGs and three removed `legacy_feedback` copies plus their `.import` files; text
+  changes: `SpriteStageTest.gd`, `SpriteStageHud.gd`, `tools/sprite_stage_check.gd`,
+  `tools/sprite_stage_metrics.gd`, `AGENTS.md`, `godot/AGENTS.md`.
+* `git diff --name-only f3222c4 -- godot/scripts/BaseFighter.gd godot/scripts/fighters
+  godot/scripts/match godot/scripts/rhythm godot/scripts/stages godot/scenes docs` is **empty**:
+  attack frame data, combat/displacement, the 132 BPM walk keys, Crowd Hype, the 31 Patois entries,
+  the idle and walk frames and every `/docs` export are untouched.
+* No per-frame allocation: the only new work per swap is one float write (`pixel_size`) and the
+  ghost now keeps the outgoing frame's own scale/position instead of the incoming anchor.
+* Push is fast-forward only (`f3222c4..<commit>` on `preview/sprite-test`); `/tmp/d924-box` and the
+  local server were removed after the screenshots.
+* **Not verified**: the GitHub Actions job (`Deploy Sprite Preview`) and the deployed site at
+  `https://geefense.github.io/Sound-Clash-Brawl-Preview/?sprite=1` — they need the preview
+  repository and `PREVIEW_DEPLOY_TOKEN`. What was verified is the same preset, built by the same
+  command, in a browser. Chromebook/iPhone touch buttons and the real-device contact-sheet capture
+  remain an owner check. The plant pose and the horizontal drift noted in Q4 are art limitations,
+  not verified fixes.

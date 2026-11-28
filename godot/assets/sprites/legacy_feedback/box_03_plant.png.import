@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://oj0rvicsm2oj"
-path="res://.godot/imported/box_03_followthrough.png-2bd25d679123b4926fdd56ec8939e554.ctex"
+uid="uid://cwwqs8jtvaibd"
+path="res://.godot/imported/box_03_plant.png-964d9d60c431929a0cf56825a9393a85.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/legacy_feedback/box_03_followthrough.png"
-dest_files=["res://.godot/imported/box_03_followthrough.png-2bd25d679123b4926fdd56ec8939e554.ctex"]
+source_file="res://assets/sprites/legacy_feedback/box_03_plant.png"
+dest_files=["res://.godot/imported/box_03_plant.png-964d9d60c431929a0cf56825a9393a85.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

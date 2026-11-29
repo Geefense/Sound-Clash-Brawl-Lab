@@ -63,10 +63,30 @@ SHADOW_GAIN = (0.82, 0.94, 1.16)
 SHADOW_START = 0.14
 SHADOW_END = 0.46
 RIM_COLOUR = (1.0, 0.72, 0.42)
-RIM_AMOUNT = 0.52
-RIM_WORLD_M = 0.008
+# PART T: thin and feathered. The 8 mm band at 0.52 read as a painted outline on the hat; this
+# is a 5 mm band at 0.34, weighted into a RING by a second, wider tap so it fades inward instead
+# of stopping.
+RIM_AMOUNT = 0.34
+RIM_WORLD_M = 0.005
+RIM_FEATHER = 0.62
 RIM_BOTTOM_M = 0.94
 RIM_TOP_M = 1.14
+# The rim is for the hat and shoulders. The oversized BOX palm is bare skin sitting at shoulder
+# height in `box_04`/`box_05`, so height alone cannot exclude it: the palm is measured away from
+# the frame's own HEAD COLUMN (topmost 8 % of the figure), which is where the hat and shoulders
+# are. Full weight inside 0.30 m of that column, gone by 0.46 m.
+RIM_AXIS_FULL_M = 0.30
+RIM_AXIS_GONE_M = 0.46
+# ---- Clarks ---------------------------------------------------------------------------------
+# A soft luminance cap that preserves the shoe's hue (the scale is applied to R, G and B alike),
+# strongest on the cream crepe sole, plus a slight warm bounce from the night sand.
+SHOE_TOP_M = 0.30
+SHOE_FADE_M = 0.135
+SHOE_CAP_LUMA = 0.60
+SHOE_CAP_KNEE = 0.38
+SHOE_WARM_COLOUR = (0.55, 0.33, 0.18)
+SHOE_WARM_AMOUNT = 0.085
+SHOE_WARM_FADE_M = 0.22
 ALPHA_CUT = 0.22
 LUMA = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
 
@@ -86,6 +106,32 @@ def shifted(field, dy, dx):
     return out
 
 
+def body_axis_x(alpha):
+    """The drawing's own body column: the midpoint of the two widest sole clusters in the
+    bottom 32 % of the figure. Column clusters, not connected components, so the two Clarks
+    separate even though the legs join them above the band."""
+    solid = alpha >= ALPHA_CUT
+    ys = np.flatnonzero(solid.any(axis=1))
+    if ys.size == 0:
+        return float(alpha.shape[1]) * 0.5
+    top, bottom = int(ys.min()), int(ys.max())
+    band = solid[int(bottom - 0.32 * (bottom - top)):bottom + 1]
+    cols = np.flatnonzero(band.any(axis=0))
+    if cols.size == 0:
+        return float(alpha.shape[1]) * 0.5
+    clusters = []
+    start = prev = cols[0]
+    for c in cols[1:]:
+        if c - prev > 12:
+            clusters.append((start, prev))
+            start = c
+        prev = c
+    clusters.append((start, prev))
+    clusters.sort(key=lambda ab: -(ab[1] - ab[0]))
+    widest = clusters[:2]
+    return float(np.mean([(a + b) * 0.5 for a, b in widest]))
+
+
 def grade(src, pivot_x, pivot_y, px):
     rgb = src[..., :3].astype(np.float32) / 255.0
     alpha = src[..., 3].astype(np.float32) / 255.0
@@ -103,19 +149,49 @@ def grade(src, pivot_x, pivot_y, px):
     protect = 1.0 - HIGHLIGHT_RED_PROTECT * smoothstep(0.12, 0.50, redness)
     out = out * (1.0 - HIGHLIGHT_AMOUNT * knee * protect)[..., None]
 
-    # 4. Warm string-light edge: silhouette only, by world height above the frame's own sole.
-    step_x = max(1, int(round(RIM_WORLD_M / px * 0.9)))
-    step_y = max(1, int(round(RIM_WORLD_M / px * 0.7)))
-    big = max(2, int(round(RIM_WORLD_M / px * 1.9)))
-    edge = np.zeros_like(alpha)
-    for dy, dx in ((0, step_x), (0, -step_x), (step_y, 0), (-step_y, 0),
-                   (step_y, step_x), (-step_y, -step_x), (big, big), (-big, -big)):
-        edge = np.maximum(edge, 1.0 - shifted(alpha, dy, dx))
     rows = np.arange(out.shape[0], dtype=np.float32)
     height_m = (pivot_y - rows) * px
+
+    # 4. Warm string-light edge: a thin, feathered rim on the hat and shoulders only.
+    step_x = max(1, int(round(RIM_WORLD_M / px * 0.9)))
+    step_y = max(1, int(round(RIM_WORLD_M / px * 0.7)))
+    wide = max(2, int(round(RIM_WORLD_M / px * 2.6)))
+    edge = np.zeros_like(alpha)
+    for dy, dx in ((0, step_x), (0, -step_x), (step_y, 0), (-step_y, 0),
+                   (step_y, step_x), (-step_y, -step_x)):
+        edge = np.maximum(edge, 1.0 - shifted(alpha, dy, dx))
+    inner = np.zeros_like(alpha)
+    for dy, dx in ((0, wide), (0, -wide), (wide, 0), (-wide, 0),
+                   (wide, wide), (-wide, -wide)):
+        inner = np.maximum(inner, 1.0 - shifted(alpha, dy, dx))
+    # Ring, not band: the outer texel keeps its weight, the second ring fades toward the body.
+    ring = np.clip(edge - RIM_FEATHER * inner, 0.0, 1.0)
     top = smoothstep(RIM_BOTTOM_M, RIM_TOP_M, height_m)
-    rim = np.clip(edge * top[:, None] * RIM_AMOUNT, 0.0, 1.0)[..., None]
+    # The rim is for the hat and shoulders, so it is measured from the BODY AXIS — the midpoint
+    # between the two soles — and it refuses bare skin. Both are needed: the oversized palm in
+    # `box_04` is the topmost thing in the drawing and sits at shoulder height, so a crown-based
+    # head column would call it the hat, and skin is what the raised hand and the palm share.
+    xs = np.arange(out.shape[1], dtype=np.float32)
+    axis = 1.0 - smoothstep(RIM_AXIS_FULL_M, RIM_AXIS_GONE_M,
+                            np.abs(xs - body_axis_x(alpha)) * px)
+    skin = ((rgb[..., 0] - rgb[..., 2]) > 0.18) & ((rgb[..., 1] - rgb[..., 2]) > 0.10) \
+        & (luma > 0.32)
+    rim = np.clip(ring * top[:, None] * axis[None, :] * (~skin) * RIM_AMOUNT, 0.0, 1.0)[..., None]
     out = out * (1.0 - rim) + np.array(RIM_COLOUR, dtype=np.float32) * rim
+
+    # 5. Clarks: a soft luminance cap that keeps the shoe colour, plus a warm sand bounce.
+    luma2 = out @ LUMA
+    over = np.maximum(luma2 - SHOE_CAP_LUMA, 0.0)
+    capped = SHOE_CAP_LUMA + over * SHOE_CAP_KNEE
+    scale = capped / np.maximum(luma2, 1e-4)
+    # The shoe region: below SHOE_TOP_M, fading in at SHOE_FADE_M, and only where the pixel is
+    # actually tan/cream (a trouser hem must not be capped as if it were a sole).
+    row_w = 1.0 - smoothstep(SHOE_FADE_M, SHOE_TOP_M, height_m)
+    tan_w = np.clip((out[..., 0] - out[..., 2]) / 0.22, 0.0, 1.0)
+    shoe = row_w[:, None] * tan_w
+    out = out * (1.0 + (scale - 1.0) * shoe)[..., None]
+    warm = SHOE_WARM_AMOUNT * shoe * (1.0 - smoothstep(0.0, SHOE_WARM_FADE_M, height_m))[:, None]
+    out = out * (1.0 - warm[..., None]) + np.array(SHOE_WARM_COLOUR, dtype=np.float32) * warm[..., None]
 
     # The transparent padding is not drawn at all (alpha scissor), so it keeps its authored RGB:
     # baking anything there would only show up as a halo once the texture is mip-mapped.
@@ -129,7 +205,7 @@ def grade(src, pivot_x, pivot_y, px):
     return baked
 
 
-def metrics(src, baked):
+def metrics(src, baked, pivot_y, px):
     """Before/after numbers for the report, measured on the same masks in both images."""
     a = src[..., :3].astype(np.float32) / 255.0
     b = baked[..., :3].astype(np.float32) / 255.0
@@ -139,6 +215,22 @@ def metrics(src, baked):
     hi = drawn & (la > 0.72)
     red = drawn & ((a[..., 0] - np.maximum(a[..., 1], a[..., 2])) > 0.12)
     dark = drawn & (la < 0.30)
+    rows = np.arange(a.shape[0], dtype=np.float32)[:, None] * np.ones((1, a.shape[1]), np.float32)
+    height_m = (pivot_y - rows) * px
+    shoe = drawn & (height_m < SHOE_TOP_M) & ((a[..., 0] - a[..., 2]) > 0.06)
+    # The crown band the rim is FOR: above the shoulder fade, i.e. hat and upper silhouette. The
+    # 0.94–1.14 m ramp is deliberately excluded here because `top` is only half weight inside it.
+    crown = drawn & (height_m > RIM_TOP_M)
+    alpha = alb
+    step_x = max(1, int(round(RIM_WORLD_M / px * 0.9)))
+    step_y = max(1, int(round(RIM_WORLD_M / px * 0.7)))
+    edge = np.zeros_like(alpha)
+    for dy, dx in ((0, step_x), (0, -step_x), (step_y, 0), (-step_y, 0),
+                   (step_y, step_x), (-step_y, -step_x)):
+        edge = np.maximum(edge, 1.0 - shifted(alpha, dy, dx))
+    edge_px = crown & (edge > 0.25)
+    skin = drawn & ((a[..., 0] - a[..., 2]) > 0.18) & ((a[..., 1] - a[..., 2]) > 0.10) \
+        & (la > 0.32) & (height_m < RIM_TOP_M)
     out = {
         "highlight_px": int(hi.sum()),
         "highlight_luma": [round(float(la[hi].mean()), 4), round(float(lb[hi].mean()), 4)],
@@ -146,6 +238,20 @@ def metrics(src, baked):
         "red_luma": [round(float(la[red].mean()), 4), round(float(lb[red].mean()), 4)],
         "shadow_b_over_r": [round(float((a[dark][:, 2] / np.maximum(a[dark][:, 0], 1e-3)).mean()), 4),
                             round(float((b[dark][:, 2] / np.maximum(b[dark][:, 0], 1e-3)).mean()), 4)],
+        "shoe_px": int(shoe.sum()),
+        "shoe_luma_max": [round(float(la[shoe].max()), 4), round(float(lb[shoe].max()), 4)],
+        "shoe_luma": [round(float(la[shoe].mean()), 4), round(float(lb[shoe].mean()), 4)],
+        "shoe_r_minus_b": [round(float((a[shoe][:, 0] - a[shoe][:, 2]).mean()), 4),
+                           round(float((b[shoe][:, 0] - b[shoe][:, 2]).mean()), 4)],
+        "crown_r_minus_b": [round(float((a[crown][:, 0] - a[crown][:, 2]).mean()), 4),
+                            round(float((b[crown][:, 0] - b[crown][:, 2]).mean()), 4)],
+        # The rim itself: the outermost texels of the crown band, which is where the amber edge
+        # lives. Measured on the SAME texels in both images so the warmth claim is about the rim.
+        "crown_edge_px": int(edge_px.sum()),
+        "skin_r_minus_b": [round(float((a[skin][:, 0] - a[skin][:, 2]).mean()), 4),
+                            round(float((b[skin][:, 0] - b[skin][:, 2]).mean()), 4)],
+        "crown_edge_r_minus_b": [round(float((a[edge_px][:, 0] - a[edge_px][:, 2]).mean()), 4),
+                                  round(float((b[edge_px][:, 0] - b[edge_px][:, 2]).mean()), 4)],
     }
     if hi.any():
         out["highlight_drop_pct"] = round(100.0 * (1.0 - float(lb[hi].mean()) / float(la[hi].mean())), 2)
@@ -173,7 +279,7 @@ def bake_all():
             # Full precision on purpose: `check()` re-bakes from this value, and its texel step is
             # rounded to whole pixels, so a truncated scale can land on the other side of .5.
             "pixel_size": float(px),
-            "metrics": metrics(src, baked),
+            "metrics": metrics(src, baked, px_y, px),
         })
         m = results[-1]["metrics"]
         print("%s  %dx%d  highlights %+.1f%%  jacket %+.1f%%  shadow b/r %.3f→%.3f"
@@ -189,6 +295,11 @@ def bake_all():
             "shadow_end": SHADOW_END, "rim_colour": list(RIM_COLOUR),
             "rim_amount": RIM_AMOUNT, "rim_world_m": RIM_WORLD_M,
             "rim_bottom_m": RIM_BOTTOM_M, "rim_top_m": RIM_TOP_M, "alpha_cut": ALPHA_CUT,
+            "rim_feather": RIM_FEATHER, "rim_axis_full_m": RIM_AXIS_FULL_M,
+            "rim_axis_gone_m": RIM_AXIS_GONE_M, "shoe_top_m": SHOE_TOP_M,
+            "shoe_fade_m": SHOE_FADE_M, "shoe_cap_luma": SHOE_CAP_LUMA,
+            "shoe_cap_knee": SHOE_CAP_KNEE, "shoe_warm_colour": list(SHOE_WARM_COLOUR),
+            "shoe_warm_amount": SHOE_WARM_AMOUNT, "shoe_warm_fade_m": SHOE_WARM_FADE_M,
         },
         "frames": results,
     }

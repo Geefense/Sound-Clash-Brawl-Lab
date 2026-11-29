@@ -10038,3 +10038,95 @@ rate, the grade and the painted profile all stand.
    audit outside its box.
 4. Added the `&play=1` gate and 17 checks; ran every suite, exported both presets.
 5. Captured the before/after sheet at the same BOX frame and the HUD-visible still, then wrote this.
+
+## PART T — PITCHER BOX TIMING A/B, GROUNDED CLARKS & A SOFT RIM (2026-11-29, `preview/sprite-test`)
+
+Owner request, executed on the painted Night preview: compare two BOX timings (A · 333 default, B · 423
+from the HUD, 432 as a URL-only fallback), add a 0.25× close-review rate, step exactly one drawing per
+press, soften Feedback's Night lighting (thin feathered rim on the hat and shoulders, a Clarks highlight
+cap with a sand bounce), and ground his feet with a per-pose contact shadow. Baseline: `68026f1` (PART S)
+on `preview/sprite-test`.
+
+### T1. Timing variants — only the holds move
+
+* `BOX_VARIANTS`: **333** (3/3/3) default and HUD A side; **423** (4/2/3) HUD B side, where the extra tick
+  is held on `box_01_knee_lift` (the peak knee lift) and the stride-out becomes a genuine two-tick flash;
+  **432** (4/3/2) fallback, reachable only with `&box=432`. `cycle_box_variant()` (HUD **TIMING** button, key
+  **K**) walks A ↔ B and can never land on 432.
+* Every variant keeps **9 startup ticks, palm contact starting on tick 9, 4 active and 18 recovery**, plus
+  the existing half-beat rest, so `_start_ticks` is the only thing that changes: A `0/3/6/9/13/31`,
+  B `0/4/6/9/13/31`, F `0/4/7/9/13/31`.
+* Playback: `PLAYBACK_RATES = [0.55, 1.00, 0.25]`; boot 0.55× review, **S** steps the cycle. Tick readout is
+  now derived from the timeline position (`authored_tick()`), so 0.25× still reports authored ticks 0…30.
+* **PREV / NEXT** pause and step exactly **one drawing** (the rest beat re-uses the follow-through texture
+  and is skipped, so a press never seems to do nothing), and the HUD names that drawing's authored range.
+  Both are HUD buttons, so the whole comparison is touch-drivable.
+
+### T2. Where the weight actually is (`tools/box_pose_measure.py`)
+
+Measured from the alpha channel in the bottom 32 % of each figure (the two Clarks separate there; the legs
+join above it), sole column = mean x of the lowest 12 rows, gap against the drawing's own pivot row:
+
+| drawing | lead sole | weight-bearing sole |
+| --- | --- | --- |
+| `box_01_knee_lift` | **39.1 cm up** | rear, x −0.001 m |
+| `box_02_stride_out` | **8.3 cm up** | rear, x +0.003 m |
+| `box_03_plant` | **9.0 cm up** | rear, x +0.003 m |
+| `box_04_contact` | on the sand | lead, x +0.015 m |
+| `box_05_followthrough` | on the sand | lead, x +0.011 m |
+
+`box_03_plant.png` is therefore correctly named for the REAR foot only: the lead sole first touches in
+`box_04_contact.png` on **tick 9**, which the owner's earlier review had already found. Reported numbers,
+verified against the art and unchanged by the viewing rate: **lead-foot airborne startup ticks 9 / 9 / 9**
+and **last airborne hold 3 / 3 / 2** for 333 / 423 / 432.
+
+### T3. Lighting: a rim you can barely see, and Clarks that sit on the sand
+
+* Rim: 8 mm / 0.52 → **5 mm / 0.34**, weighted into a ring by a second wider tap (`rim_feather` 0.62) so it
+  fades inward. It is refused on **bare skin** and outside 0.30 m of the drawing's own **body axis** (the
+  midpoint of the two soles) — that is what keeps the oversized BOX palm, which reaches shoulder height and
+  is the topmost thing in `box_04`, out of the rim while the hat and shoulders keep it.
+* Clarks: a soft luminance **cap** at 0.60 (knee 0.38) applied multiplicatively so the shoe keeps its hue,
+  plus an 8.5 % **warm sand bounce** near the ground line. Measured on the delivered pair, brightest shoe
+  pixel 0.98 → 0.67 on `box_02`, 0.95 → 0.63 on `box_04`; the shoe's mean r−b rises (0.45 → 0.51), so it
+  cools nowhere and reads warmer, not flatter.
+* Crown-edge r−b rises on every frame (e.g. `box_03` 0.148 → 0.160) while skin r−b barely moves
+  (0.444 → 0.438), which is the "faint on the hat, nothing on the palm" claim in numbers.
+* `&lit=0` is the baseline gate (`&fighter_light=0` still works); `N` flips it live.
+
+### T4. Contact shadow, per pose
+
+Three quads share the arena's `contact_shadow` shader: a tight dark **core** on the weight-bearing sole
+(1.45 × the measured sole width, min 0.26 m), the **faint wide** layer underneath (2.6 ×), and a **trail**
+that keeps a last bit of darkness under the rear foot across the tick-9 handover. The handover is
+`SHADOW_TRANSFER_TICKS = 2` (0 reproduces the hard cut as the control): the core travels between the two
+anchors and the trail fades, so the darkest point is always under the loaded shoe. Honest note: every
+drawing's pivot was already authored under its weight-bearing shoe, so the anchors sit within 1.5 cm of the
+origin — the transfer is a small shift plus a stance-width change, not a big jump.
+
+### T5. Checks, stills, exports
+
+* `sprite_stage_check` **317 / 0** (was 284; +33 for this pass: variants, start ticks, the 432 gate, the
+  measured airborne table, per-pose anchors, the core/wide/trail layers, the transfer window and the 0-tick
+  control, `&lit`). Other suites: roster **505 / 0**, live match **676 / 0**, facing **310 / 0**, feel
+  **444 / 0** — the intermittent foot-pin failure did not recur in this run.
+* `tools/box_pose_measure.py` (new), `tools/box_pose_strips.py` (new). `bake_night_fighter_grade.py` rebuilt
+  with the new parameters and `--check` passes.
+* Stills: `qa/box_timing_333.png`, `qa/box_timing_423.png`, `qa/box_timing_432.png` (labelled strips: tick
+  range, weight-bearing shoe, lead-sole height), `qa/box_1x_A.png` / `qa/box_1x_B.png` (one cell per authored
+  tick at 1.00×), `qa/night_painted_lit_tick9_before_after.png` (tick 9, HUD hidden, lit 0 vs 1 + 1:1 detail).
+* **These stills are composites, not screenshots.** This workspace has no GPU (no libGL/X), so Godot cannot
+  render here: the strips place the shipped PNGs on the shipped painting with the scene's own camera maths
+  and draw the contact ellipses from the same anchors/opacities. The interactive link is the real render.
+* **Web Preview** `index.pck` **78,739,108 B** (was 78,715,348 B; +23,760 B of script + measured table).
+
+### T6. Progress (this pass)
+
+1. Measured the drawings first (`box_pose_measure.py`), which corrected a tan-colour first attempt that read
+   the cream sole as empty and put the lead foot 25 cm up instead of 9 cm.
+2. Added the variant table, the 0.25× rate, authored-tick readout and one-drawing stepping; wired the HUD's
+   TIMING control and both touch buttons.
+3. Re-baked the grade with the thin feathered rim, the palm refusal and the Clarks cap/bounce; extended the
+   param table and its drift check.
+4. Built the three-layer contact shadow with the two-tick transfer and a 0-tick control case.
+5. Ran every suite, exported the Web Preview, composed the review stills and wrote this.

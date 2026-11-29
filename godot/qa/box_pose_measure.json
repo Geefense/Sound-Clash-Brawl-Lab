@@ -1,0 +1,398 @@
+{
+  "touch_m": 0.02,
+  "frames": [
+    {
+      "file": "box_01_knee_lift.png",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "figure_rows": [
+        203,
+        1406
+      ],
+      "pivot": [
+        424.0,
+        1406.0
+      ],
+      "pixel_size": 0.001280731,
+      "shoes": [
+        {
+          "centre_px": 423.5,
+          "x_range": [
+            371,
+            509
+          ],
+          "lowest_row": 1406,
+          "sole_width_px": 139,
+          "gap_px": 0,
+          "gap_m": 0.0,
+          "touching": true,
+          "anchor_x_m": -0.0007
+        },
+        {
+          "centre_px": 526.4,
+          "x_range": [
+            493,
+            562
+          ],
+          "lowest_row": 1101,
+          "sole_width_px": 70,
+          "gap_px": 305,
+          "gap_m": 0.3906,
+          "touching": false,
+          "anchor_x_m": 0.1311
+        }
+      ],
+      "lead_shoe": {
+        "centre_px": 526.4,
+        "x_range": [
+          493,
+          562
+        ],
+        "lowest_row": 1101,
+        "sole_width_px": 70,
+        "gap_px": 305,
+        "gap_m": 0.3906,
+        "touching": false,
+        "anchor_x_m": 0.1311
+      },
+      "weight_bearing": {
+        "centre_px": 423.5,
+        "x_range": [
+          371,
+          509
+        ],
+        "lowest_row": 1406,
+        "sole_width_px": 139,
+        "gap_px": 0,
+        "gap_m": 0.0,
+        "touching": true,
+        "anchor_x_m": -0.0007
+      },
+      "lead_sole_width_m": 0.0897
+    },
+    {
+      "file": "box_02_stride_out.png",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "figure_rows": [
+        196,
+        1351
+      ],
+      "pivot": [
+        220.0,
+        1351.0
+      ],
+      "pixel_size": 0.001280731,
+      "shoes": [
+        {
+          "centre_px": 222.5,
+          "x_range": [
+            150,
+            277
+          ],
+          "lowest_row": 1351,
+          "sole_width_px": 128,
+          "gap_px": 0,
+          "gap_m": 0.0,
+          "touching": true,
+          "anchor_x_m": 0.0032
+        },
+        {
+          "centre_px": 828.1,
+          "x_range": [
+            811,
+            849
+          ],
+          "lowest_row": 1286,
+          "sole_width_px": 39,
+          "gap_px": 65,
+          "gap_m": 0.0832,
+          "touching": false,
+          "anchor_x_m": 0.7787
+        }
+      ],
+      "lead_shoe": {
+        "centre_px": 828.1,
+        "x_range": [
+          811,
+          849
+        ],
+        "lowest_row": 1286,
+        "sole_width_px": 39,
+        "gap_px": 65,
+        "gap_m": 0.0832,
+        "touching": false,
+        "anchor_x_m": 0.7787
+      },
+      "weight_bearing": {
+        "centre_px": 222.5,
+        "x_range": [
+          150,
+          277
+        ],
+        "lowest_row": 1351,
+        "sole_width_px": 128,
+        "gap_px": 0,
+        "gap_m": 0.0,
+        "touching": true,
+        "anchor_x_m": 0.0032
+      },
+      "lead_sole_width_m": 0.0499
+    },
+    {
+      "file": "box_03_plant.png",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "figure_rows": [
+        175,
+        1356
+      ],
+      "pivot": [
+        218.5,
+        1356.0
+      ],
+      "pixel_size": 0.001280731,
+      "shoes": [
+        {
+          "centre_px": 220.5,
+          "x_range": [
+            141,
+            281
+          ],
+          "lowest_row": 1356,
+          "sole_width_px": 141,
+          "gap_px": 0,
+          "gap_m": 0.0,
+          "touching": true,
+          "anchor_x_m": 0.0025
+        },
+        {
+          "centre_px": 815.9,
+          "x_range": [
+            798,
+            838
+          ],
+          "lowest_row": 1286,
+          "sole_width_px": 41,
+          "gap_px": 70,
+          "gap_m": 0.0897,
+          "touching": false,
+          "anchor_x_m": 0.7652
+        }
+      ],
+      "lead_shoe": {
+        "centre_px": 815.9,
+        "x_range": [
+          798,
+          838
+        ],
+        "lowest_row": 1286,
+        "sole_width_px": 41,
+        "gap_px": 70,
+        "gap_m": 0.0897,
+        "touching": false,
+        "anchor_x_m": 0.7652
+      },
+      "weight_bearing": {
+        "centre_px": 220.5,
+        "x_range": [
+          141,
+          281
+        ],
+        "lowest_row": 1356,
+        "sole_width_px": 141,
+        "gap_px": 0,
+        "gap_m": 0.0,
+        "touching": true,
+        "anchor_x_m": 0.0025
+      },
+      "lead_sole_width_m": 0.0525
+    },
+    {
+      "file": "box_04_contact.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "figure_rows": [
+        412,
+        898
+      ],
+      "pivot": [
+        901.0,
+        898.0
+      ],
+      "pixel_size": 0.003159836,
+      "shoes": [
+        {
+          "centre_px": 586.1,
+          "x_range": [
+            560,
+            611
+          ],
+          "lowest_row": 895,
+          "sole_width_px": 52,
+          "gap_px": 3,
+          "gap_m": 0.0095,
+          "touching": true,
+          "anchor_x_m": -0.995
+        },
+        {
+          "centre_px": 905.7,
+          "x_range": [
+            845,
+            955
+          ],
+          "lowest_row": 898,
+          "sole_width_px": 111,
+          "gap_px": 0,
+          "gap_m": 0.0,
+          "touching": true,
+          "anchor_x_m": 0.0149
+        }
+      ],
+      "lead_shoe": {
+        "centre_px": 905.7,
+        "x_range": [
+          845,
+          955
+        ],
+        "lowest_row": 898,
+        "sole_width_px": 111,
+        "gap_px": 0,
+        "gap_m": 0.0,
+        "touching": true,
+        "anchor_x_m": 0.0149
+      },
+      "weight_bearing": {
+        "centre_px": 905.7,
+        "x_range": [
+          845,
+          955
+        ],
+        "lowest_row": 898,
+        "sole_width_px": 111,
+        "gap_px": 0,
+        "gap_m": 0.0,
+        "touching": true,
+        "anchor_x_m": 0.0149
+      },
+      "lead_sole_width_m": 0.3507
+    },
+    {
+      "file": "box_05_followthrough.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "figure_rows": [
+        415,
+        900
+      ],
+      "pivot": [
+        912.0,
+        900.0
+      ],
+      "pixel_size": 0.003159836,
+      "shoes": [
+        {
+          "centre_px": 582.6,
+          "x_range": [
+            569,
+            595
+          ],
+          "lowest_row": 897,
+          "sole_width_px": 27,
+          "gap_px": 3,
+          "gap_m": 0.0095,
+          "touching": true,
+          "anchor_x_m": -1.041
+        },
+        {
+          "centre_px": 915.4,
+          "x_range": [
+            855,
+            967
+          ],
+          "lowest_row": 900,
+          "sole_width_px": 113,
+          "gap_px": 0,
+          "gap_m": 0.0,
+          "touching": true,
+          "anchor_x_m": 0.0109
+        }
+      ],
+      "lead_shoe": {
+        "centre_px": 915.4,
+        "x_range": [
+          855,
+          967
+        ],
+        "lowest_row": 900,
+        "sole_width_px": 113,
+        "gap_px": 0,
+        "gap_m": 0.0,
+        "touching": true,
+        "anchor_x_m": 0.0109
+      },
+      "weight_bearing": {
+        "centre_px": 915.4,
+        "x_range": [
+          855,
+          967
+        ],
+        "lowest_row": 900,
+        "sole_width_px": 113,
+        "gap_px": 0,
+        "gap_m": 0.0,
+        "touching": true,
+        "anchor_x_m": 0.0109
+      },
+      "lead_sole_width_m": 0.3571
+    }
+  ],
+  "variants": {
+    "333": {
+      "startup_split": [
+        3,
+        3,
+        3
+      ],
+      "startup_ticks": 9,
+      "lead_airborne_ticks": 9,
+      "last_airborne_hold": 3,
+      "lead_lands_tick": 9,
+      "contact_drawing": "box_04_contact.png"
+    },
+    "423": {
+      "startup_split": [
+        4,
+        2,
+        3
+      ],
+      "startup_ticks": 9,
+      "lead_airborne_ticks": 9,
+      "last_airborne_hold": 3,
+      "lead_lands_tick": 9,
+      "contact_drawing": "box_04_contact.png"
+    },
+    "432": {
+      "startup_split": [
+        4,
+        3,
+        2
+      ],
+      "startup_ticks": 9,
+      "lead_airborne_ticks": 9,
+      "last_airborne_hold": 2,
+      "lead_lands_tick": 9,
+      "contact_drawing": "box_04_contact.png"
+    }
+  }
+}

@@ -35,6 +35,7 @@ var _legend: Label = null
 var hud_visible: bool = true
 var _load: Label = null
 var _status: Label = null
+var _variant: Label = null
 var _sheet: TextureRect = null
 var _sheet_caption: Label = null
 var _vu: TextureRect = null
@@ -95,6 +96,9 @@ func _ready() -> void:
 	_add_button(grid, "filter", "T")
 	_add_button(grid, "pause", "SPACE")
 	_add_button(grid, "speed", "S")
+	# The timing comparison is a first-class touch control (PART T): A is the default, B holds the
+	# peak knee lift one tick longer, and the 432 fallback is URL-only on purpose.
+	_add_button(grid, "timing", "K")
 	_add_button(grid, "prev", "←")
 	_add_button(grid, "next", "→")
 	_add_button(grid, "ghost", "H")
@@ -145,6 +149,18 @@ func _ready() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size = Vector2(470, 0)
 	column.add_child(_status)
+
+	# Which timing variant is playing, and the authored tick range of the drawing on screen — the
+	# number a review quotes, regardless of whether it is watched at 0.25x or 1.00x.
+	_variant = Label.new()
+	_variant.name = "Variant"
+	_variant.text = "TIMING A · 333"
+	_variant.add_theme_font_override("font", FONT)
+	_variant.add_theme_font_size_override("font_size", 11)
+	_variant.add_theme_color_override("font_color", GOLD)
+	_variant.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_variant.custom_minimum_size = Vector2(470, 0)
+	column.add_child(_variant)
 
 	# Delivered dual-row LED VU bar (owner request, 2026-11-29). A static, read-only preview in
 	# the bottom-left corner: below the control panel, clear of the contact-sheet strip on the
@@ -265,6 +281,7 @@ func _on_button(id: String) -> void:
 		"filter": stage.call("toggle_filter")
 		"pause": stage.call("toggle_pause")
 		"speed": stage.call("toggle_speed")
+		"timing": stage.call("cycle_box_variant")
 		"prev": stage.call("step_frame", -1)
 		"next": stage.call("step_frame", 1)
 		"ghost": stage.call("toggle_ghost")
@@ -317,9 +334,17 @@ func refresh() -> void:
 	_set_button("flip", "P2 FLIP: %s" % _on_off(stage.get("flip_p2")), "X")
 	_set_button("filter", "FILTER: %s" % ["LINEAR", "NEAREST"][1 if stage.get("nearest_filter") else 0], "T")
 	_set_button("pause", "PAUSE: %s" % _on_off(stage.get("paused")), "SPACE")
-	_set_button("speed", "RATE: %s" % ("0.55× REVIEW" if stage.get("review_speed") else "1.00× FULL MATCH"), "S")
-	_set_button("prev", "◀ PREV FRAME", "←")
-	_set_button("next", "NEXT FRAME ▶", "→")
+	var rate := float(stage.call("playback_rate"))
+	var rate_name := "0.55× REVIEW"
+	if is_equal_approx(rate, 1.0):
+		rate_name = "1.00× MATCH"
+	elif is_equal_approx(rate, 0.25):
+		rate_name = "0.25× CLOSE"
+	_set_button("speed", "RATE: %s" % rate_name, "S")
+	_set_button("timing", "TIMING: %s" % stage.call("box_variant_label"), "K")
+	# One drawing per press, and it pauses first, so a touch-only review can walk the pose set.
+	_set_button("prev", "◀ PREV DRAWING", "←")
+	_set_button("next", "NEXT DRAWING ▶", "→")
 	_set_button("ghost", "GHOST 30%%: %s" % _on_off(stage.get("ghost_on")), "H")
 	_set_button("capture", "CAPTURE CONTACT SHEET", "P")
 	_set_button("hud", "HUD: %s" % _on_off(hud_visible), "O")
@@ -382,6 +407,8 @@ func _apply_hud_visible() -> void:
 func refresh_status(line: String) -> void:
 	if _status != null:
 		_status.text = line
+	if _variant != null and stage != null:
+		_variant.text = String(stage.call("variant_line"))
 
 
 func show_sheet(texture: Texture2D, caption: String) -> void:

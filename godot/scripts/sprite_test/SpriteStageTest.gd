@@ -310,15 +310,33 @@ const NIGHT_FIGHTER_SHADOW_GAIN := Vector3(0.82, 0.94, 1.16)
 const NIGHT_FIGHTER_SHADOW_START := 0.14
 const NIGHT_FIGHTER_SHADOW_END := 0.46
 const NIGHT_FIGHTER_RIM_COLOUR := Color(1.0, 0.72, 0.42)
-const NIGHT_FIGHTER_RIM_AMOUNT := 0.52
+const NIGHT_FIGHTER_RIM_AMOUNT := 0.34
 ## The rim's thickness in METRES, not texels: the loop mixes a 1024×1536 pitcher canvas with the
 ## 1536×1024 contact canvas at 2.47× the canvas scale, so a fixed texel band would draw a warm
 ## edge three times thicker on the wind-up than on the contact frame.
-const NIGHT_FIGHTER_RIM_WORLD_M := 0.008
+const NIGHT_FIGHTER_RIM_WORLD_M := 0.005
 ## Full weight above the shoulders, gone by the waist. Feedback is 1.542 m tall, so this is the
 ## hat and shoulder line on every pose rather than a UV guess.
 const NIGHT_FIGHTER_RIM_BOTTOM_M := 0.94
 const NIGHT_FIGHTER_RIM_TOP_M := 1.14
+## PART T: thin and feathered instead of a painted outline, and refused on the palm. The rim is
+## weighted into a ring by a wider tap, and it only draws inside 0.30 m of the drawing's own
+## BODY AXIS (the midpoint of the two soles) where the silhouette is not bare skin. That is what
+## keeps the oversized BOX palm — which reaches shoulder height and is the topmost thing in
+## `box_04` — out of the rim while the hat and shoulders keep it.
+const NIGHT_FIGHTER_RIM_FEATHER := 0.62
+const NIGHT_FIGHTER_RIM_AXIS_FULL_M := 0.30
+const NIGHT_FIGHTER_RIM_AXIS_GONE_M := 0.46
+## Clarks: a soft luminance cap that preserves the shoe's hue, strongest on the cream sole, plus
+## a slight warm reflection from the sand near the ground line.
+const NIGHT_FIGHTER_SHOE_TOP_M := 0.30
+const NIGHT_FIGHTER_SHOE_FADE_M := 0.135
+const NIGHT_FIGHTER_SHOE_CAP_LUMA := 0.60
+const NIGHT_FIGHTER_SHOE_CAP_KNEE := 0.38
+const NIGHT_FIGHTER_SHOE_WARM_COLOUR := Color(0.55, 0.33, 0.18)
+const NIGHT_FIGHTER_SHOE_WARM_AMOUNT := 0.085
+const NIGHT_FIGHTER_SHOE_WARM_FADE_M := 0.22
+const NIGHT_FIGHTER_ALPHA_CUT := 0.22
 
 ## QA stills (1…6): the authored tick each loop entry starts on, so a captured still can name
 ## its frame and tick instead of guessing. 3 startup poses x 3 ticks, 4 active, 18 recovery,
@@ -354,12 +372,34 @@ const PITCHER_FIGURE_PX := 1204.0
 const PITCHER_PIXEL_SIZE := REFERENCE_HEIGHT_M / PITCHER_FIGURE_PX     # 0.001281 m/px
 
 ## BOX on the authored 60 Hz tick grid: 9 startup + 4 active + 18 recovery = 31 ticks. The nine
-## startup ticks are split evenly across the three windup poses (3 ticks = 50 ms each), and the
-## palm-contact frame therefore starts exactly on tick 9, the first active tick.
+## startup ticks are split across the three windup poses, and the palm-contact frame therefore
+## starts exactly on tick 9, the first active tick, in EVERY timing variant.
 const TICK := 1.0 / 60.0
 const BOX_WINDUP_TICKS := 3
 const BOX_ACTIVE_TICKS := 4
 const BOX_RECOVERY_TICKS := 18
+
+## ---- BOX timing variants (PART T) ------------------------------------------------------------
+## A question, not a decision: does the pitcher's load read better when the knee lift holds one
+## tick longer and the stride is quicker, or with the original even 3/3/3? The variant only
+## changes how the SAME five drawings are held — no art, no hitbox, no total:
+##
+##   A · 333   3 / 3 / 3 startup   DEFAULT and the HUD's A side
+##   B · 423   4 / 2 / 3 startup   HUD's B side; the extra tick is held on the peak knee lift,
+##                                 which makes the stride-out a genuine two-tick flash
+##   F · 432   4 / 3 / 2 startup   FALLBACK, `&box=432` only, never in the HUD cycle
+##
+## All three keep 9 startup, palm contact on tick 9, 4 active and 18 recovery, so a comparison
+## between them is only about WHERE the load sits before the palm arrives.
+const BOX_VARIANT_A := "333"
+const BOX_VARIANT_B := "423"
+const BOX_VARIANT_FALLBACK := "432"
+const BOX_VARIANT_DEFAULT := BOX_VARIANT_A
+const BOX_VARIANTS := {
+	"333": {"split": [3, 3, 3], "label": "A · 333"},
+	"423": {"split": [4, 2, 3], "label": "B · 423"},
+	"432": {"split": [4, 3, 2], "label": "F · 432"},
+}
 
 ## The clean beat between reps. The follow-through is held alone for half a 132 BPM beat (the same
 ## 0.2273 s hold the 132 BPM walk keys used), so a rep ENDS on a still pose instead of cutting
@@ -367,10 +407,15 @@ const BOX_RECOVERY_TICKS := 18
 const BOX_REST_SECONDS := 0.2273
 
 ## Playback rate: how fast the authored timeline is played, never what it contains. Every rate
-## multiplies the SAME clock, so 9 / 4 / 18 keeps its exact proportions at either speed. Boot is
-## the review rate (slow enough to read every pose in motion); S flips to full match speed.
+## multiplies the SAME clock, so 9 / 4 / 18 keeps its exact proportions at every speed. Boot is
+## the 0.55x review rate (slow enough to read every pose in motion); S steps the cycle
+## 0.55x review → 1.00x full match → 0.25x close review → 0.55x. The authored ticks are what the
+## HUD and every measurement report, at any rate.
 const PLAYBACK_REVIEW := 0.55
 const PLAYBACK_FULL := 1.0
+const PLAYBACK_CLOSE := 0.25
+const PLAYBACK_RATES := [PLAYBACK_REVIEW, PLAYBACK_FULL, PLAYBACK_CLOSE]
+const PLAYBACK_LABELS := ["review", "full match", "close review"]
 
 ## The preview actor's own speed only. Authored = boot separation at CONTACT (246.0 px mean)
 ## over one 132 BPM beat; measured = the least-squares slide-minimising speed over the four
@@ -415,6 +460,32 @@ const FRAMES := [
 	{"name": "box", "index": 4, "file": "box_05_followthrough.png", "pivot": Vector2(912.0, 900.0), "px": PIXEL_SIZE, "hold": BOX_RECOVERY_TICKS * TICK, "walk": false},
 	{"name": "rest", "index": 0, "file": "box_05_followthrough.png", "pivot": Vector2(912.0, 900.0), "px": PIXEL_SIZE, "hold": BOX_REST_SECONDS, "walk": false},
 ]
+
+## ---- Contact shadow per pose (PART T) -------------------------------------------------------
+## Measured by `tools/box_pose_measure.py` (which the headless check re-runs): the weight-bearing
+## shoe's sole centre, in metres from the actor origin, and the width of that sole in metres.
+##
+## The honest headline: every drawing's PIVOT was already authored under the weight-bearing shoe,
+## so these anchors sit within 1.5 cm of the origin. The transfer at tick 9 is therefore a small
+## shift plus a change of stance width — not a large jump — and the two-tick fade is there to
+## keep the darkest point under the shoe that is carrying the weight while the lead sole lands.
+const BOX_SHADOW := [
+	{"anchor_x": -0.001, "sole_w": 0.177},   # box_01 knee lift: the planted REAR foot
+	{"anchor_x": 0.003, "sole_w": 0.163},    # box_02 stride out: rear foot still loaded
+	{"anchor_x": 0.003, "sole_w": 0.179},    # box_03 plant: rear foot loaded, lead 9.6 cm up
+	{"anchor_x": 0.015, "sole_w": 0.348},    # box_04 contact: lead sole lands on tick 9
+	{"anchor_x": 0.011, "sole_w": 0.354},    # box_05 follow-through: lead foot carries
+]
+## The tight dark core is a fraction of the sole and sits ON the sole; the faint wide layer is
+## wider and softer underneath, so the shoe reads as planted instead of pasted onto the sand.
+const SHADOW_CORE_SCALE := 1.45
+const SHADOW_CORE_MIN_M := 0.26
+const SHADOW_WIDE_SCALE := 2.60
+const SHADOW_CORE_OPACITY := 0.72
+const SHADOW_WIDE_OPACITY := 0.26
+## The transfer at tick 9. Two authored ticks of crossfade (0 = the hard cut, which is what makes
+## the shadow POP when the lead sole lands); the darkest point stays on the loaded shoe.
+const SHADOW_TRANSFER_TICKS := 2
 
 enum StageMode { BEACH, FLAT }
 enum CameraMode { FIGHT, LONG, ORTHO }
@@ -494,9 +565,8 @@ var tint_mode: TintMode = TintMode.UNSHADED
 var flip_p2: bool = false
 var nearest_filter: bool = false
 var paused: bool = false
-## Boot is the review rate: reading a 31-tick wind-up/contact/recovery at full match speed is a
-## blur on a 60 Hz display, and this preview exists to judge the motion. S toggles it.
-var review_speed: bool = true
+## Boot is the 0.55x review rate: reading a 31-tick wind-up/contact/recovery at full match speed
+## is a blur on a 60 Hz display, and this preview exists to judge the motion. S steps the cycle.
 var ghost_on: bool = false
 var ellipse_offset: float = 0.0
 var ellipse_size: float = 0.45
@@ -505,6 +575,22 @@ var ellipse_opacity: float = 0.55
 var tick: int = 0
 var loop_seconds: float = 0.0
 var root_x: float = 0.0
+
+## Which timing variant is playing (PART T): "333" (A) or "423" (B) from the HUD, plus the
+## `&box=432` fallback. Only the holds change; the five drawings never do.
+var box_variant: String = BOX_VARIANT_DEFAULT
+## Index into PLAYBACK_RATES: 0 = 0.55x review (boot), 1 = 1.00x match, 2 = 0.25x close.
+var playback_index: int = 0
+var shadow_transfer_ticks: int = SHADOW_TRANSFER_TICKS
+## The authored tick each timeline entry starts on, rebuilt with the variant, so a stepped frame
+## can name its own tick instead of resetting to 0.
+var _start_ticks: PackedInt32Array = PackedInt32Array()
+## The five drawings' authored tick range, `"0–2"`, for the HUD and the check.
+var _tick_labels: PackedStringArray = PackedStringArray()
+## Per-pose shadow positions, built once from BOX_SHADOW.
+var shadow_core: MeshInstance3D = null
+var shadow_wide: MeshInstance3D = null
+var shadow_trail: MeshInstance3D = null
 
 var _textures: Array[Texture2D] = []
 ## The Night-graded copies, index for index with `_textures`. Swapped in only while
@@ -570,6 +656,11 @@ func _ready() -> void:
 	# "before" half of the A/B. Nothing else changes with it.
 	if fighter_light_query(_web_search_query()) == &"off":
 		set_night_fighter_light(false)
+	# `&box=432` is the fallback timing's only door: A (333) is the default and B (423) is reached
+	# from the HUD, so the fallback never joins the HUD cycle.
+	var requested_box := box_variant_query(_web_search_query())
+	if requested_box != "":
+		set_box_variant(requested_box)
 
 
 # ---------------------------------------------------------------- construction
@@ -602,7 +693,7 @@ func _build_timeline() -> void:
 		_labels.append("%s %d" % [spec["name"], int(spec["index"])])
 		_file_labels.append("%s %d×%d" % [file, tex.get_width(), tex.get_height()])
 		_anchors.append(_anchor_for(tex, spec["pivot"], float(spec["px"])))
-		loop_seconds += float(spec["hold"])
+	_rebuild_timing()
 	_load_summary = "FRAMES %d/%d PNGs · %s" % [loaded_pngs, FRAME_TEXTURES.size(),
 		"all imported" if missing.is_empty() else "MISSING %s" % ", ".join(missing)]
 
@@ -761,22 +852,35 @@ func _style_sprite(s: Sprite3D) -> void:
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## Test-only soft ground contact ellipse (the same `contact_shadow` shader the arena's own
-## fighter shadows use). Sliders drive offset, size and opacity.
+## The contact shadow is three quads on the sand (PART T), all the same `contact_shadow` shader
+## the arena's fighter shadows use:
+##   * `shadow_core` — the darkest, tightest ellipse, centred on the weight-bearing sole;
+##   * `ellipse`     — the faint wide layer underneath it (the legacy slider still owns its size
+##                     and opacity, so the old controls keep meaning something);
+##   * `shadow_trail`— only during the two-tick transfer at tick 9, where it keeps a last bit of
+##                     darkness under the REAR foot while the lead sole takes the load.
 func _build_shadow() -> void:
-	ellipse = MeshInstance3D.new()
-	ellipse.name = "TestContactEllipse"
+	shadow_core = _make_shadow_quad("TestShadowCore", SHADOW_CORE_OPACITY, 0.86)
+	shadow_trail = _make_shadow_quad("TestShadowTrail", 0.0, 0.95)
+	ellipse = _make_shadow_quad("TestContactEllipse", ellipse_opacity, 0.65)
+	_apply_ellipse()
+
+
+func _make_shadow_quad(node_name: String, opacity: float, softness: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2.0, 2.0)
-	ellipse.mesh = quad
+	mi.mesh = quad
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://assets/shaders/contact_shadow.gdshader")
-	mat.set_shader_parameter("opacity", ellipse_opacity)
-	ellipse.material_override = mat
-	ellipse.rotation.x = -PI * 0.5
-	ellipse.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ellipse)
-	_apply_ellipse()
+	mat.set_shader_parameter("opacity", opacity)
+	mat.set_shader_parameter("softness", softness)
+	mi.material_override = mat
+	mi.rotation.x = -PI * 0.5
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
 
 
 func _build_camera() -> void:
@@ -819,7 +923,6 @@ func _process(delta: float) -> void:
 		guard += 1
 		if _cursor == 0:
 			root_x = 0.0
-			tick = 0
 		_set_frame(_cursor, false)
 		if guard > 8:
 			break
@@ -833,10 +936,11 @@ func _process(delta: float) -> void:
 	actor.position.x = root_x
 	if camera != null:
 		camera.position.x = root_x
-	if ellipse != null:
-		ellipse.position.x = root_x + ellipse_offset
-
-	tick += int(round(dt * 60.0))
+	# The readout is the AUTHORED tick, derived from the timeline position, not a wall-clock
+	# accumulation: at 0.25x the loop takes four times as long but still reports ticks 0…30, and
+	# the contact shadow's handover at tick 9 lands on the same drawing at every rate.
+	tick = int(floor(authored_tick()))
+	_apply_contact_shadow()
 	_refresh_hud_throttled()
 
 
@@ -868,6 +972,68 @@ func _set_frame(index: int, force: bool) -> void:
 	_shown_label = _labels[index]
 
 
+## The authored tick table for the CURRENT variant. Only the holds change: the five drawings,
+## their order, the 9-tick startup total, contact on tick 9, 4 active and 18 recovery are all
+## fixed, which is the whole point of comparing the variants.
+func _rebuild_timing() -> void:
+	var split: Array = BOX_VARIANTS[box_variant]["split"]
+	var ticks := PackedInt32Array([int(split[0]), int(split[1]), int(split[2]),
+		BOX_ACTIVE_TICKS, BOX_RECOVERY_TICKS, 0])
+	_start_ticks = PackedInt32Array()
+	_tick_labels = PackedStringArray()
+	var at := 0
+	for i in 5:
+		_durations[i] = float(ticks[i]) * TICK
+		_start_ticks.append(at)
+		_tick_labels.append("%d–%d" % [at, at + ticks[i] - 1])
+		at += ticks[i]
+	# The rest beat is not an authored tick: it is the half-beat hold on the follow-through.
+	_durations[5] = BOX_REST_SECONDS
+	_start_ticks.append(at)
+	_tick_labels.append("rest")
+	loop_seconds = 0.0
+	for d in _durations:
+		loop_seconds += d
+
+
+## One of "333" / "423" / "432": rewrites the holds, keeps the cursor time inside the loop, and
+## redraws the shadow for the drawing that is now on screen.
+func set_box_variant(name: String) -> void:
+	if not BOX_VARIANTS.has(name):
+		return
+	box_variant = name
+	_rebuild_timing()
+	_cursor = mini(_cursor, 4)
+	_frame_age = 0.0
+	tick = _start_ticks[_cursor]
+	_set_frame(_cursor, true)
+	_refresh_hud()
+
+
+## The HUD's timing control: A ↔ B only. The 432 fallback is reachable by URL and never here.
+func cycle_box_variant() -> void:
+	set_box_variant(BOX_VARIANT_B if box_variant == BOX_VARIANT_A else BOX_VARIANT_A)
+
+
+## The per-pose shadow table, so the headless check measures the SAME data the scene draws.
+func shadow_anchors() -> Array:
+	return BOX_SHADOW
+
+
+func box_variant_label() -> String:
+	return String(BOX_VARIANTS[box_variant]["label"])
+
+
+func box_startup_ticks() -> int:
+	return _start_ticks[3] if _start_ticks.size() >= 4 else 9
+
+
+func box_tick_label() -> String:
+	if _tick_labels.is_empty():
+		return ""
+	return _tick_labels[clampi(_cursor, 0, _tick_labels.size() - 1)]
+
+
 func _refresh_hud_throttled() -> void:
 	if hud == null:
 		return
@@ -895,14 +1061,22 @@ func _status_line() -> String:
 	]
 
 
+## The variant line the HUD prints under the rate: which timing is playing and which authored
+## tick range the drawing on screen occupies.
+func variant_line() -> String:
+	return "TIMING %s · drawing %s · startup %d ticks" % [box_variant_label(),
+		box_tick_label(), box_startup_ticks()]
+
+
 ## The multiplier `_process` applies to its clock, and the name the HUD prints for it. The
 ## authored holds are never re-timed: 9 / 4 / 18 holds at any rate.
 func playback_rate() -> float:
-	return PLAYBACK_REVIEW if review_speed else PLAYBACK_FULL
+	return float(PLAYBACK_RATES[clampi(playback_index, 0, PLAYBACK_RATES.size() - 1)])
 
 
 func _rate_label() -> String:
-	return "%0.2f× %s" % [playback_rate(), "review" if review_speed else "full match"]
+	return "%0.2f× %s" % [playback_rate(),
+		String(PLAYBACK_LABELS[clampi(playback_index, 0, PLAYBACK_LABELS.size() - 1)])]
 
 
 func _current_speed() -> float:
@@ -1026,22 +1200,41 @@ func toggle_pause() -> void:
 	_refresh_hud()
 
 
-## Review ↔ full match speed. One clock multiplier, nothing else: the authored 9 / 4 / 18 tick
-## BOX keeps its exact proportions, and the rest beat scales with it.
-func toggle_speed() -> void:
-	review_speed = not review_speed
+## 0.55x review → 1.00x full match → 0.25x close review → 0.55x. One clock multiplier, nothing
+## else: the authored 9 / 4 / 18 tick BOX keeps its exact proportions at every rate.
+func cycle_playback() -> void:
+	playback_index = (clampi(playback_index, 0, PLAYBACK_RATES.size() - 1) + 1) % PLAYBACK_RATES.size()
 	_refresh_hud()
 
 
+func toggle_speed() -> void:
+	cycle_playback()
+
+
+## Pick a rate by value (0.25 / 0.55 / 1.0); anything else is ignored.
+func set_playback_rate(rate: float) -> void:
+	for i in PLAYBACK_RATES.size():
+		if is_equal_approx(float(PLAYBACK_RATES[i]), rate):
+			playback_index = i
+			_refresh_hud()
+			return
+
+
+## PREV / NEXT: pause, then step exactly ONE DRAWING, and name that drawing's authored tick
+## range in the HUD. The rest beat re-uses the follow-through's texture, so stepping onto it
+## would look like pressing the same button twice — the step ignores it and walks the five
+## drawings only.
 func step_frame(direction: int) -> void:
 	paused = true
-	_cursor = posmod(_cursor + direction, _durations.size())
+	var drawing := clampi(_cursor, 0, 4)
+	_cursor = posmod(drawing + direction, 5)
 	_frame_age = 0.0
-	tick = 0
+	tick = _start_ticks[_cursor]
 	_set_frame(_cursor, false)
 	_shown_tick = -1
 	_refresh_hud()
-	hud.refresh_status(_status_line())
+	if hud != null:
+		hud.refresh_status(_status_line())
 
 
 ## O — collapse/restore the HUD so the stage can be captured without a panel over it. The
@@ -1207,8 +1400,14 @@ func _apply_shadow_mode() -> void:
 	if sprite != null:
 		sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON \
 			if shadow_mode == ShadowMode.CAST else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ellipse_on := shadow_mode == ShadowMode.ELLIPSE
 	if ellipse != null:
-		ellipse.visible = shadow_mode == ShadowMode.ELLIPSE
+		ellipse.visible = ellipse_on
+	if shadow_core != null:
+		shadow_core.visible = ellipse_on
+	if shadow_trail != null:
+		shadow_trail.visible = ellipse_on
+	_apply_contact_shadow()
 
 
 func _apply_ellipse() -> void:
@@ -1225,6 +1424,76 @@ func _apply_ellipse() -> void:
 		mat.set_shader_parameter("shadow_colour", NIGHT_ELLIPSE_COLOUR if night else Color(0.05, 0.04, 0.07, 1.0))
 		mat.set_shader_parameter("softness", NIGHT_ELLIPSE_SOFTNESS if night else 0.65)
 		mat.set_shader_parameter("opacity", clampf(ellipse_opacity * (NIGHT_ELLIPSE_GAIN if night else 1.0), 0.0, 1.0))
+	_apply_contact_shadow()
+
+
+## ---------------------------------------------------------------------------------------------
+## Contact shadow, per pose (PART T)
+## ---------------------------------------------------------------------------------------------
+## The authored tick the clock is actually showing, independent of the playback rate: 0.25x takes
+## four times as long to reach tick 9 but still reaches tick 9. This is what the shadow transfer
+## is keyed on, so slowing the loop down never moves the handover.
+func authored_tick() -> float:
+	if _durations.is_empty() or _start_ticks.size() < 6:
+		return 0.0
+	if _cursor >= 5:
+		return float(_start_ticks[5])
+	var hold := maxf(float(_durations[_cursor]), 0.0001)
+	var span := float(_start_ticks[_cursor + 1] - _start_ticks[_cursor])
+	return float(_start_ticks[_cursor]) + clampf(_frame_age / hold, 0.0, 1.0) * span
+
+
+## Where the shadow is drawn: the load-bearing sole of the drawing on screen, moved to the lead
+## sole across the two ticks after contact when the fade is on (0 = the hard cut).
+func shadow_state() -> Dictionary:
+	var pose := clampi(_cursor, 0, 4)
+	var here: Dictionary = BOX_SHADOW[pose]
+	var x := float(here["anchor_x"])
+	var w := float(here["sole_w"])
+	var at := authored_tick()
+	var transfer := float(shadow_transfer_ticks)
+	var t := 0.0
+	var trail_x := 0.0
+	var trail_alpha := 0.0
+	if transfer > 0.0 and at >= 9.0 and at < 9.0 + transfer:
+		t = smoothstep(0.0, transfer, at - 9.0)
+		x = lerpf(float(BOX_SHADOW[2]["anchor_x"]), float(BOX_SHADOW[3]["anchor_x"]), t)
+		w = lerpf(float(BOX_SHADOW[2]["sole_w"]), float(BOX_SHADOW[3]["sole_w"]), t)
+		trail_x = float(BOX_SHADOW[2]["anchor_x"])
+		trail_alpha = (1.0 - t) * SHADOW_CORE_OPACITY
+	return {
+		"anchor_x": x, "sole_w": w, "tick": at, "pose": pose,
+		"transfer": t, "trail_x": trail_x, "trail_alpha": trail_alpha,
+	}
+
+
+func _apply_contact_shadow() -> void:
+	if shadow_core == null:
+		return
+	var night := light_mode == 2
+	var z := NIGHT_ELLIPSE_Z if night else LEGACY_ELLIPSE_Z
+	var state := shadow_state()
+	var w := float(state["sole_w"])
+	var core_len := maxf(w * SHADOW_CORE_SCALE, SHADOW_CORE_MIN_M)
+	var wide_len := w * SHADOW_WIDE_SCALE
+	shadow_core.scale = Vector3(core_len * 0.5, core_len * 0.5 * 0.46, 1.0)
+	shadow_core.position = Vector3(root_x + float(state["anchor_x"]), 0.008, z)
+	# The wide layer underneath keeps the slider's own size on every preset EXCEPT Night, where it
+	# is derived from the same measured sole so the pair reads as one contact shadow.
+	if night and shadow_mode == ShadowMode.ELLIPSE:
+		ellipse.scale = Vector3(wide_len * 0.5, wide_len * 0.5 * 0.42, 1.0)
+		ellipse.position = Vector3(root_x + float(state["anchor_x"]), 0.005, z)
+	var trail := shadow_trail
+	if trail != null:
+		var alpha := float(state["trail_alpha"])
+		trail.visible = shadow_mode == ShadowMode.ELLIPSE and alpha > 0.001
+		trail.scale = Vector3(core_len * 0.5, core_len * 0.5 * 0.46, 1.0)
+		trail.position = Vector3(root_x + float(state["trail_x"]), 0.007, z)
+		var tm := trail.material_override as ShaderMaterial
+		if tm != null:
+			tm.set_shader_parameter("opacity", alpha)
+			tm.set_shader_parameter("shadow_colour", NIGHT_ELLIPSE_COLOUR if night else Color(0.05, 0.04, 0.07, 1.0))
+
 
 
 func _refresh_hud() -> void:
@@ -1407,7 +1676,7 @@ func still_at(index: int) -> int:
 	paused = true
 	_cursor = clampi(index, 0, _durations.size() - 1)
 	_frame_age = 0.0
-	tick = int(STILL_TICKS[_cursor])
+	tick = _start_ticks[_cursor]
 	_set_frame(_cursor, false)
 	_shown_tick = -1
 	_refresh_hud()
@@ -1747,6 +2016,17 @@ func night_fighter_light_params() -> Dictionary:
 		"rim_world_m": NIGHT_FIGHTER_RIM_WORLD_M,
 		"rim_bottom_m": NIGHT_FIGHTER_RIM_BOTTOM_M,
 		"rim_top_m": NIGHT_FIGHTER_RIM_TOP_M,
+		"rim_feather": NIGHT_FIGHTER_RIM_FEATHER,
+		"rim_axis_full_m": NIGHT_FIGHTER_RIM_AXIS_FULL_M,
+		"rim_axis_gone_m": NIGHT_FIGHTER_RIM_AXIS_GONE_M,
+		"shoe_top_m": NIGHT_FIGHTER_SHOE_TOP_M,
+		"shoe_fade_m": NIGHT_FIGHTER_SHOE_FADE_M,
+		"shoe_cap_luma": NIGHT_FIGHTER_SHOE_CAP_LUMA,
+		"shoe_cap_knee": NIGHT_FIGHTER_SHOE_CAP_KNEE,
+		"shoe_warm_colour": NIGHT_FIGHTER_SHOE_WARM_COLOUR,
+		"shoe_warm_amount": NIGHT_FIGHTER_SHOE_WARM_AMOUNT,
+		"shoe_warm_fade_m": NIGHT_FIGHTER_SHOE_WARM_FADE_M,
+		"alpha_cut": NIGHT_FIGHTER_ALPHA_CUT,
 	}
 
 
@@ -1937,7 +2217,7 @@ func shot_night_painted() -> void:
 func shot_night_painted_playing() -> void:
 	shot_night_painted()
 	paused = false
-	review_speed = false
+	playback_index = 1     # 1.00× full match on load
 	_refresh_hud()
 
 
@@ -1956,8 +2236,9 @@ static func should_boot_night_shot(search_query: String) -> bool:
 	return night_shot_kind(search_query) != &""
 
 
-## `?sprite=1&shot=night_painted&fighter_light=0` — the before/after gate. `0` turns the grade
-## off, `1` states it explicitly on, anything else (including a near miss) leaves the boot default.
+## `?sprite=1&shot=night_painted&lit=0` — the before/after gate. `0` turns the grade off, `1`
+## states it explicitly on, anything else (including a near miss) leaves the boot default.
+## `fighter_light` is accepted as the older spelling of the same gate.
 static func fighter_light_query(search_query: String) -> StringName:
 	var query := search_query.strip_edges()
 	if query.begins_with("?"):
@@ -1966,7 +2247,10 @@ static func fighter_light_query(search_query: String) -> StringName:
 		return &""
 	for pair in query.split("&", false):
 		var parts := pair.split("=", true, 1)
-		if parts.size() != 2 or parts[0].uri_decode() != "fighter_light":
+		if parts.size() != 2:
+			continue
+		var key := parts[0].uri_decode()
+		if key != "lit" and key != "fighter_light":
 			continue
 		var value := parts[1].uri_decode()
 		if value == "0":
@@ -1974,6 +2258,25 @@ static func fighter_light_query(search_query: String) -> StringName:
 		if value == "1":
 			return &"on"
 	return &""
+
+
+## `?sprite=1&shot=night_painted&box=432` — the fallback timing. Only the three authored names
+## are accepted; `box=111` boots the default like any other near miss.
+static func box_variant_query(search_query: String) -> String:
+	var query := search_query.strip_edges()
+	if query.begins_with("?"):
+		query = query.substr(1)
+	if query == "":
+		return ""
+	for pair in query.split("&", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() != 2 or parts[0].uri_decode() != "box":
+			continue
+		var value := parts[1].uri_decode()
+		if BOX_VARIANTS.has(value):
+			return value
+		return ""
+	return ""
 
 
 ## `?sprite=1&shot=night_painted&play=1` — plays instead of holding. Same strict parse as the other
@@ -2044,6 +2347,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_B: toggle_night_painted()
 		# N is the grade's own A/B: same frame, same frame number, only the light pass changes.
 		KEY_N: toggle_night_fighter_light()
+		# K is the HUD's timing control on the keyboard: A (333) ↔ B (423).
+		KEY_K: cycle_box_variant()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 			still_at(int(key.keycode - KEY_1))
 		KEY_LEFT: step_frame(-1)

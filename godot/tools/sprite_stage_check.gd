@@ -114,6 +114,8 @@ func _run() -> void:
 	_check_timeline(stage)
 	_check_pivots(stage)
 	_check_box(stage)
+	_check_box_variants(stage)
+	_check_contact_shadow(stage)
 	await _check_night(stage)
 	await _check_stage_pass(stage)
 	await _check_night_mockup(stage)
@@ -248,22 +250,24 @@ func _check_timeline(stage) -> void:
 	_check(strays.is_empty(),
 		"the idle and walk frames are absent from the loop (%s)"
 			% ("none present" if strays.is_empty() else ", ".join(strays)))
-	# Playback rate: boots at 0.55× review speed, S flips to 1.00× full match, and neither rate
-	# touches the authored holds or their 9 / 4 / 18 proportions.
-	_check(bool(stage.get("review_speed"))
-		and is_equal_approx(float(stage.call("playback_rate")), 0.55),
+	# Playback rate: boots at 0.55× review, S steps 1.00× full match then 0.25× close review and
+	# back, and no rate touches the authored holds or their 9 / 4 / 18 proportions.
+	_check(is_equal_approx(float(stage.call("playback_rate")), 0.55),
 		"the loop boots at 0.55× review speed (%s)" % stage.call("_rate_label"))
 	var authored: PackedFloat32Array = durations.duplicate()
 	stage.call("toggle_speed")
-	_check(not bool(stage.get("review_speed"))
-		and is_equal_approx(float(stage.call("playback_rate")), 1.0),
+	_check(is_equal_approx(float(stage.call("playback_rate")), 1.0),
 		"S switches to 1.00× full match speed (%s)" % stage.call("_rate_label"))
 	_check(authored == durations,
 		"the rate change re-times nothing: every authored hold is identical at 1.00×")
 	stage.call("toggle_speed")
-	_check(bool(stage.get("review_speed"))
-		and is_equal_approx(float(stage.call("playback_rate")), 0.55),
-		"S again returns to 0.55× review speed")
+	_check(is_equal_approx(float(stage.call("playback_rate")), 0.25),
+		"S again reaches the new 0.25× close review (%s)" % stage.call("_rate_label"))
+	_check(authored == durations,
+		"0.25× is one clock multiplier too: the authored holds are still 9 / 4 / 18")
+	stage.call("toggle_speed")
+	_check(is_equal_approx(float(stage.call("playback_rate")), 0.55),
+		"the cycle closes back on 0.55× review speed")
 
 
 func _check_pivots(stage) -> void:
@@ -388,6 +392,151 @@ func _check_box(stage) -> void:
 		"the follow-through holds a clean rest beat, then the loop repeats the knee lift")
 	_check(textures[5] == textures[4],
 		"the rest beat reuses the follow-through texture, so the hold swaps nothing and allocates nothing")
+
+
+## PART T — the timing comparison. A (333) is the default, B (423) is the HUD's other side, and
+## 432 is a URL-only fallback. The contract that must not bend: every variant is 9 startup ticks
+## with palm contact starting on tick 9, 4 active and 18 recovery, so the only variable is where
+## the load sits before the palm arrives.
+func _check_box_variants(stage) -> void:
+	print("\n-- BOX timing variants --")
+	_check(String(stage.get("box_variant")) == "333",
+		"A · 333 is the default timing (%s)" % stage.call("box_variant_label"))
+	var durations: PackedFloat32Array = stage.get("_durations")
+	_check(is_equal_approx(durations[0], 3.0 / 60.0) and is_equal_approx(durations[1], 3.0 / 60.0)
+		and is_equal_approx(durations[2], 3.0 / 60.0),
+		"A holds the knee lift / stride / plant for 3 / 3 / 3 ticks")
+
+	# B: the extra tick is held on the PEAK KNEE LIFT drawing, and the stride is a 2-tick flash.
+	stage.call("cycle_box_variant")
+	_check(String(stage.get("box_variant")) == "423", "the HUD timing control switches to B · 423")
+	_check(is_equal_approx(durations[0], 4.0 / 60.0) and is_equal_approx(durations[1], 2.0 / 60.0)
+		and is_equal_approx(durations[2], 3.0 / 60.0),
+		"B holds 4 / 2 / 3: the extra tick is on box_01_knee_lift, the stride is two ticks")
+	var starts: PackedInt32Array = stage.get("_start_ticks")
+	_check(starts == PackedInt32Array([0, 4, 6, 9, 13, 31]),
+		"B's drawings start on ticks 0 / 4 / 6 / 9 / 13 and the rest on 31 (%s)" % [starts])
+	_check(int(stage.call("box_startup_ticks")) == 9,
+		"B still has 9 startup ticks and palm contact on tick 9, the first active tick")
+	_check(is_equal_approx(durations[3], 4.0 / 60.0) and is_equal_approx(durations[4], 18.0 / 60.0),
+		"B keeps 4 active and 18 recovery ticks")
+
+	# The HUD cycle is A ↔ B only: the fallback must never appear from a press.
+	stage.call("cycle_box_variant")
+	stage.call("cycle_box_variant")
+	_check(String(stage.get("box_variant")) == "423",
+		"cycling A ↔ B never lands on the 432 fallback")
+
+	# The fallback: same drawings, same total, a 2-tick final airborne hold.
+	stage.call("set_box_variant", "432")
+	starts = stage.get("_start_ticks")
+	_check(String(stage.get("box_variant")) == "432" and starts == PackedInt32Array([0, 4, 7, 9, 13, 31]),
+		"F · 432 holds 4 / 3 / 2 and still puts contact on tick 9 (%s)" % [starts])
+	_check(int(stage.call("box_startup_ticks")) == 9,
+		"all three variants share the 9-tick startup")
+	stage.call("set_box_variant", "333")
+	_check(String(stage.get("box_variant")) == "333", "the suite returns to A · 333")
+
+	# The URL gate: exact names only, and the fallback is reachable there.
+	_check(String(stage.get_script().box_variant_query("?sprite=1&shot=night_painted&box=432")) == "432",
+		"&box=432 is the fallback's door")
+	_check(String(stage.get_script().box_variant_query("?box=111")) == ""
+		and String(stage.get_script().box_variant_query("?box")) == "",
+		"a near miss boots the default timing")
+
+	# The measured table has to agree with the holds, not just with itself.
+	var measured: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://qa/box_pose_measure.json"))
+	if measured.is_empty() or not measured.has("variants"):
+		_check(false, "qa/box_pose_measure.json records the drawings' foot measurements")
+		return
+	for name in ["333", "423", "432"]:
+		var v: Dictionary = measured["variants"][name]
+		_check(int(v["lead_airborne_ticks"]) == 9 and int(v["last_airborne_hold"]) == int(v["startup_split"][2])
+			and int(v["lead_lands_tick"]) == 9,
+			"%s: the lead sole is airborne for 9 startup ticks, last held %d, lands on tick 9"
+				% [name, int(v["last_airborne_hold"])])
+	_check(int(measured["variants"]["333"]["last_airborne_hold"]) == 3
+		and int(measured["variants"]["423"]["last_airborne_hold"]) == 3
+		and int(measured["variants"]["432"]["last_airborne_hold"]) == 2,
+		"the final airborne holds measure 3 / 3 / 2 for 333 / 423 / 432")
+	# `box_03_plant.png` is the misleading name: the REAR foot bears weight and the lead sole is
+	# ~9.6 cm above the sand, which is why the lead only lands on the contact drawing.
+	var plant: Dictionary = measured["frames"][2]
+	_check(float(plant["lead_shoe"]["gap_m"]) > 0.05 \
+			and float(plant["weight_bearing"]["gap_m"]) <= float(measured["touch_m"]),
+		"box_03_plant: the lead sole is %.3f m off the sand (rear foot loaded)"
+			% float(plant["lead_shoe"]["gap_m"]))
+
+
+## PART T — the per-pose contact shadow: the darkest core sits on the weight-bearing sole, a
+## faint wide layer goes underneath, and the tick-9 handover can be a hard cut or a two-tick fade.
+func _check_contact_shadow(stage) -> void:
+	print("\n-- contact shadow --")
+	var core: MeshInstance3D = stage.get("shadow_core")
+	var wide: MeshInstance3D = stage.get("ellipse")
+	var trail: MeshInstance3D = stage.get("shadow_trail")
+	_check(core != null and wide != null and trail != null,
+		"the shadow is three layers: tight core, faint wide layer, transfer trail")
+	_check(int(stage.get("shadow_mode")) == 2 and core.visible and wide.visible,
+		"the default shadow mode draws the contact shadow")
+
+	var anchors: Array = stage.call("shadow_anchors")
+	var measured: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://qa/box_pose_measure.json"))
+	var worst := 0.0
+	if not measured.is_empty():
+		for i in mini(anchors.size(), measured["frames"].size()):
+			worst = maxf(worst, absf(float(anchors[i]["anchor_x"])
+				- float(measured["frames"][i]["weight_bearing"]["anchor_x_m"])))
+	_check(worst < 0.002,
+		"every pose's anchor matches the measured weight-bearing sole (worst %.4f m)" % worst)
+
+	stage.call("still_at", 0)
+	stage.call("_apply_contact_shadow")
+	_check(absf(core.position.x - float(anchors[0]["anchor_x"])) < 0.002,
+		"the knee lift's darkest core sits on the planted rear sole")
+	stage.call("still_at", 2)
+	stage.call("_apply_contact_shadow")
+	_check(absf(core.position.x - float(anchors[2]["anchor_x"])) < 0.002,
+		"the plant's core stays on the REAR sole while the lead sole is still 9.6 cm up")
+
+	# Tick 9: with the fade on, the core moves across two authored ticks and a trail keeps the
+	# darkest weight on the rear foot while the lead takes over.
+	stage.call("set_box_variant", "333")
+	stage.set("shadow_transfer_ticks", 2)
+	stage.call("still_at", 3)
+	stage.call("_apply_contact_shadow")
+	_check(is_equal_approx(float(stage.call("authored_tick")), 9.0),
+		"contact holds on authored tick 9")
+	var hold := float((stage.get("_durations") as PackedFloat32Array)[3])
+	stage.set("_frame_age", hold * 0.12)
+	stage.call("_apply_contact_shadow")
+	var state: Dictionary = stage.call("shadow_state")
+	_check(float(state["transfer"]) > 0.0 and float(state["transfer"]) < 1.0,
+		"inside the two-tick window the handover is partial (t=%.2f)" % float(state["transfer"]))
+	_check(trail.visible and float(state["trail_alpha"]) > 0.01,
+		"the trail keeps darkness under the rear foot while the lead loads")
+	_check(core.position.x > float(anchors[2]["anchor_x"]) \
+			and core.position.x < float(anchors[3]["anchor_x"]),
+		"the core travels between the two soles instead of jumping")
+	stage.set("_frame_age", hold * 0.48)
+	stage.call("_apply_contact_shadow")
+	state = stage.call("shadow_state")
+	_check(float(state["transfer"]) > 0.90 and absf(core.position.x - float(anchors[3]["anchor_x"])) < 0.002,
+		"by the end of the window the darkest point is under the lead sole")
+
+	# The pop baseline: 0 ticks of fade is the hard cut this pass exists to test against.
+	stage.set("shadow_transfer_ticks", 0)
+	stage.set("_frame_age", hold * 0.12)
+	stage.call("_apply_contact_shadow")
+	state = stage.call("shadow_state")
+	_check(is_equal_approx(float(state["transfer"]), 0.0) and not trail.visible
+		and absf(core.position.x - float(anchors[3]["anchor_x"])) < 0.002,
+		"with the fade at 0 the core cuts straight to the lead sole (the control case)")
+	stage.set("shadow_transfer_ticks", 2)
+	stage.call("still_at", 0)
+	stage.set("_frame_age", 0.0)
 
 
 ## NIGHT is the boot preset and L still walks Night → Afternoon → Sunset → Night.
@@ -757,9 +906,17 @@ func _check_controls(stage) -> void:
 	_check(bool(stage.get("paused")), "pause holds the loop")
 	var before := int(stage.get("_cursor"))
 	stage.call("step_frame", 1)
-	_check(int(stage.get("_cursor")) == (before + 1) % 6, "next frame steps one key at a time")
+	_check(int(stage.get("_cursor")) == (before + 1) % 5,
+		"next steps exactly one DRAWING (the rest beat is not a press of its own)")
 	stage.call("step_frame", -1)
-	_check(int(stage.get("_cursor")) == before, "previous frame steps back")
+	_check(int(stage.get("_cursor")) == before, "previous steps back one drawing")
+	# Stepping names the drawing's own authored tick instead of resetting the readout to 0.
+	stage.call("still_at", 0)
+	stage.call("step_frame", 1)
+	var starts: PackedInt32Array = stage.get("_start_ticks")
+	_check(int(stage.get("tick")) == starts[int(stage.get("_cursor"))]
+		and int(stage.get("tick")) == 3,
+		"a stepped drawing reports its authored start tick (%d)" % int(stage.get("tick")))
 	stage.call("toggle_pause")
 	_check(not bool(stage.get("paused")), "pause resumes the loop")
 	stage.call("toggle_ghost")
@@ -1333,8 +1490,11 @@ func _check_night_painted_light(stage) -> void:
 			% [red_ratio * 100.0])
 	_check(float(m["shadow_after"]) > float(m["shadow_before"]) + 0.06,
 		"the shadows cool toward blue (b/r %.3f → %.3f)" % [m["shadow_before"], m["shadow_after"]])
-	_check(float(m["rim_after"]) > float(m["rim_before"]) + 0.02,
-		"the string-light edge warms the crown silhouette (r−b %.3f → %.3f)"
+	# PART T: the rim is deliberately FAINT now (a thin feathered ring, 0.34 at 5 mm, refused on
+	# skin), so the assertion is that it still warms the crown silhouette at all — not that it
+	# paints a bright outline on it.
+	_check(float(m["rim_after"]) > float(m["rim_before"]) + 0.0015,
+		"the thin string-light rim still warms the crown silhouette (r−b %.3f → %.3f)"
 			% [m["rim_before"], m["rim_after"]])
 
 	# Reversibility: N hands back the delivery PNG, and so does leaving the profile or Night.
@@ -1374,6 +1534,9 @@ func _check_night_painted_light(stage) -> void:
 		"&fighter_light=0 asks for the same frame with the grade off")
 	_check(String(stage.call("fighter_light_query", "?sprite=1&shot=night_painted&fighter_light=1")) == "on",
 		"&fighter_light=1 states it on")
+	_check(String(stage.call("fighter_light_query", "?sprite=1&shot=night_painted&lit=0")) == "off"
+		and String(stage.call("fighter_light_query", "?sprite=1&shot=night_painted&lit=1")) == "on",
+		"&lit=0 / &lit=1 is the same gate under the name the review uses")
 	_check(String(stage.call("fighter_light_query", "?sprite=1&shot=night_painted")) == ""
 		and String(stage.call("fighter_light_query", "?fighter_light=2")) == "",
 		"no parameter, or a near miss, keeps the boot default")
@@ -1598,7 +1761,7 @@ func _check_wide_framing(stage) -> void:
 		and not bool(stage.get_script().play_query("?sprite=1&shot=night_painted&play")),
 		"`&play=1` is the only value that starts playback (0 and a bare `play` keep the held shot)")
 	stage.call("shot_night_painted_playing")
-	_check(not bool(stage.get("paused")) and not bool(stage.get("review_speed"))
+	_check(not bool(stage.get("paused")) and is_equal_approx(float(stage.call("playback_rate")), 1.0)
 		and is_equal_approx(float(stage.call("playback_rate")), 1.0),
 		"the link boots playing the full match at %.2f× (paused %s)" % [stage.call("playback_rate"), stage.get("paused")])
 	_check(int(stage.get("_cursor")) == int(stage.get("shot_frame")),
@@ -1609,7 +1772,7 @@ func _check_wide_framing(stage) -> void:
 	if hud != null:
 		hud.call("set_hud_visible", true)
 		hud.call("set_capture_clean", false)
-	stage.set("review_speed", true)
+	stage.call("set_playback_rate", 0.55)
 	stage.call("still_at", 0)
 	stage.set("paused", true)
 

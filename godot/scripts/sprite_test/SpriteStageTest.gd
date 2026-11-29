@@ -188,6 +188,19 @@ const NIGHT_MOCKUP_PLATE_W := 18.40
 const PLATE_SRC_HORIZON := 0.474
 const PLATE_SRC_SHORE := 0.625
 const PLATE_SRC_CROWN := 0.057
+## The comparison profile (`night_painted`, key B) hangs the OWNER'S approved composition as the
+## whole illustrated backdrop — its painted stacks and rack included — and stands the 3D set down
+## so nothing doubles. The file is the same `assets/reference/stage_night.png` the mockup uses as a
+## placement reference; nothing in it is repainted, cropped or resampled.
+const NIGHT_PAINTED_PLATE_TEX := preload("res://assets/reference/stage_night.png")
+## Rows measured off that painting: its sea line and its painted ground line (the bases of the
+## painted cabinets, where Feedback's soles land).
+const NIGHT_PAINTED_SRC_HORIZON := 0.460
+const NIGHT_PAINTED_SRC_GROUND := 0.713
+## 1:1 with the fight camera's visible window at the backdrop plane (18.196 m). At 1:1 the
+## painting's sea line and its painted ground line both land on the rows the camera projects,
+## because it was drawn against this camera — so the painted cabinets and the fighter share a floor.
+const NIGHT_PAINTED_PLATE_W := 18.196
 ## The plate's own colour at the row where the playable floor's far edge meets it: sampled from
 ## `stage_night_alone.png` at row 0.625, sRGB 100,83,97 — the wet sand in the palms' shadow.
 ## The sand shader converges its far edge onto this, so the join has no luminance step, and
@@ -354,6 +367,8 @@ var _night_pass_on: bool = false
 ## frame used before this pass — where the lead foot is still ~0.09 m off the ground, which is
 ## what the owner saw. Export override for the shot.
 var night_mockup_on: bool = false
+## The comparison profile. Exclusive with `night_mockup_on`: both draw a backdrop and only one can.
+var night_painted_on: bool = false
 @export var shot_frame: int = 3
 var night_mockup_root: Node3D = null
 var night_mockup_plate: MeshInstance3D = null
@@ -442,8 +457,11 @@ func _ready() -> void:
 		hud.refresh()
 	# `?sprite=1&shot=night_mockup` loads the approved shot directly: profile ON, BOX PLANT held,
 	# HUD off. A desktop run or any other query boots the normal preview.
-	if should_boot_night_shot(_web_search_query()):
-		shot_night_mockup()
+	match night_shot_kind(_web_search_query()):
+		StageLayout.PROFILE_NIGHT_MOCKUP:
+			shot_night_mockup()
+		StageLayout.PROFILE_NIGHT_PAINTED:
+			shot_night_painted()
 
 
 # ---------------------------------------------------------------- construction
@@ -756,7 +774,7 @@ func _status_line() -> String:
 	return "%s · %s · tick %d · %s · %s · %s · speed %.2f m/s · loop %.2f s%s%s" % [
 		_shown_label, _file_labels[_cursor], tick, _camera_label(), _shadow_label(),
 		_rate_label(), speed, loop_seconds, " · PAUSED" if paused else "",
-		" · night_mockup" if night_mockup_on else "",
+		" · night_mockup" if night_mockup_on else (" · night_painted" if night_painted_on else ""),
 	]
 
 
@@ -811,8 +829,10 @@ func toggle_speaker_walls() -> void:
 func _apply_speaker_walls() -> void:
 	_apply_wall_layout()
 	if speaker_walls != null:
-		# The mockup profile draws the delivered 3D towers instead; the 2D stand-ins step aside.
-		speaker_walls.visible = speaker_walls_on and not night_mockup_on
+		# The mockup profile draws the delivered 3D towers instead and the painted comparison draws
+		# them in the painting itself; in both the 2D stand-ins step aside.
+		speaker_walls.visible = speaker_walls_on and not night_mockup_on \
+			and not night_painted_active()
 
 
 ## True when the gate draws the mounted 2D walls (the headless check reads this).
@@ -1205,7 +1225,9 @@ func toggle_sand() -> void:
 ## presets keep them exactly as the arena built them.
 func _apply_sand() -> void:
 	if _floor_node != null:
-		_floor_node.visible = sand_on
+		# The painted comparison draws its own foreground sand: the playable floor would cut the
+		# painted cabinets off at the floor's far edge, so it stands down there and only there.
+		_floor_node.visible = sand_on and not night_painted_active()
 	var show_mounds := sand_on and not _night_pass_on
 	for m in _mounds:
 		if m != null:
@@ -1403,16 +1425,36 @@ func _style_mockup_prop(slot: PropLoader) -> void:
 ## `zoom` is how many frame heights the whole plate covers: >1 means it overscans the view, which
 ## is what leaves a margin at the camera's yaw extremes.
 func night_plate_placement() -> Dictionary:
-	var art := Vector2(float(NIGHT_MOCKUP_PLATE_TEX.get_width()),
-		float(NIGHT_MOCKUP_PLATE_TEX.get_height()))
-	var size := Vector2(NIGHT_MOCKUP_PLATE_W, NIGHT_MOCKUP_PLATE_W * art.y / maxf(art.x, 1.0))
+	return _plate_placement_for(NIGHT_MOCKUP_PLATE_TEX, NIGHT_MOCKUP_PLATE_W, PLATE_SRC_HORIZON)
+
+
+## The comparison profile's plate: the approved painting at 1:1 with the visible window.
+func night_painted_placement() -> Dictionary:
+	return _plate_placement_for(NIGHT_PAINTED_PLATE_TEX, NIGHT_PAINTED_PLATE_W,
+		NIGHT_PAINTED_SRC_HORIZON)
+
+
+## True while the comparison profile is actually drawing (Night + beach only).
+func night_painted_active() -> bool:
+	return night_painted_on and stage_mode == StageMode.BEACH and light_mode == 2
+
+
+func night_painted_visible() -> bool:
+	return night_painted_active() and night_mockup_plate != null and night_mockup_plate.visible
+
+
+## Shared fit for both plates: plane size from the painting's own aspect, sea line on the
+## reference's horizon row, one quad at the backdrop plane.
+func _plate_placement_for(tex: Texture2D, width_m: float, src_horizon: float) -> Dictionary:
+	var art := Vector2(float(tex.get_width()), float(tex.get_height()))
+	var size := Vector2(width_m, width_m * art.y / maxf(art.x, 1.0))
 	var depth := FIGHT_DISTANCE - NIGHT_BACKDROP_Z
 	var visible_h := 2.0 * tan(deg_to_rad(FIGHT_FOV * 0.5)) * depth
 	var zoom := size.y / visible_h
 	# Put the plate's own sea line on the reference painting's sea line (row 0.460). The plate's
 	# centre is HALF A PLATE (0.5) away from that line, so the offset is (0.5 - horizon), not
 	# (horizon - 0.5): the old stand-in had its sea exactly at 0.5 and could not show the bug.
-	var centre_row := StageLayout.NIGHT_HORIZON_ROW + (0.5 - PLATE_SRC_HORIZON) * zoom
+	var centre_row := StageLayout.NIGHT_HORIZON_ROW + (0.5 - src_horizon) * zoom
 	var centre_y := FIGHT_HEIGHT + (0.5 - centre_row) * visible_h
 	return {
 		"size": size,
@@ -1421,6 +1463,7 @@ func night_plate_placement() -> Dictionary:
 		"centre_row": centre_row,
 		"visible_h": visible_h,
 		"art": art,
+		"src_horizon": src_horizon,
 	}
 
 
@@ -1495,7 +1538,28 @@ func toggle_night_mockup() -> void:
 
 func set_night_mockup(on: bool) -> void:
 	night_mockup_on = on
+	if on:
+		# One backdrop at a time: the painted comparison and the 3D set are exclusive.
+		night_painted_on = false
 	_apply_night_mockup()
+	_apply_sand()
+	_apply_speaker_walls()
+	_refresh_hud()
+
+
+func toggle_night_painted() -> void:
+	set_night_painted(not night_painted_on)
+
+
+## The comparison profile: the approved painting is the whole backdrop and the 3D set stands
+## down. Everything else — fight camera, Feedback's size, the BOX timing, the light rig — is left
+## exactly as it is, so the backdrop is the only variable on screen.
+func set_night_painted(on: bool) -> void:
+	night_painted_on = on
+	if on:
+		night_mockup_on = false
+	_apply_night_mockup()
+	_apply_sand()
 	_apply_speaker_walls()
 	_refresh_hud()
 
@@ -1513,9 +1577,12 @@ func night_mockup_layout() -> Dictionary:
 ## OFF in every frame that is not the mockup profile: the set, the plate, the lights and the
 ## environment grade all go back to exactly what the shared arena built.
 func _apply_night_mockup() -> void:
-	var on := night_mockup_on and stage_mode == StageMode.BEACH
+	var painted := night_painted_active()
+	var on := (night_mockup_on or painted) and stage_mode == StageMode.BEACH
+	# The 3D towers, the rack and their contact ellipses all stand down in the painted comparison:
+	# the painting already has them, so anything 3D would double the set.
 	if night_mockup_root != null:
-		night_mockup_root.visible = on
+		night_mockup_root.visible = on and not painted
 	if night_mockup_plate != null:
 		night_mockup_plate.visible = on
 	if night_mockup_moon != null:
@@ -1523,7 +1590,22 @@ func _apply_night_mockup() -> void:
 	for omni in night_mockup_omnis:
 		omni.visible = on
 	for contact in night_mockup_contacts:
-		contact.visible = on
+		contact.visible = on and not painted
+	# The plate is the same node in both profiles; only its texture, size and height change.
+	if night_mockup_plate != null and night_mockup_plate.mesh is QuadMesh:
+		var quad := night_mockup_plate.mesh as QuadMesh
+		var plate_mat := night_mockup_plate.material_override as StandardMaterial3D
+		if painted:
+			var painted_place := night_painted_placement()
+			quad.size = painted_place["size"]
+			night_mockup_plate.position = painted_place["centre"]
+			if plate_mat != null:
+				plate_mat.albedo_texture = NIGHT_PAINTED_PLATE_TEX
+		elif not _plate_placement.is_empty():
+			quad.size = _plate_placement["size"]
+			night_mockup_plate.position = _plate_placement["centre"]
+			if plate_mat != null:
+				plate_mat.albedo_texture = NIGHT_MOCKUP_PLATE_TEX
 	var sky := arena.get_node_or_null("SkyBackdrop") as Node3D
 	if sky != null and stage_mode == StageMode.BEACH:
 		sky.visible = not on
@@ -1532,7 +1614,7 @@ func _apply_night_mockup() -> void:
 	_apply_mockup_environment(on)
 	if _night_sand_material != null:
 		_night_sand_material.set_shader_parameter("seam_colour", NIGHT_MOCKUP_SEAM_COLOUR)
-		_night_sand_material.set_shader_parameter("seam_strength", 1.0 if on else 0.0)
+		_night_sand_material.set_shader_parameter("seam_strength", 1.0 if on and not painted else 0.0)
 		_night_sand_material.set_shader_parameter("seam_start_z", NIGHT_MOCKUP_SEAM_START_Z)
 		_night_sand_material.set_shader_parameter("seam_end_z", FLOOR_FAR_Z)
 		# The join is the plate's own column at the seam row, not one averaged colour: the beach
@@ -1642,6 +1724,17 @@ func shot_night_mockup() -> void:
 	_refresh_hud()
 
 
+## The comparison shot: the approved painting as the whole backdrop, no 3D set, HUD off, held on
+## the same BOX plant frame.
+func shot_night_painted() -> void:
+	set_night_painted(true)
+	still_at(shot_frame)
+	if hud != null:
+		hud.set_hud_visible(false)
+		hud.set_capture_clean(true)
+	_refresh_hud()
+
+
 func _web_search_query() -> String:
 	if not OS.has_feature("web"):
 		return ""
@@ -1654,17 +1747,27 @@ func _web_search_query() -> String:
 ## `?shot=night_mockup` — the second preview-only URL gate. Same strict parse as the sprite
 ## gate: only the exact value counts, so a stray parameter cannot switch the shot on.
 static func should_boot_night_shot(search_query: String) -> bool:
+	return night_shot_kind(search_query) != &""
+
+
+## Which shot the query asks for: `?sprite=1&shot=night_mockup` or `?sprite=1&shot=night_painted`.
+## Anything else (including a near miss) returns an empty name and boots the normal preview.
+static func night_shot_kind(search_query: String) -> StringName:
 	var query := search_query.strip_edges()
 	if query.begins_with("?"):
 		query = query.substr(1)
 	if query == "":
-		return false
+		return &""
 	for pair in query.split("&", false):
 		var parts := pair.split("=", true, 1)
-		if parts.size() == 2 and parts[0].uri_decode() == "shot" \
-			and parts[1].uri_decode() == StageLayout.PROFILE_NIGHT_MOCKUP:
-			return true
-	return false
+		if parts.size() != 2 or parts[0].uri_decode() != "shot":
+			continue
+		var value := parts[1].uri_decode()
+		if value == String(StageLayout.PROFILE_NIGHT_MOCKUP):
+			return StageLayout.PROFILE_NIGHT_MOCKUP
+		if value == String(StageLayout.PROFILE_NIGHT_PAINTED):
+			return StageLayout.PROFILE_NIGHT_PAINTED
+	return &""
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1696,6 +1799,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_O: toggle_hud()
 		KEY_P: capture_sheet()
 		KEY_M: toggle_night_mockup()
+		KEY_B: toggle_night_painted()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 			still_at(int(key.keycode - KEY_1))
 		KEY_LEFT: step_frame(-1)

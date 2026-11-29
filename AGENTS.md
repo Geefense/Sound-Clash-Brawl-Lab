@@ -9755,3 +9755,74 @@ is judging. The speaker faces are still dark on purpose for this pass.
 4. Found the plant frame by measuring sole rows, moved `shot_frame` to 3.
 5. Captured, measured a 48 % join step, replaced the averaged seam with a sampled one, recaptured (7.1–7.3 %).
 6. Re-ran the sprite suite (227 / 0) and both exports, rebuilt the three stills, updated this file.
+
+## PART P (2026-11-29) — `night_painted`: the approved painting as the whole backdrop
+
+The owner's next instruction after PART O: use `godot/assets/reference/stage_night.png` itself as the
+full illustrated backdrop for a Night-only comparison, hide the 3D speakers and rack so nothing
+doubles up, and show one clean shot.
+
+### P1. What the profile is
+
+* New profile **`night_painted`** (`StageLayout.PROFILE_NIGHT_PAINTED`), key **B**,
+  URL `?sprite=1&shot=night_painted`, OFF at boot and exclusive with `night_mockup` — turning either
+  on turns the other off. Night + beach only: `night_painted_active()` refuses any other preset, so
+  Sunset and Afternoon cannot inherit it.
+* It places nothing. The painting already has the angled Jamaican stacks and the low rack, so the
+  profile draws **no props at all** and has no solver — that is the whole point of the comparison.
+
+### P2. The fit is 1:1, which is what makes the painted set and the fighter share a floor
+
+* The plate is `stage_night.png` (the owner's upload, SHA-256 `0c9ea2d0…`) drawn **18.196 m** wide —
+  exactly the fight camera's visible width at the backdrop plane — so **zoom is 1.0005** and the
+  painting's own pixels land on the rows this camera projects.
+* Measured off the painting: sea line **0.460**, painted ground line (the bases of the painted
+  cabinets) **0.713**. Both land exactly there (0.4600 / 0.7130), so Feedback's soles stand on the
+  same line the painted stacks stand on instead of floating in front of it.
+* Same shared fit helper as the mockup (`_plate_placement_for`), same one plate node: the texture,
+  the quad size and the centre swap when the profile changes, and swap back when it is off.
+
+### P3. What stands down, and what does not move
+
+Hidden while the profile is on: the 3D towers and the rack (`night_mockup_root`), their contact
+ellipses, the mounted 2D speaker walls, the arena's own painted quad, and the **playable floor and
+its mounds** — the floor's far edge would cut the painted cabinets off at row 0.612, so the
+painting's own foreground sand is the ground for this mode.
+
+Untouched: the fight camera transform, Feedback's `pixel_size`, the 9/4/18-tick BOX timing, the moon
+key and the environment grade. The stage runs no hit FX, so there is nothing to switch off.
+
+* `_apply_sand()` and `_apply_speaker_walls()` both honour the new profile, otherwise the sand
+  toggle or the 2D-wall toggle would put the doubling straight back.
+* `night_shot_kind()` now resolves both shot URLs; `should_boot_night_shot()` is its boolean.
+* `set_night_mockup()` / `set_night_painted()` clear each other, and both re-apply the sand and the
+  walls.
+
+### P4. Exports
+
+* The painting is now **drawn**, so the **Web Preview** preset carries `assets/reference/` — its
+  old exclusion is removed and the check that asserted "excluded from both presets" now asserts
+  "production excludes it, preview carries it".
+* Measured: Web Preview `index.pck` **73,021,012 B** (71,183,780 before; +1.84 MB = the 1672×941
+  painting). Production **51,649,328 B**, +128 B of code over the previous run and **no** larger by
+  the painting; the pack's dependency table still lists the path (a zero-length entry next to the
+  other mockup-only assets) but no art of it is embedded.
+
+### P5. Evidence
+
+* `sprite_stage_check` **247 / 0** (was 227; +20 for this profile), and the other four suites
+  unchanged: roster 505, live 676, facing all pass, feel 444.
+* Stills: `godot/qa/night_painted_shot.png` (the clean shot, HUD off, frame 3) and
+  `godot/qa/night_painted_vs_backdrop.png` (the painting and the shot side by side).
+* Not verified: the rendered look beyond the one captured frame (no GPU in the suite), other aspect
+  ratios, and whether the owner wants the painted props separated into layers next. The separation
+  the owner described — painting stays, painted props become their own layer so they can rattle —
+  is NOT started; this pass only proves the composition.
+
+### P6. Progress (painted comparison)
+
+1. Added the profile constant, the plate texture preload and the 1:1 fit constants.
+2. Refactored the plate fit into `_plate_placement_for` so both profiles share one solver.
+3. Wired the exclusivity, the sand/wall gates, key B, the URL gate and the status line.
+4. Moved `assets/reference/` into the Web Preview export; asserted the production exclusion stays.
+5. Added 20 checks, exported both presets, captured `?sprite=1&shot=night_painted`, wrote the stills.

@@ -102,6 +102,7 @@ func _run() -> void:
 	await _check_night(stage)
 	await _check_stage_pass(stage)
 	await _check_night_mockup(stage)
+	await _check_night_painted(stage)
 	await _check_camera(stage)
 	_check_gates(stage)
 	await _check_speaker_walls(stage)
@@ -1057,11 +1058,13 @@ func _check_night_mockup(stage) -> void:
 		"the production Web preset excludes the clean Night plate too")
 	_check(not preview_block.contains("stage_night_alone"),
 		"the Web Preview preset keeps the clean Night plate (the shot draws it)")
-	_check(preview_block.contains("assets/reference/*"),
-		"the Web Preview preset excludes the placement reference too")
+	# The comparison profile DRAWS stage_night.png, so the preview build has to carry it now; the
+	# production build still must not. The preview filter is the only place it is allowed.
+	_check(not preview_block.contains("assets/reference/*"),
+		"the Web Preview preset now carries the approved painting (night_painted draws it)")
 	_check(not web_block.contains("include_filter=\"assets/reference")
 		and not preview_block.contains("include_filter=\"assets/reference"),
-		"stage_night.png is excluded, never added back through an include filter")
+		"neither preset adds assets/reference back through an include filter")
 
 	# ---- no per-frame allocations -----------------------------------------------------------
 	var source := FileAccess.get_file_as_string("res://scripts/sprite_test/SpriteStageTest.gd")
@@ -1090,6 +1093,96 @@ func _check_night_mockup(stage) -> void:
 
 ## One preset's own text block of `export_presets.cfg`, from its `[preset.N]` header to the next
 ## preset (or the end). The empty string when the preset name is absent.
+## The comparison profile: the owner's approved painting as the WHOLE backdrop, with the 3D set
+## stood down. Proves the file, the 1:1 fit and what is hidden; the look still needs the browser.
+func _check_night_painted(stage) -> void:
+	print("\n-- night painted backdrop (profile %s) --" % StageLayout.PROFILE_NIGHT_PAINTED)
+	# Night only: the profile refuses to draw on any other preset.
+	var guard := 0
+	while int(stage.get("light_mode")) != 2 and guard < 4:
+		stage.call("cycle_light")
+		guard += 1
+	_check(int(stage.get("light_mode")) == 2, "the suite is on the Night preset (%d)" % int(stage.get("light_mode")))
+
+	var root: Node3D = stage.get("night_mockup_root")
+	var plate: MeshInstance3D = stage.get("night_mockup_plate")
+	var plate_mat: StandardMaterial3D = plate.material_override as StandardMaterial3D if plate != null else null
+	var sprite := stage.get("sprite") as Sprite3D
+	var px_before := sprite.pixel_size
+	var durations_before := str(stage.get("_durations"))
+	var pivots_before := str(stage.get("_pivots"))
+	var camera_before := str((stage.get("camera") as Camera3D).transform)
+
+	stage.call("set_night_painted", true)
+	await process_frame
+	_check(bool(stage.call("night_painted_visible")), "profile ON draws the painted backdrop")
+	_check(plate_mat != null and plate_mat.albedo_texture != null
+		and plate_mat.albedo_texture.resource_path.ends_with("stage_night.png")
+		and plate_mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED,
+		"the plate is the owner's approved painting (%s)"
+			% (plate_mat.albedo_texture.resource_path if plate_mat != null else "none"))
+
+	# 1:1 fit: the painting is drawn exactly on the visible window, so its sea line and its painted
+	# ground line land on the rows this camera projects — painted cabinets and fighter share a floor.
+	var place: Dictionary = stage.call("night_painted_placement")
+	var depth := CAM_Z - BACKDROP_Z
+	var visible_h := 2.0 * tan(deg_to_rad(CAM_FOV * 0.5)) * depth
+	var visible_w := visible_h * 16.0 / 9.0
+	_check(absf(float(place["zoom"]) - 1.0) <= 0.002,
+		"the painting is drawn 1:1 with the visible window (zoom %.4f)" % place["zoom"])
+	_check(absf(float(place["size"].x) - visible_w) <= 0.01,
+		"its width matches the visible width (%.3f m vs %.3f m)" % [place["size"].x, visible_w])
+	var sea_src := float(stage.get_script().get_script_constant_map()["NIGHT_PAINTED_SRC_HORIZON"])
+	var ground_src := float(stage.get_script().get_script_constant_map()["NIGHT_PAINTED_SRC_GROUND"])
+	var sea_row := float(place["centre_row"]) + (sea_src - 0.5) * float(place["zoom"])
+	_check(absf(sea_row - float(StageLayout.NIGHT_HORIZON_ROW)) <= 0.004,
+		"its sea line lands on row 0.460 (%.4f)" % sea_row)
+	var ground_row := float(place["centre_row"]) + (ground_src - 0.5) * float(place["zoom"])
+	_check(absf(ground_row - float(StageLayout.NIGHT_GROUND_ROW)) <= 0.004,
+		"the painted cabinets' ground line lands on 0.713 where the fighter stands (%.4f)" % ground_row)
+
+	# Nothing doubles: no 3D cabinet, no rack, no contact ellipse, no playable floor in front of the
+	# painted foreground.
+	_check(root != null and not root.visible,
+		"the 3D towers and rack are hidden so the painting is the only set on screen")
+	var contact_hidden := true
+	for c in stage.get("night_mockup_contacts"):
+		if (c as Node3D).visible:
+			contact_hidden = false
+	_check(contact_hidden, "the contact ellipses under the 3D cabinets are hidden too")
+	var floor_node := stage.get("_floor_node") as MeshInstance3D
+	_check(floor_node != null and not floor_node.visible,
+		"the playable floor stands down: the painting's own foreground sand is the ground")
+	_check(stage.get("speaker_walls") != null and not (stage.get("speaker_walls") as Node3D).visible,
+		"the mounted 2D walls are hidden as well (they would triple the painted stacks)")
+	var sky := stage.get("arena").get_node_or_null("SkyBackdrop") as Node3D
+	_check(sky != null and not sky.visible, "the arena's own painted quad is replaced")
+
+	# The comparison's whole point: nothing else moved.
+	_check(sprite.pixel_size == px_before and str(stage.get("_durations")) == durations_before
+		and str(stage.get("_pivots")) == pivots_before,
+		"Feedback's size and the authored BOX timing are untouched")
+	_check(str((stage.get("camera") as Camera3D).transform) == camera_before,
+		"the fight camera did not move")
+
+	# The URL gate serves both shots.
+	_check(String(stage.call("night_shot_kind", "?sprite=1&shot=night_painted")) == String(StageLayout.PROFILE_NIGHT_PAINTED),
+		"?sprite=1&shot=night_painted boots the comparison")
+	_check(String(stage.call("night_shot_kind", "?sprite=1&shot=night_mockup")) == String(StageLayout.PROFILE_NIGHT_MOCKUP),
+		"?sprite=1&shot=night_mockup still boots the 3D mockup")
+	_check(String(stage.call("night_shot_kind", "?sprite=1&shot=night_paint")) == "",
+		"a near-miss value boots neither")
+
+	stage.call("set_night_painted", false)
+	await process_frame
+	_check(not bool(stage.call("night_painted_visible")) and not root.visible,
+		"OFF hides the painted backdrop and leaves the 3D set to its own switch")
+	_check(floor_node.visible and sky.visible,
+		"OFF puts the playable floor and the arena's painted quad back")
+	_check(plate_mat != null and plate_mat.albedo_texture.resource_path.ends_with("stage_night_alone.png"),
+		"OFF hands the plate node back to the 3D mockup's own backdrop")
+
+
 func _preset_block(presets: String, preset_name: String) -> String:
 	var needle := "name=\"%s\"" % preset_name
 	var at := presets.find(needle)

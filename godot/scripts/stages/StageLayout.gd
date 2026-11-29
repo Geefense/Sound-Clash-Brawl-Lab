@@ -228,6 +228,10 @@ static func apparent_height(world_height: float, z: float,
 ## camera so the PROJECTED extents of the delivered props land on those fractions.
 const PROFILE_PRODUCTION := &"production"
 const PROFILE_NIGHT_MOCKUP := &"night_mockup"
+## The comparison profile: the owner's approved Night painting (`stage_night.png`) is the WHOLE
+## illustrated backdrop, painted stacks and rack included, and the 3D set stands down so nothing
+## doubles. Night only. It places no props at all, which is why it has no solver of its own.
+const PROFILE_NIGHT_PAINTED := &"night_painted"
 const NIGHT_REF_SIZE := Vector2(1672.0, 941.0)
 const NIGHT_HORIZON_ROW := 0.460
 const NIGHT_GROUND_ROW := 0.713

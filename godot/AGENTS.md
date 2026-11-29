@@ -10130,3 +10130,28 @@ origin — the transfer is a small shift plus a stance-width change, not a big j
    param table and its drift check.
 4. Built the three-layer contact shadow with the two-tick transfer and a 0-tick control case.
 5. Ran every suite, exported the Web Preview, composed the review stills and wrote this.
+
+### T7. Live check on the deployed build (signed out)
+
+Pushed `199f28b` to `preview/sprite-test`; the workflow republished `Geefense/Sound-Clash-Brawl-Preview`
+(served `index.pck` **78,739,108 B**, the exact size of the local `Web Preview` export, `index.wasm`
+`application/wasm`). Opened `?sprite=1&shot=night_painted&play=1` in a signed-out cloud browser — no GPU, so
+software WebGL at a few frames a second, which is a browser limit, not the build's:
+
+* Boot state, read off the live HUD: `RATE 1.00x MATCH`, `TIMING A · 333`, `PAUSE: OFF`, `night_painted`,
+  `fighter light on`, `box 3 · box_04_contact.png · tick 9` — the `&play=1` gate does start the loop at match
+  speed on load. Six samples 0.9 s apart produced **5 distinct frames** with one repeat, i.e. the loop is
+  cycling, and a paused step run captured each drawing in authored order (A: 0-2/3-5/6-8/9-12/13-30).
+* `K` moved the HUD to `TIMING B · 423` and the stride-out to **tick 4**, which is the extra knee-lift tick
+  showing up where it should. **432 never appeared** through the HUD cycle.
+* Real-render lighting, same paused tick 9, HUD hidden, `lit=1` vs `N` (off), 1024x768: palm mean luma
+  115.3 vs 116.9 (unchanged, max 235 both) — the rim still refuses the palm; jacket mean 59.5 vs 65.2 and
+  max 189.8 vs **255.0**; hat 51.3 vs 52.2; shoe mean 99.6 / 108.1 vs 95.0 / 105.5 while shoe **max luma falls
+  244.5 → 167.1** — the blown cream sole edge is gone and the shoe stays warmer, not flatter; sand unchanged.
+* Files: `qa/live_1x_A.png`, `qa/live_1x_B.png` (real engine cells, one per drawing, tick ranges labelled),
+  `qa/live_lit_tick9_before_after.png` (real lit/lit=0 pair + 2x Clarks detail), `qa/live_lit_tick9.png`,
+  `qa/live_unlit_tick9.png`, `qa/live_A_hud.png`, `qa/live_B_hud.png` (HUD proof of variant + rate).
+* Reading A vs B at 1.00x: the drawings are identical art, so the only difference is hold length — A holds the
+  peak knee lift 3 frames and the stride-out 3; B holds the lift 4 and the stride-out **2 frames (33 ms)**.
+  One extra frame of load is not worth a stride-out you can miss, so **A · 333 stays the default** and B
+  stays a HUD comparison; 432 remains URL-only.

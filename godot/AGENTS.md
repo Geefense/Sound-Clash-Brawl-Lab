@@ -9178,3 +9178,167 @@ Screenshots live in the chat workspace as untracked `artifacts/boxonly-*.png` (b
   was verified through HUD state and the headless hold comparison, not by timing frames in the
   browser. Chromebook / iPhone touch buttons and real-device capture remain an owner check. The
   PLANT pose is still the closest-original substitution recorded in Q2.
+
+## PART S — 2D JAMAICAN SPEAKER WALLS & THE DUAL-ROW LED VU BAR (2026-11-29, `preview/sprite-test`)
+
+### S0. Baseline and what the owner uploaded
+
+`git fetch origin --prune` plus the explicit refspec fetch (`git fetch origin
+'refs/heads/preview/sprite-test:refs/remotes/origin/preview/sprite-test' --force`, because a plain
+`origin` fetch does not move this branch here) put `origin/preview/sprite-test` at
+`f0a493e08672358740774df13bd6a5e9993f74c1`. The worktree at `.pst` was reset to it on
+`work/box-pitcher`; the chat-root HEAD stayed on `freebuff/d924746c0cb94ad7ed05ab41`.
+
+`f0a493e` is `Add files via upload` — **one file, `godot/assets/sprites/led_vu_bar.png`, 335 554
+bytes** (`git show --stat`). `c5c7e70` (PART R) is its parent, and `jamaican_speaker_2d.png` had
+already arrived in `01e447c`/`f3222c4`. So the recorded baseline is PART R's verified green run —
+roster 505, live 676, facing `ALL FACING CHECKS PASSED`, feel 444, **sprite_stage 94**, 0 FAIL —
+and no code between that run and `f0a493e` can have changed a count: the commit adds a PNG and no
+`.gd`, `.tscn`, `.tres`, `.import` or `project.godot`. `--import` ran clean and generated the one
+missing sidecar (`led_vu_bar.png.import`).
+
+### S1. Mounting the 2D Jamaican walls
+
+`godot/assets/sprites/stage/jamaican_speaker_2d.png` is 1152×1366 RGBA. Measured off its own alpha
+(threshold 0.22, the same scissor the fighter uses): the drawn cabinet spans **rows 27…1337 and
+columns 31…1118** — a 1311 px tall, 1088 px wide stack. Corners are `(0,0,0,0)`, there are **zero
+near-white opaque pixels**, and there is no baked white plate, so nothing needed keying out.
+
+* **Scale**: one number for the whole wall — `SPEAKER_WALL_HEIGHT_M / SPEAKER_WALL_FIGURE_PX` =
+  2.85 / 1311 = **0.002174 m/px** (a 2.85 m sound-system stack inside the requested 2.7–3.0 m, and
+  2.37 m wide at that scale). Never a per-frame or per-wall number.
+* **Seat**: `wall_anchor_y()` puts the MEASURED sole row (1337) exactly on world y 0 with the same
+  centred-quad maths as `_anchor_for` — `(row − h/2)·px`. The check re-measures the row from the PNG
+  and reports **+0.0000 m** error on both walls.
+* **Placement**: `X = ±3.3`, `Z = −4.5`, `rotation.y = ∓12°` (the same inward angle the arena's
+  delivered 3D towers use). Behind the fighters' z 0 plane, in front of the painted backdrop at
+  z −15, inside the 24 × 18 m sand plane.
+* **Why X is 3.3 and not the brief's example 3.5–4.2**: the fight camera at z −4.5 sees ±4.10 m, so
+  a 2.37 m wall centred at ±3.6 puts **79 % of its width outside the frame** on each side — two
+  slivers instead of a pair. ±3.6 was tried first and rejected on the rendered frame; at ±3.3 both
+  stacks read as walls (≈82 % of each visible) and their inner edges land **0.98 m** from Feedback's
+  centre line at his own depth, clear of his silhouette.
+* **Drawing**: two `Sprite3D`s under one `SpeakerWalls` node, `BILLBOARD_DISABLED` (a billboard would
+  cancel the inward yaw every frame), unshaded, double-sided, transparent blend with a 0.22 alpha
+  scissor, linear+mipmap filter, no cast shadow, no per-frame writes. They keep the art's own colour
+  in every preset — `_apply_presentation()` still tints only the fighter.
+
+`R` gates the pair through `toggle_speaker_walls()` and they are **ON at boot**. The arena's
+delivered **3D towers moved to `Y`** (`toggle_speakers()`, still OFF by default) and the 3D booth
+stays `E`/OFF, so the old clashing props remain off and the boot state of the shipped match stage is
+unchanged (`stage_props_enabled = false` still gates them all).
+
+### S2. The dual-row LED VU bar
+
+The upload landed at `godot/assets/sprites/led_vu_bar.png`; it was `git mv`'d to the path the task
+names, **`godot/assets/sprites/ui/led_vu_bar.png`** (byte-identical, 2172×724 RGBA), and its
+generated `.import` sidecar is committed with it — an asset without its sidecar is exactly what makes
+a Web export ship a `PlaceholderTexture2D`.
+
+Its background is already **alpha-transparent, not white**: corners `(0,0,0,0)`, no near-white
+opaque pixel anywhere, so nothing was keyed. Measured content: columns 107…2066, and exactly **two**
+opaque bands, rows **265–333** and **392–460** (dual row confirmed: two runs, 69 px each, a 58 px
+gap). `SpriteStageTest` preloads it (`TEX_LED_VU`) and hands that same object to the HUD, which
+previews it through an `AtlasTexture` cropped to `VU_REGION = (107, 265, 1960, 196)` at (10, 540),
+300×30, captioned `LED VU · dual row L/R · led_vu_bar.png 2172×724`. It is a read-only
+`TextureRect` (`MOUSE_FILTER_IGNORE`), it sits below the panel and left of the contact strip, and
+the check asserts its global rect intersects **no** button. It is a static preview of the delivered
+art, not a live meter.
+
+### S3. HUD changes the walls forced
+
+1. **`R` / `Y` split** — `2D WALLS: ON   [R]` and `3D TOWERS: OFF   [Y]` are separate buttons and
+   separate gates; the legend and the status line name both.
+2. **The control panel was 807 px of the 1280 px frame.** As one unwrapped legend line it forced the
+   whole `VBoxContainer` to the legend's width, covering the entire screen footprint of the left
+   speaker wall — the panel hid the stage it exists to show. The legend now autowraps at 470 px, the
+   same width as the status line, and the panel is **486 px**. A check asserts it stays under half
+   the frame.
+3. **`O` collapses the HUD** (`toggle_hud()`, also a `HUD: ON   [O]` button) to one `SHOW HUD   [O]`
+   button, and back. This is a capture affordance, added because the requested screenshot — Feedback
+   flanked by both walls — cannot be framed with a 486 px panel over the left stack; the button keeps
+   it usable on a touch-only Chromebook or iPhone. Playback, gates and camera are untouched.
+
+### S4. New headless assertions (sprite_stage 94 → 125)
+
+`tools/sprite_stage_check.gd` gained `_check_speaker_walls`, `_check_led_vu` and three image probes
+(`_alpha_bbox`, `_alpha_bands`, `_row/_col_has_alpha`, `_dims`), all driven from the **PNG's own
+alpha** and the nodes' own transforms rather than from the scene's constants:
+
+* the wall PNG preloads as a real (non-placeholder) texture and carries a drawn cabinet (bbox printed);
+* it is a cut-out — transparent corners, opaque cabinet;
+* two walls are mounted under one gate; both draw the preloaded texture unshaded, double-sided,
+  alpha-scissored and **fixed** (not billboards);
+* one wall per side (x ∓3.3 m); both at z −4.5, behind the fighters and in front of the camera and
+  the backdrop; inside the sand plane; inside the frustum **and** the viewport;
+* both soles land on y 0 (worst +0.0000 m) and each stack is 2.85 m (2.7–3.0 m window);
+* neither inner edge covers Feedback — projected along the camera ray onto z 0 they land outside his
+  1.54 m silhouette;
+* the walls boot **ON**, the HUD reads `2D WALLS: ON`, `R` hides **both** through the one gate and
+  `R` restores them;
+* they stay drawn across NIGHT → AFTERNOON → SUNSET → NIGHT;
+* the LED PNG preloads, decodes, has a transparent background (no white box), is **dual-row**
+  (exactly two bands, each full height) and its blocks are opaque colour;
+* the HUD shows the meter, draws the scene's **own** preloaded texture through an atlas whose region
+  encloses both bands, covers no control, and is captioned with the delivered filename and size;
+* the panel stays under half the frame width, and `O` collapses and restores the HUD.
+
+### S5. Suites after the change (all 0 FAIL)
+
+| Suite | Result |
+| --- | --- |
+| `headless_roster_check` | exit 0, **505** PASS, 0 FAIL, `ALL CHECKS PASSED` |
+| `live_match_check` | exit 0, **676** PASS, 0 FAIL, `ALL LIVE MATCH CHECKS PASSED` |
+| `facing_audit` | exit 0, 0 FAIL, `ALL FACING CHECKS PASSED` (its `PASS` count is reported in its own format) |
+| `animation_feel_audit` | exit 0, **444** PASS, 0 FAIL, `ALL ANIMATION FEEL CHECKS PASSED` |
+| `sprite_stage_check` | exit 0, **125** PASS, 0 FAIL, `ALL SPRITE STAGE CHECKS PASSED` |
+
+No suite was weakened to get there: the two failures met on the way were a real GDScript
+indentation bug in `_alpha_bands` (`in_band = on` sat outside its `if`, so the second band never
+closed) and a probe that sampled the middle of the whole bbox — the dark gap between the LED rows —
+instead of each band's own middle row. Both were fixed in the probe, not by relaxing an assertion.
+
+### S6. Browser verification (Cloud browser, real WebGL2)
+
+`--headless --export-release "Web Preview"` (4.5.stable templates) into `/tmp/d924-box-preview`,
+served on port 3000 and opened as `?sprite=1&v=5` at 1280×760. Console: **zero errors** — only
+Chrome's `AudioContext was not allowed to start` autoplay notice and the `GPU stall due to
+ReadPixels` performance warning; every request (`index.pck`, `index.wasm`, `index.js`, icons) 200.
+Both PNGs are in `index.pck` (4 hits each), so the Web build ships them rather than drawing empty
+quads.
+
+On screen at boot: NIGHT backdrop, Feedback mid-BOX on the sand, **both** Jamaican walls seated on
+the sand at the arena's sides with the inward yaw visible, contact ellipse, `2D WALLS: ON`,
+`3D TOWERS: OFF`, `BOOTH: OFF`, `LIGHT: NIGHT`, `CAMERA: FIGHT 30°`, `RATE: 0.55× REVIEW`,
+`FRAMES 5/5 PNGs · all imported`, the dual-row LED meter with its caption, and the status line
+`box 4 · box_05_followthrough.png 1536×1024 · tick 18 · camera fight 30° · shadow ellipse · 0.55×
+review · speed 1.62 m/s · loop 0.74 s`. `R` removes both walls at once and `R` brings them back;
+`O` collapses the panel and meter to `SHOW HUD   [O]` and `O` restores the full HUD.
+
+Screenshots are untracked evidence in the chat workspace: `artifacts/walls-night-hud.png` (boot),
+`artifacts/walls-night-clean.png` (HUD hidden: the flanking shot), `artifacts/walls-r-off.png`
+(`R` off) and `artifacts/walls-night-hud2.png` (HUD restored after `O`). None are committed.
+
+### S7. Rules compliance and limitations
+
+* Only `preview/sprite-test` was written, through `.pst` on `work/box-pitcher`. Text changes:
+  `godot/scripts/sprite_test/SpriteStageTest.gd`, `godot/scripts/sprite_test/SpriteStageHud.gd`,
+  `godot/tools/sprite_stage_check.gd`, `AGENTS.md`, `godot/AGENTS.md`. Binary changes: the PNG
+  **rename** (`assets/sprites/led_vu_bar.png` → `assets/sprites/ui/led_vu_bar.png`, byte-identical)
+  and the generated `led_vu_bar.png.import`. `jamaican_speaker_2d.png` and its `.import` are
+  untouched. No scene, `project.godot`, export preset, `/docs` export, `BaseFighter.gd`, attack frame
+  data, combat/displacement code, 132 BPM constant, Crowd Hype rule or Patois entry was touched.
+* The BOX loop is unchanged: five poses, the half-beat rest, 0.55× boot rate, `S` toggle, 9 / 4 / 18,
+  NIGHT boot — every PART R assertion still passes in the same suite.
+* Zero per-frame allocations: two extra static nodes built once, one boolean visibility write on `R`,
+  one `AtlasTexture` built once. The playback path is byte-for-byte the PART R path.
+* Push is fast-forward only. The server and `/tmp/d924-box-preview`, `/tmp/d924-import.log`,
+  `/tmp/d924-export.log`, `/tmp/d924-serve.log`, `/tmp/d924-serve.pid` and `/tmp/d924-venv` were
+  removed after the run; the temporary `godot/tools/tmp_probe.gd` probe was deleted before committing.
+* **Not verified**: the GitHub Actions `Deploy Sprite Preview` run and
+  `https://geefense.github.io/Sound-Clash-Brawl-Preview/?sprite=1` (they need the preview repository
+  and `PREVIEW_DEPLOY_TOKEN`, so the auto-deploy hand-off is unobserved from here); Chromebook /
+  iPhone touch and real-device capture; and whether the walls want a contact shadow or a night tint —
+  both are deliberately OFF (cast shadow off, unshaded art) and remain an owner look decision. The
+  walls are 2D billboards, so walking the camera round them would show a card; the preview's three
+  lenses (fight / long / ortho) all keep them readable.

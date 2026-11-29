@@ -14,6 +14,11 @@ extends Node3D
 ## The loop also boots at 0.55× review speed — the whole point is reading the wind-up, plant,
 ## contact and follow-through in motion — and S flips it to 1.00× full match speed. The rate is
 ## one multiplier on the clock, so the authored 9 / 4 / 18 tick BOX keeps its exact proportions.
+## MOUNTED STAGE ART (2026-11-29): two matched 2D Jamaican sound-system walls flank the sand
+## behind the fighters (`jamaican_speaker_2d.png`, static `preload`, R gates them, ON at boot),
+## and the delivered dual-row LED VU bar previews on the HUD. They are the owner's uploaded
+## stage art, not a substitute for the arena's delivered 3D booth/towers, which stay OFF.
+##
 ## Diagnostics (stage/camera/shadow/lighting/footwork/presentation filters, frame stepping,
 ## ghost, contact-sheet capture) hang off the same object; nothing here is referenced by the
 ## match.
@@ -53,6 +58,35 @@ const TEX_BOX_STRIDE_OUT := preload("res://assets/sprites/legacy_feedback/box_02
 const TEX_BOX_PLANT := preload("res://assets/sprites/legacy_feedback/box_03_plant.png")
 const TEX_BOX_CONTACT := preload("res://assets/sprites/legacy_feedback/box_04_contact.png")
 const TEX_BOX_FOLLOWTHROUGH := preload("res://assets/sprites/legacy_feedback/box_05_followthrough.png")
+
+## Mounted stage art (2026-11-29). The owner's 2D Jamaican sound-system wall and the delivered
+## dual-row LED VU bar are `preload`s for the same reason the BOX frames are: a path built at
+## runtime is not a dependency the exporter walks, so the Web build could ship without the PNG
+## and boot an empty quad with no error on screen. A static `preload` puts both files in
+## `index.pck` by construction, and `tools/sprite_stage_check.gd` asserts either one real.
+const TEX_SPEAKER_WALL := preload("res://assets/sprites/stage/jamaican_speaker_2d.png")
+const TEX_LED_VU := preload("res://assets/sprites/ui/led_vu_bar.png")
+
+## Measured off the delivered 1152×1366 wall PNG (alpha ≥ 0.22; the check re-measures the same
+## rows from the image, so a replaced file cannot silently keep this placement): the drawn
+## cabinet spans rows 27…1337 and columns 31…1118, so its figure is 1311 px tall and 1088 px
+## wide. 2.85 m is a real sound-system stack, which makes the wall's one canvas scale
+## 2.85 / 1311 m/px; its sole row (1337) is what seats it flush on the sand.
+const SPEAKER_WALL_FIGURE_PX := 1311.0
+const SPEAKER_WALL_SOLE_ROW := 1337.0
+const SPEAKER_WALL_CROWN_ROW := 27.0
+const SPEAKER_WALL_HEIGHT_M := 2.85
+const SPEAKER_WALL_PIXEL_SIZE := SPEAKER_WALL_HEIGHT_M / SPEAKER_WALL_FIGURE_PX  # 0.002174 m/px
+## One per side of the fighting lane, so the pair frames the arena instead of stacking on it.
+## 3.3 m is set by the LENS, not by taste: at the walls' z −4.5 the fight camera sees ±4.10 m, so
+## a 2.37 m wall at ±3.6 (the first value tried) had 79 % of its width outside the frame on the
+## left — two slivers instead of a pair. At ±3.3 both stacks read as walls with their inner edge
+## 0.98 m from Feedback's centre line at his own depth.
+const SPEAKER_WALL_X := 3.3
+## Behind the fighters' z 0 plane and in front of the painted backdrop at z −15.
+const SPEAKER_WALL_Z := -4.5
+## The same inward angle the arena's delivered 3D towers use (`speaker_inward_yaw_degrees`).
+const SPEAKER_WALL_YAW_DEGREES := 12.0
 
 ## The five textures the loop plays, keyed by the filename the timeline names. One table, so a
 ## frame can never be added to `FRAMES` without its preload (the loader fails loudly on boot).
@@ -154,6 +188,10 @@ var sprite: Sprite3D = null
 var ghost: Sprite3D = null
 var ellipse: MeshInstance3D = null
 var hud = null
+## Both mounted 2D walls live under this one node, so one visibility write gates the pair.
+var speaker_walls: Node3D = null
+## ON at boot: the owner asked to see the walls immediately on Night, Afternoon and Sunset.
+var speaker_walls_on: bool = true
 
 var stage_mode: StageMode = StageMode.BEACH
 var booth_on: bool = false
@@ -212,6 +250,7 @@ var _sheet_note: String = ""
 func _ready() -> void:
 	_build_timeline()
 	_build_stage()
+	_build_speaker_walls()
 	_build_actor()
 	_build_shadow()
 	_build_camera()
@@ -296,6 +335,55 @@ func _build_stage() -> void:
 	camera = arena.camera
 
 
+## The 2D Jamaican sound-system walls (owner request, 2026-11-29). Two matched `Sprite3D`s of
+## the delivered PNG stand behind the fighters, one per side of the fighting lane, seated flush
+## on the sand and yawed slightly inward so the pair reads as a wall around the arena instead of
+## a flat card facing the lens.
+##
+## Fixed in world space, NOT a billboard: the inward yaw is the only thing giving the pair depth,
+## and a billboard would cancel it every frame. Alpha scissor at 0.22 matches the fighter, so the
+## antialiased cabinet edges stay clean and the PNG's baked shadow does not print on the sand.
+##
+## Placement is derived from the art, never a hand-typed height: `wall_anchor_y` puts the MEASURED
+## sole row (1337) exactly on y 0, and the drawn 1311 px figure gives the 2.85 m stack.
+func _build_speaker_walls() -> void:
+	speaker_walls = Node3D.new()
+	speaker_walls.name = "SpeakerWalls"
+	add_child(speaker_walls)
+	for side in [-1.0, 1.0]:
+		var wall := Sprite3D.new()
+		wall.name = "SpeakerWallLeft" if side < 0.0 else "SpeakerWallRight"
+		_style_wall(wall)
+		wall.texture = TEX_SPEAKER_WALL
+		wall.pixel_size = SPEAKER_WALL_PIXEL_SIZE
+		wall.position = Vector3(side * SPEAKER_WALL_X, wall_anchor_y(), SPEAKER_WALL_Z)
+		# +12° turns the left wall's face toward +X (inward); the right wall mirrors it.
+		wall.rotation.y = -side * deg_to_rad(SPEAKER_WALL_YAW_DEGREES)
+		speaker_walls.add_child(wall)
+	_apply_speaker_walls()
+
+
+## Where a wall's node must sit for its drawn sole row to land on the sand. Same centred-quad
+## maths as `_anchor_for`: texture row v sits at local y (h/2 − v)·px_size, so the node goes at
+## the negative of that for the sole row.
+func wall_anchor_y() -> float:
+	return (SPEAKER_WALL_SOLE_ROW - float(TEX_SPEAKER_WALL.get_height()) * 0.5) \
+		* SPEAKER_WALL_PIXEL_SIZE
+
+
+func _style_wall(wall: Sprite3D) -> void:
+	wall.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	wall.shaded = false
+	wall.double_sided = true
+	wall.transparent = true
+	wall.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	wall.alpha_scissor_threshold = 0.22
+	wall.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	wall.centered = true
+	wall.offset = Vector2.ZERO
+	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _build_actor() -> void:
 	actor = Node3D.new()
 	actor.name = "SpriteActor"
@@ -372,6 +460,9 @@ func _build_hud() -> void:
 	hud = HUD_SCRIPT.new()
 	hud.name = "PreviewHud"
 	hud.stage = self
+	# The VU preview draws the scene's OWN preload, so the HUD and the check cannot disagree
+	# about which texture the delivered file became.
+	hud.vu_texture = TEX_LED_VU
 	add_child(hud)
 
 
@@ -497,6 +588,33 @@ func toggle_speakers() -> void:
 	_refresh_hud()
 
 
+## R. The mounted 2D walls are one gate: both walls and their node go invisible together.
+func toggle_speaker_walls() -> void:
+	speaker_walls_on = not speaker_walls_on
+	_apply_speaker_walls()
+	_refresh_hud()
+
+
+func _apply_speaker_walls() -> void:
+	if speaker_walls != null:
+		speaker_walls.visible = speaker_walls_on
+
+
+## True when the gate draws the mounted 2D walls (the headless check reads this).
+func speaker_walls_visible() -> bool:
+	return speaker_walls != null and speaker_walls.visible
+
+
+## The delivered textures this scene owns, so the headless check reads the SAME preloads the
+## scene draws instead of re-loading by path — a check on a different object proves nothing.
+func speaker_wall_texture() -> Texture2D:
+	return TEX_SPEAKER_WALL
+
+
+func led_vu_texture() -> Texture2D:
+	return TEX_LED_VU
+
+
 func cycle_camera() -> void:
 	camera_mode = ((int(camera_mode) + 1) % 3) as CameraMode
 	_apply_camera_mode()
@@ -572,6 +690,13 @@ func step_frame(direction: int) -> void:
 	_shown_tick = -1
 	_refresh_hud()
 	hud.refresh_status(_status_line())
+
+
+## O — collapse/restore the HUD so the stage can be captured without a panel over it. The
+## preview's own state (playback, gates, camera) is untouched; only the HUD is drawn or not.
+func toggle_hud() -> void:
+	if hud != null:
+		hud.toggle_hud()
 
 
 func toggle_ghost() -> void:
@@ -768,7 +893,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	match key.keycode:
 		KEY_Q: toggle_stage()
 		KEY_E: toggle_booth()
-		KEY_R: toggle_speakers()
+		# R is the mounted 2D walls (owner request: they are the stage's new front-and-centre
+		# sound system); the arena's delivered 3D towers moved to Y and stay OFF by default.
+		KEY_R: toggle_speaker_walls()
+		KEY_Y: toggle_speakers()
 		KEY_C: cycle_camera()
 		KEY_V: cycle_shadow()
 		KEY_L: cycle_light()
@@ -780,6 +908,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_S: toggle_speed()
 		KEY_Z: toggle_speed()
 		KEY_H: toggle_ghost()
+		KEY_O: toggle_hud()
 		KEY_P: capture_sheet()
 		KEY_LEFT: step_frame(-1)
 		KEY_RIGHT: step_frame(1)

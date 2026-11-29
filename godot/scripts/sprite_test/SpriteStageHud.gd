@@ -12,18 +12,33 @@ extends CanvasLayer
 
 const FONT := preload("res://assets/fonts/ChakraPetch-Bold.ttf")
 
+## The dual-row LED band inside the delivered 2172×724 canvas (measured alpha bbox: columns
+## 107…2066, rows 265…460). Cropping to it keeps the preview a thin stereo meter instead of a
+## 724 px tall card of empty transparency, and both LED rows stay inside the region.
+const VU_REGION := Rect2(107, 265, 1960, 196)
+
 const PANEL := Color(0.05, 0.04, 0.07, 0.84)
 const INK := Color(0.96, 0.94, 0.86, 1.0)
 const DIM := Color(0.72, 0.70, 0.64, 1.0)
 const GOLD := Color(1.0, 0.86, 0.32, 1.0)
 
 var stage: Node = null
+## The scene's own `preload` of the delivered LED VU bar; `SpriteStageTest._build_hud` assigns
+## it before the HUD enters the tree, so one texture object is shared by the scene and its check.
+var vu_texture: Texture2D = null
 
 var _buttons: Dictionary = {}
+var _panel: PanelContainer = null
+var _restore: Button = null
+var _legend: Label = null
+## True when the control panel and the meter are drawn (O collapses them for a capture).
+var hud_visible: bool = true
 var _load: Label = null
 var _status: Label = null
 var _sheet: TextureRect = null
 var _sheet_caption: Label = null
+var _vu: TextureRect = null
+var _vu_caption: Label = null
 
 
 func _ready() -> void:
@@ -37,6 +52,7 @@ func _ready() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "Controls"
 	panel.position = Vector2(10, 10)
+	_panel = panel
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL
 	style.set_corner_radius_all(4)
@@ -66,7 +82,8 @@ func _ready() -> void:
 
 	_add_button(grid, "stage", "Q")
 	_add_button(grid, "booth", "E")
-	_add_button(grid, "speakers", "R")
+	_add_button(grid, "speakers", "Y")
+	_add_button(grid, "walls", "R")
 	_add_button(grid, "camera", "C")
 	_add_button(grid, "shadow", "V")
 	_add_button(grid, "light", "L")
@@ -80,6 +97,7 @@ func _ready() -> void:
 	_add_button(grid, "next", "→")
 	_add_button(grid, "ghost", "H")
 	_add_button(grid, "capture", "P")
+	_add_button(grid, "hud", "O")
 
 	_add_slider(column, "manual speed (m/s)", 0.0, 3.0, 0.01,
 		float(stage.get("manual_speed")) if stage != null else 1.62, _on_manual_speed)
@@ -91,10 +109,17 @@ func _ready() -> void:
 		float(stage.get("ellipse_opacity")) if stage != null else 0.55, _on_ellipse_opacity)
 
 	var legend := Label.new()
-	legend.text = "FX OFF · one actor · fight camera · NIGHT · BOX-only loop. S = 0.55× review / 1.00× full match. Touch or keys; no F-keys are bound."
+	legend.name = "Legend"
+	legend.text = "FX OFF · one actor · fight camera · NIGHT · BOX-only loop. R = 2D Jamaican walls, Y = 3D towers. S = 0.55× review / 1.00× full match. O = hide the HUD for a clean capture. Touch or keys; no F-keys are bound."
 	legend.add_theme_font_override("font", FONT)
 	legend.add_theme_font_size_override("font_size", 10)
 	legend.add_theme_color_override("font_color", DIM)
+	# Wrapped to the same width as the status line. As one unwrapped line it forced the panel to
+	# 807 px of the 1280 px frame — the debug panel covered two thirds of the stage it exists to
+	# show, including the whole screen footprint of the left speaker wall.
+	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	legend.custom_minimum_size = Vector2(470, 0)
+	_legend = legend
 	column.add_child(legend)
 
 	# Frame/template readout: "FRAMES 10/10 PNGs · all imported". It is the one line that says the
@@ -118,6 +143,50 @@ func _ready() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size = Vector2(470, 0)
 	column.add_child(_status)
+
+	# Delivered dual-row LED VU bar (owner request, 2026-11-29). A static, read-only preview in
+	# the bottom-left corner: below the control panel, clear of the contact-sheet strip on the
+	# right, and outside every button and slider rect — it reports the delivered art, and it is
+	# never a control. `VU_REGION` crops the canvas to the two LED rows.
+	_vu_caption = Label.new()
+	_vu_caption.name = "VuCaption"
+	_vu_caption.add_theme_font_override("font", FONT)
+	_vu_caption.add_theme_font_size_override("font_size", 10)
+	_vu_caption.add_theme_color_override("font_color", DIM)
+	if vu_texture != null:
+		_vu_caption.text = "LED VU · dual row L/R · led_vu_bar.png %d×%d" % [
+			vu_texture.get_width(), vu_texture.get_height()]
+		var band := AtlasTexture.new()
+		band.atlas = vu_texture
+		band.region = VU_REGION
+		_vu = TextureRect.new()
+		_vu.name = "VuMeter"
+		_vu.texture = band
+		_vu.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_vu.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_vu.position = Vector2(10, 540)
+		_vu.size = Vector2(300, 30)
+		_vu.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_vu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(_vu)
+	else:
+		_vu_caption.text = "LED VU · led_vu_bar.png MISSING"
+	_vu_caption.position = Vector2(10, 576)
+	root.add_child(_vu_caption)
+
+	# The way back from `toggle_hud`: with the panel and the meter collapsed this single button is
+	# all that is drawn, so a touch-only Chromebook or iPhone can restore the controls too.
+	_restore = Button.new()
+	_restore.name = "ShowHud"
+	_restore.custom_minimum_size = Vector2(132, 22)
+	_restore.focus_mode = Control.FOCUS_NONE
+	_restore.add_theme_font_override("font", FONT)
+	_restore.add_theme_font_size_override("font_size", 10)
+	_restore.position = Vector2(10, 10)
+	_restore.visible = false
+	_restore.text = "SHOW HUD   [O]"
+	_restore.pressed.connect(toggle_hud)
+	root.add_child(_restore)
 
 	_sheet = TextureRect.new()
 	_sheet.name = "ContactSheet"
@@ -182,6 +251,7 @@ func _on_button(id: String) -> void:
 		"stage": stage.call("toggle_stage")
 		"booth": stage.call("toggle_booth")
 		"speakers": stage.call("toggle_speakers")
+		"walls": stage.call("toggle_speaker_walls")
 		"camera": stage.call("cycle_camera")
 		"shadow": stage.call("cycle_shadow")
 		"light": stage.call("cycle_light")
@@ -195,6 +265,7 @@ func _on_button(id: String) -> void:
 		"next": stage.call("step_frame", 1)
 		"ghost": stage.call("toggle_ghost")
 		"capture": stage.call("capture_sheet")
+		"hud": toggle_hud()
 
 
 func _on_manual_speed(v: float) -> void:
@@ -230,7 +301,8 @@ func refresh() -> void:
 	var light_mode: int = int(stage.get("light_mode"))
 	_set_button("stage", "STAGE: %s" % _pick(stage.get("stage_mode"), ["BEACH", "FLAT"]), "Q")
 	_set_button("booth", "BOOTH: %s" % _on_off(stage.get("booth_on")), "E")
-	_set_button("speakers", "SPEAKERS: %s" % _on_off(stage.get("speakers_on")), "R")
+	_set_button("speakers", "3D TOWERS: %s" % _on_off(stage.get("speakers_on")), "Y")
+	_set_button("walls", "2D WALLS: %s" % _on_off(stage.get("speaker_walls_on")), "R")
 	_set_button("camera", "CAMERA: %s" % ["FIGHT 30°", "LONG 16°", "ORTHO"][camera_mode], "C")
 	_set_button("shadow", "SHADOW: %s" % ["NONE", "CAST", "ELLIPSE"][shadow_mode], "V")
 	_set_button("light", "LIGHT: %s" % ["AFTERNOON", "SUNSET", "NIGHT"][light_mode], "L")
@@ -244,6 +316,7 @@ func refresh() -> void:
 	_set_button("next", "NEXT FRAME ▶", "→")
 	_set_button("ghost", "GHOST 30%%: %s" % _on_off(stage.get("ghost_on")), "H")
 	_set_button("capture", "CAPTURE CONTACT SHEET", "P")
+	_set_button("hud", "HUD: %s" % _on_off(hud_visible), "O")
 
 
 func _pick(value: Variant, names: Array) -> String:
@@ -259,6 +332,28 @@ func _set_button(id: String, text: String, key_hint: String) -> void:
 	if b == null:
 		return
 	b.text = "%s   [%s]" % [text, key_hint]
+
+
+## Capture affordance (owner request, 2026-11-29). The screenshot the owner asked for shows
+## Feedback flanked by the two stage walls, and the control panel is wider than the left stack's
+## entire screen footprint. This collapses the panel and the meter to one restore button; the
+## button or O brings everything back. Playback and the gates are untouched.
+func toggle_hud() -> void:
+	hud_visible = not hud_visible
+	_apply_hud_visible()
+	if stage != null:
+		stage.call("_refresh_hud")
+
+
+func _apply_hud_visible() -> void:
+	if _panel != null:
+		_panel.visible = hud_visible
+	if _vu != null:
+		_vu.visible = hud_visible
+	if _vu_caption != null:
+		_vu_caption.visible = hud_visible
+	if _restore != null:
+		_restore.visible = not hud_visible
 
 
 ## Live readout: animation, frame index, tick, camera/shadow, speed, loop length.

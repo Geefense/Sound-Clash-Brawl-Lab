@@ -81,9 +81,11 @@ func _ready() -> void:
 	column.add_child(grid)
 
 	_add_button(grid, "stage", "Q")
+	_add_button(grid, "sand", "A")
 	_add_button(grid, "booth", "E")
 	_add_button(grid, "speakers", "Y")
 	_add_button(grid, "walls", "R")
+	_add_button(grid, "deck", "D")
 	_add_button(grid, "camera", "C")
 	_add_button(grid, "shadow", "V")
 	_add_button(grid, "light", "L")
@@ -110,7 +112,7 @@ func _ready() -> void:
 
 	var legend := Label.new()
 	legend.name = "Legend"
-	legend.text = "FX OFF · one actor · fight camera · NIGHT · BOX-only loop. R = 2D Jamaican walls, Y = 3D towers. S = 0.55× review / 1.00× full match. O = hide the HUD for a clean capture. Touch or keys; no F-keys are bound."
+	legend.text = "FX OFF · one actor · fight camera · NIGHT · BOX-only loop. R = 2D Jamaican walls, Y = 3D towers. A = sand, Q = backdrop (toggle them apart to inspect the shoreline). D = reserved DJ-deck footprint (off). 1–6 = hold a still frame and report its tick. S = 0.55× review / 1.00× full match. O = hide the HUD for a clean capture. Touch or keys; no F-keys are bound."
 	legend.add_theme_font_override("font", FONT)
 	legend.add_theme_font_size_override("font_size", 10)
 	legend.add_theme_color_override("font_color", DIM)
@@ -249,6 +251,8 @@ func _on_button(id: String) -> void:
 		return
 	match id:
 		"stage": stage.call("toggle_stage")
+		"sand": stage.call("toggle_sand")
+		"deck": stage.call("toggle_deck_footprint")
 		"booth": stage.call("toggle_booth")
 		"speakers": stage.call("toggle_speakers")
 		"walls": stage.call("toggle_speaker_walls")
@@ -299,7 +303,9 @@ func refresh() -> void:
 	var footwork: int = int(stage.get("footwork"))
 	var tint_mode: int = int(stage.get("tint_mode"))
 	var light_mode: int = int(stage.get("light_mode"))
-	_set_button("stage", "STAGE: %s" % _pick(stage.get("stage_mode"), ["BEACH", "FLAT"]), "Q")
+	_set_button("stage", "BACKDROP: %s" % _pick(stage.get("stage_mode"), ["BEACH", "FLAT"]), "Q")
+	_set_button("sand", "SAND: %s" % _on_off(stage.get("sand_on")), "A")
+	_set_button("deck", "DECK FOOTPRINT: %s" % _on_off(stage.get("deck_footprint_on")), "D")
 	_set_button("booth", "BOOTH: %s" % _on_off(stage.get("booth_on")), "E")
 	_set_button("speakers", "3D TOWERS: %s" % _on_off(stage.get("speakers_on")), "Y")
 	_set_button("walls", "2D WALLS: %s" % _on_off(stage.get("speaker_walls_on")), "R")

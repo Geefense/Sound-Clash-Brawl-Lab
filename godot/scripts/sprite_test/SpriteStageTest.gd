@@ -19,9 +19,19 @@ extends Node3D
 ## and the delivered dual-row LED VU bar previews on the HUD. They are the owner's uploaded
 ## stage art, not a substitute for the arena's delivered 3D booth/towers, which stay OFF.
 ##
+## NIGHT STAGE PASS (2026-11-29): the owner's Night-only visual pass. The illustrated Night
+## backdrop is reframed so the fight camera sees the whole 1376x768 canvas (it used to show the
+## middle 61 %, which cut every palm crown and hid the trunks behind the stacks), the two
+## Jamaican walls move deeper and wider into a real sound-system wall with a reserved DJ-deck
+## footprint between them, the playable sand gets a warm tan grain and a wet band that matches
+## the painting at the waterline, and the contact ellipse darkens under the plant. EVERY one of
+## those is a Night-only override applied on top of the shared arena at runtime (see
+## `_apply_night_pass`), so Afternoon and Sunset keep the exact geometry, materials and pixels
+## the shared `Arena3D` gives them, and nothing in the match is touched.
+##
 ## Diagnostics (stage/camera/shadow/lighting/footwork/presentation filters, frame stepping,
-## ghost, contact-sheet capture) hang off the same object; nothing here is referenced by the
-## match.
+## ghost, contact-sheet capture, sand/backdrop gates, deck footprint, still frames) hang off the
+## same object; nothing here is referenced by the match.
 ##
 ## Reuse, not a second stage: the whole set is the shipped `Arena3D` — illustrated backdrop,
 ## sand, lights, booth, speakers, the three time-of-day presets — built once by its own
@@ -75,18 +85,78 @@ const TEX_LED_VU := preload("res://assets/sprites/ui/led_vu_bar.png")
 const SPEAKER_WALL_FIGURE_PX := 1311.0
 const SPEAKER_WALL_SOLE_ROW := 1337.0
 const SPEAKER_WALL_CROWN_ROW := 27.0
-const SPEAKER_WALL_HEIGHT_M := 2.85
-const SPEAKER_WALL_PIXEL_SIZE := SPEAKER_WALL_HEIGHT_M / SPEAKER_WALL_FIGURE_PX  # 0.002174 m/px
-## One per side of the fighting lane, so the pair frames the arena instead of stacking on it.
-## 3.3 m is set by the LENS, not by taste: at the walls' z −4.5 the fight camera sees ±4.10 m, so
-## a 2.37 m wall at ±3.6 (the first value tried) had 79 % of its width outside the frame on the
-## left — two slivers instead of a pair. At ±3.3 both stacks read as walls with their inner edge
-## 0.98 m from Feedback's centre line at his own depth.
-const SPEAKER_WALL_X := 3.3
-## Behind the fighters' z 0 plane and in front of the painted backdrop at z −15.
-const SPEAKER_WALL_Z := -4.5
+## NIGHT (2026-11-29): the stacks are now background furniture standing back on the beach, so
+## they are a 3.0 m sound wall placed where the LENS still frames all of both: at z −6.6 the
+## fight camera sees ±5.10 m, and a 2.49 m wide stack at ±3.6 projects to x 32…344 px (left)
+## and 936…1248 px (right) — inside the 1280 px frame with 32 px to spare, and their inner
+## edges leave 4.71 m of clear sand between them. Moving them back 2.1 m and up 0.15 m keeps
+## their apparent height within 3 % of the old placement (3.00 / 10.7 vs 2.85 / 8.6), and the
+## inner edge still projects outside the fighter's own silhouette at z 0 (0.90 m).
+const SPEAKER_WALL_HEIGHT_M := 3.0
+const SPEAKER_WALL_X := 3.6
+const SPEAKER_WALL_Z := -6.6
 ## The same inward angle the arena's delivered 3D towers use (`speaker_inward_yaw_degrees`).
 const SPEAKER_WALL_YAW_DEGREES := 12.0
+## The placement this scene shipped with before the Night pass. Afternoon and Sunset restore it
+## exactly, which is what keeps those presets pixel-identical to the previous build.
+const SPEAKER_WALL_LEGACY_HEIGHT_M := 2.85
+const SPEAKER_WALL_LEGACY_X := 3.3
+const SPEAKER_WALL_LEGACY_Z := -4.5
+
+## The reserved DJ-deck footprint between the stacks (owner request: leave the space empty and
+## make the reservation a debug toggle that starts off). 3.20 m wide inside the 4.71 m gap
+## leaves 0.755 m clear to each stack; its front face is 5.6 m behind Feedback, which keeps the
+## fighting space in front of it open and leaves a 6.6 m sand strip to the stacks themselves.
+const DECK_WIDTH_M := 3.2
+const DECK_DEPTH_M := 2.0
+const DECK_FRONT_Z := -5.6
+
+## ---- Night reframe of the shared arena (data, applied at runtime) -------------------------
+## Arena3D mounts one 30 x 16.875 m illustrated quad at z −15 and its art's shoreline on row
+## 0.66. From the fight camera (30°, 4.10 m, y 1.0) that shows only the middle 60.7 % of the
+## 1376 x 768 canvas in both axes, so the palm crowns were cropped by FRAMING and the trunks
+## were hidden behind the stacks. This override swaps in a Night-only quad sized to the exact
+## visible window at the backdrop's plane, so the camera sees the whole canvas width and 95.7 %
+## of its height, anchored on the same shoreline. Restored for every other preset.
+const NIGHT_BACKDROP_Z := -15.0
+const NIGHT_ART_W := 1376.0
+const NIGHT_ART_H := 768.0
+const NIGHT_SHORE_ROW := 0.66
+## The playable sand floor's far edge (`Arena3D._build_yard`: an 18 m deep plane centred at
+## z −3.5, so it reaches z −12.5). The painted shoreline must land where this edge crosses the
+## backdrop plane, or the beach has a grey band between the layers.
+const FLOOR_FAR_Z := -12.5
+## The fight camera's visible width at the backdrop's plane, 16:9: 2*tan(15°)*19.1*16/9.
+const NIGHT_BACKDROP_WIDTH := 18.20
+const NIGHT_BACKDROP_HEIGHT := NIGHT_BACKDROP_WIDTH * NIGHT_ART_H / NIGHT_ART_W
+## World y where the floor's far edge meets the backdrop plane: the ray through (y 0, z −12.5)
+## continues to z −15 at y −0.1506. The painted shoreline is seated here.
+const NIGHT_SHORE_Y := FIGHT_HEIGHT \
+	- (FIGHT_DISTANCE - NIGHT_BACKDROP_Z) / (FIGHT_DISTANCE - FLOOR_FAR_Z) * FIGHT_HEIGHT
+const NIGHT_BACKDROP_CENTRE_Y := NIGHT_SHORE_Y + (NIGHT_SHORE_ROW - 0.5) * NIGHT_BACKDROP_HEIGHT
+
+## Night sand: a darker warm tan base (the cool colour stays in the lighting), a seamless grain,
+## and a wet band that matches the painting at the waterline. See `night_sand.gdshader`.
+const NIGHT_SAND_SHADER := preload("res://assets/shaders/night_sand.gdshader")
+const NIGHT_SAND_GLOW := Color(0.50, 0.40, 0.30, 1.0)
+const NIGHT_SAND_DRY := Color(0.30, 0.24, 0.12, 1.0)
+const NIGHT_SAND_WET := Color(0.556, 0.564, 0.585, 1.0)
+const NIGHT_MOUND_COLOUR := Color(0.34, 0.26, 0.18, 1.0)
+const NIGHT_WET_START_Z := -9.8
+## Contact ellipse: a darker warm-neutral core with a soft falloff on the night sand. The size,
+## offset and slider contract are untouched; only the shading changes, and only at Night.
+const NIGHT_ELLIPSE_COLOUR := Color(0.15, 0.11, 0.08, 1.0)
+const NIGHT_ELLIPSE_SOFTNESS := 0.95
+const NIGHT_ELLIPSE_GAIN := 1.35
+## The plant's sole sits at the actor origin, so the ellipse is centred under it at Night instead
+## of 12 cm in front (which is what left the Clarks looking detached).
+const NIGHT_ELLIPSE_Z := 0.02
+const LEGACY_ELLIPSE_Z := 0.12
+
+## QA stills (1…6): the authored tick each loop entry starts on, so a captured still can name
+## its frame and tick instead of guessing. 3 startup poses x 3 ticks, 4 active, 18 recovery,
+## then the half-beat rest at the end of the 31-tick BOX.
+const STILL_TICKS := [0, 3, 6, 9, 13, 31]
 
 ## The five textures the loop plays, keyed by the filename the timeline names. One table, so a
 ## frame can never be added to `FRAMES` without its preload (the loader fails loudly on boot).
@@ -192,6 +262,27 @@ var hud = null
 var speaker_walls: Node3D = null
 ## ON at boot: the owner asked to see the walls immediately on Night, Afternoon and Sunset.
 var speaker_walls_on: bool = true
+## The reserved DJ-deck footprint marker: OFF at boot, D gates it, and it draws a marker only
+## (the footprint itself is deliberately empty).
+var deck_footprint: Node3D = null
+var deck_footprint_on: bool = false
+## The playable sand floor and its mounds are gated separately from the painted backdrop (Q),
+## so the two layers of the shoreline can be toggled and sampled independently.
+var sand_on: bool = true
+
+## Night-reframe handles, captured at build from the shared arena. `_apply_night_pass` swaps the
+## backdrop quad, the sand material and the mound colour only while the preset is Night; every
+## other preset gets these exact values back.
+var _backdrop_node: MeshInstance3D = null
+var _backdrop_mesh_base: Mesh = null
+var _backdrop_pos_base: Vector3 = Vector3.ZERO
+var _night_backdrop_mesh: QuadMesh = null
+var _floor_node: MeshInstance3D = null
+var _sand_base_material: Material = null
+var _night_sand_material: ShaderMaterial = null
+var _mound_material: StandardMaterial3D = null
+var _mounds: Array[MeshInstance3D] = []
+var _night_pass_on: bool = false
 
 var stage_mode: StageMode = StageMode.BEACH
 var booth_on: bool = false
@@ -250,7 +341,9 @@ var _sheet_note: String = ""
 func _ready() -> void:
 	_build_timeline()
 	_build_stage()
+	_build_night_pass()
 	_build_speaker_walls()
+	_build_deck_footprint()
 	_build_actor()
 	_build_shadow()
 	_build_camera()
@@ -355,12 +448,44 @@ func _build_speaker_walls() -> void:
 		wall.name = "SpeakerWallLeft" if side < 0.0 else "SpeakerWallRight"
 		_style_wall(wall)
 		wall.texture = TEX_SPEAKER_WALL
-		wall.pixel_size = SPEAKER_WALL_PIXEL_SIZE
-		wall.position = Vector3(side * SPEAKER_WALL_X, wall_anchor_y(), SPEAKER_WALL_Z)
-		# +12° turns the left wall's face toward +X (inward); the right wall mirrors it.
-		wall.rotation.y = -side * deg_to_rad(SPEAKER_WALL_YAW_DEGREES)
 		speaker_walls.add_child(wall)
+	_apply_wall_layout()
 	_apply_speaker_walls()
+
+
+## The Night pass moves the pair back and up (see `SPEAKER_WALL_*`); every other preset gets the
+## placement this scene shipped with. Data first, then one write per wall, so the check can read
+## the numbers the scene actually used.
+func wall_layout() -> Dictionary:
+	var night := light_mode == 2
+	return {
+		"height": SPEAKER_WALL_HEIGHT_M if night else SPEAKER_WALL_LEGACY_HEIGHT_M,
+		"x": SPEAKER_WALL_X if night else SPEAKER_WALL_LEGACY_X,
+		"z": SPEAKER_WALL_Z if night else SPEAKER_WALL_LEGACY_Z,
+		"yaw_deg": SPEAKER_WALL_YAW_DEGREES,
+	}
+
+
+## One canvas scale for the wall art at the preset's own height: a replaced PNG cannot keep a
+## stale metre-per-pixel, because this divides the measured figure into the scene's height.
+func wall_pixel_size() -> float:
+	return float(wall_layout()["height"]) / SPEAKER_WALL_FIGURE_PX
+
+
+func _apply_wall_layout() -> void:
+	if speaker_walls == null:
+		return
+	var layout := wall_layout()
+	var px := wall_pixel_size()
+	for wall in speaker_walls.get_children():
+		var s := wall as Sprite3D
+		if s == null:
+			continue
+		var side := -1.0 if s.name.ends_with("Left") else 1.0
+		s.pixel_size = px
+		s.position = Vector3(side * float(layout["x"]), wall_anchor_y(), float(layout["z"]))
+		# +12° turns the left wall's face toward +X (inward); the right wall mirrors it.
+		s.rotation.y = -side * deg_to_rad(float(layout["yaw_deg"]))
 
 
 ## Where a wall's node must sit for its drawn sole row to land on the sand. Same centred-quad
@@ -368,7 +493,7 @@ func _build_speaker_walls() -> void:
 ## the negative of that for the sole row.
 func wall_anchor_y() -> float:
 	return (SPEAKER_WALL_SOLE_ROW - float(TEX_SPEAKER_WALL.get_height()) * 0.5) \
-		* SPEAKER_WALL_PIXEL_SIZE
+		* wall_pixel_size()
 
 
 func _style_wall(wall: Sprite3D) -> void:
@@ -434,7 +559,6 @@ func _build_shadow() -> void:
 	mat.set_shader_parameter("opacity", ellipse_opacity)
 	ellipse.material_override = mat
 	ellipse.rotation.x = -PI * 0.5
-	ellipse.position = Vector3(0.0, 0.006, 0.12)
 	ellipse.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ellipse)
 	_apply_ellipse()
@@ -596,6 +720,7 @@ func toggle_speaker_walls() -> void:
 
 
 func _apply_speaker_walls() -> void:
+	_apply_wall_layout()
 	if speaker_walls != null:
 		speaker_walls.visible = speaker_walls_on
 
@@ -768,6 +893,8 @@ func _apply_stage_mode() -> void:
 	if stage_mode == StageMode.BEACH:
 		arena.apply_phase(light_mode)     # a phase re-textures the illustrated quad
 	_apply_backdrop()
+	_apply_sand()
+	_apply_night_pass()
 
 
 func _apply_lighting() -> void:
@@ -775,6 +902,8 @@ func _apply_lighting() -> void:
 		return
 	arena.apply_phase(light_mode)
 	_apply_backdrop()
+	_apply_sand()
+	_apply_night_pass()
 	if tint_mode == TintMode.PRESET:
 		_apply_presentation()
 
@@ -851,17 +980,203 @@ func _apply_shadow_mode() -> void:
 func _apply_ellipse() -> void:
 	if ellipse == null:
 		return
+	var night := light_mode == 2
 	ellipse.scale = Vector3(ellipse_size * 2.0, ellipse_size * 2.0 * 0.42, 1.0)
-	ellipse.position = Vector3(root_x + ellipse_offset, 0.006, 0.12)
+	ellipse.position = Vector3(root_x + ellipse_offset, 0.006,
+		NIGHT_ELLIPSE_Z if night else LEGACY_ELLIPSE_Z)
 	var mat := ellipse.material_override as ShaderMaterial
 	if mat != null:
-		mat.set_shader_parameter("opacity", ellipse_opacity)
+		# The slider stays the contract: Night only gains the contact, it never replaces the
+		# user's opacity with a fixed number.
+		mat.set_shader_parameter("shadow_colour", NIGHT_ELLIPSE_COLOUR if night else Color(0.05, 0.04, 0.07, 1.0))
+		mat.set_shader_parameter("softness", NIGHT_ELLIPSE_SOFTNESS if night else 0.65)
+		mat.set_shader_parameter("opacity", clampf(ellipse_opacity * (NIGHT_ELLIPSE_GAIN if night else 1.0), 0.0, 1.0))
 
 
 func _refresh_hud() -> void:
 	if hud != null:
 		hud.refresh()
 		hud.refresh_status(_status_line())
+
+
+## ---------------------------------------------------------------------------------------------
+## Night stage pass (2026-11-29)
+## ---------------------------------------------------------------------------------------------
+## Captures the shared arena's own handles ONCE, then builds the Night-only replacements: a
+## backdrop quad sized to the fight camera's visible window at z −15, and the warm grain sand
+## material. Nothing is written to the arena's shared resources here, so this is reversible and
+## Afternoon/Sunset cannot inherit any of it.
+func _build_night_pass() -> void:
+	_backdrop_node = arena.get_node_or_null("SkyBackdrop") as MeshInstance3D
+	if _backdrop_node != null:
+		_backdrop_mesh_base = _backdrop_node.mesh
+		_backdrop_pos_base = _backdrop_node.position
+		_night_backdrop_mesh = QuadMesh.new()
+		_night_backdrop_mesh.size = Vector2(NIGHT_BACKDROP_WIDTH, NIGHT_BACKDROP_HEIGHT)
+	_floor_node = arena.get_node_or_null("SandFloor") as MeshInstance3D
+	if _floor_node != null:
+		_sand_base_material = _floor_node.material_override
+	# The painted damp-sand mounds are the arena's own cylinders; they re-grade with the floor so
+	# the night foreground is one material story instead of warm sand with orange discs on it.
+	for child in arena.get_children():
+		var mi := child as MeshInstance3D
+		if mi != null and mi.mesh is CylinderMesh:
+			_mounds.append(mi)
+			if _mound_material == null:
+				_mound_material = mi.material_override as StandardMaterial3D
+	_night_sand_material = ShaderMaterial.new()
+	_night_sand_material.shader = NIGHT_SAND_SHADER
+	_night_sand_material.set_shader_parameter("grain", _build_sand_grain())
+	_night_sand_material.set_shader_parameter("dry_glow", NIGHT_SAND_GLOW)
+	_night_sand_material.set_shader_parameter("dry_albedo", NIGHT_SAND_DRY)
+	_night_sand_material.set_shader_parameter("wet_colour", NIGHT_SAND_WET)
+	_night_sand_material.set_shader_parameter("grain_scale", Vector2(7.0, 5.0))
+	# Written explicitly (not left to the shader's own defaults) so the headless check reads the
+	# tonal range the scene actually renders, not a null uniform.
+	_night_sand_material.set_shader_parameter("grain_min", 0.82)
+	_night_sand_material.set_shader_parameter("grain_max", 1.0)
+	_night_sand_material.set_shader_parameter("wet_start_z", NIGHT_WET_START_Z)
+	_night_sand_material.set_shader_parameter("wet_end_z", FLOOR_FAR_Z)
+
+
+## A seamless 256x256 grain/ripple multiplier, built once (never per frame, never shipped as an
+## asset). Integer-frequency sinusoids plus a hash jitter: periodic in both axes, so tiling the
+## 24 x 18 m floor shows no seam, and the contrast stays low enough (±6 %) that the repeat is
+## invisible at the 4–10 m fight distance.
+func _build_sand_grain() -> ImageTexture:
+	var n := 256
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for y in n:
+		for x in n:
+			var u := float(x) / float(n)
+			var v := float(y) / float(n)
+			# Ripples run parallel to the waterline, gently bent along the beach.
+			var ripple := sin(TAU * v * 9.0 + 1.2 * sin(TAU * u * 2.0))
+			var swell := sin(TAU * (u * 3.0 + v * 1.0))
+			# Deterministic hash jitter — no RNG state, so a rebuild is byte-stable.
+			var h := sin(float(x) * 12.9898 + float(y) * 78.233) * 43758.5453
+			var jitter := h - floorf(h)
+			# Centred on 0.5 and spanning most of 0…1 on purpose: the shader maps this through
+			# `mix(grain_min, grain_max, g)`, so a texture that already sat near 1.0 would compress
+			# the whole range into a 2 % wobble and read as a flat colour card.
+			var g := 0.5 + 0.16 * ripple + 0.12 * swell + 0.14 * (jitter - 0.5)
+			g = clampf(g, 0.0, 1.0)
+			img.set_pixel(x, y, Color(g, g, g, 1.0))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## The one Night gate. ON only while the beach backdrop and the Night preset are both live; every
+## other combination gets the arena's own quad, sand material and mound colour back, untouched.
+func _apply_night_pass() -> void:
+	var night := light_mode == 2 and stage_mode == StageMode.BEACH
+	if _backdrop_node != null and _night_backdrop_mesh != null:
+		_backdrop_node.mesh = _night_backdrop_mesh if night else _backdrop_mesh_base
+		_backdrop_node.position = Vector3(0.0, NIGHT_BACKDROP_CENTRE_Y, NIGHT_BACKDROP_Z) \
+			if night else _backdrop_pos_base
+	if _floor_node != null and _night_sand_material != null:
+		_floor_node.material_override = _night_sand_material if night else _sand_base_material
+		# The arena's cyan "stage rim" OmniLight3D (energy 1.6 at Night, range 6 m, at
+		# y 1.9 over the fight line) is masked to the STAGE layer and exists for the 3D towers.
+		# With the towers gated off it had exactly one lit surface left — the playable sand —
+		# which is the cyan wash the owner reported. At Night the floor moves to the fighters'
+		# layer, so it takes the moon key and the camera fill and the cool colour stays in the
+		# highlights; every other preset puts it back on the stage layer, unchanged.
+		_floor_node.layers = Arena3D.LAYER_FIGHTERS if night else Arena3D.LAYER_STAGE
+	if _mound_material != null:
+		_mound_material.albedo_color = NIGHT_MOUND_COLOUR if night else _phase_colour("mound")
+	_night_pass_on = night
+	# The pair's placement is preset data too, so a preset change has to move the NODES, not
+	# only report a different dictionary: Sunset and Afternoon get the pre-pass placement back.
+	_apply_wall_layout()
+	_apply_sand()
+	_apply_ellipse()
+
+
+## The shared preset's own palette value, read back from Arena3D so leaving Night restores what
+## the phase pass wrote instead of a remembered copy.
+func _phase_colour(key: String) -> Color:
+	if arena == null:
+		return Color.WHITE
+	return arena.PHASES[clampi(light_mode, 0, arena.PHASES.size() - 1)][key]
+
+
+## The playable sand (floor + mounds), gated independently of the painted backdrop so the two
+## layers of the shoreline can be toggled and sampled on their own.
+func toggle_sand() -> void:
+	sand_on = not sand_on
+	_apply_sand()
+	_refresh_hud()
+
+
+## The arena's painted damp-sand mounds are flat cylinders: on the Night pass they are hidden
+## because at this scale a flat disc on grain sand reads as a puddle, not as a dune. Other
+## presets keep them exactly as the arena built them.
+func _apply_sand() -> void:
+	if _floor_node != null:
+		_floor_node.visible = sand_on
+	var show_mounds := sand_on and not _night_pass_on
+	for m in _mounds:
+		if m != null:
+			m.visible = show_mounds
+
+
+## D. The reserved footprint for a future DJ deck between the stacks. A marker only: the space
+## itself stays empty, exactly as the brief asks.
+func toggle_deck_footprint() -> void:
+	deck_footprint_on = not deck_footprint_on
+	if deck_footprint != null:
+		deck_footprint.visible = deck_footprint_on
+	_refresh_hud()
+
+
+func deck_footprint_visible() -> bool:
+	return deck_footprint != null and deck_footprint.visible
+
+
+func _build_deck_footprint() -> void:
+	deck_footprint = Node3D.new()
+	deck_footprint.name = "DeckFootprint"
+	deck_footprint.visible = deck_footprint_on
+	add_child(deck_footprint)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(DECK_WIDTH_M, DECK_DEPTH_M)
+	var mi := MeshInstance3D.new()
+	mi.name = "DeckMarker"
+	mi.mesh = quad
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.86, 0.30, 0.24)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.disable_fog = true
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.rotation.x = -PI * 0.5
+	mi.position = Vector3(0.0, 0.02, DECK_FRONT_Z - DECK_DEPTH_M * 0.5)
+	deck_footprint.add_child(mi)
+
+
+## The reserved rectangle in metres, as `[x0, x1, z0, z1]` on the fighters' plane, for the
+## headless check and the report.
+func deck_rect_m() -> Array:
+	return [-DECK_WIDTH_M * 0.5, DECK_WIDTH_M * 0.5, DECK_FRONT_Z - DECK_DEPTH_M, DECK_FRONT_Z]
+
+
+## QA still (1…6): hold the loop on one named entry and report the tick that entry starts on, so
+## a before/after capture can be repeated exactly instead of hunting for a frame by eye.
+func still_at(index: int) -> int:
+	paused = true
+	_cursor = clampi(index, 0, _durations.size() - 1)
+	_frame_age = 0.0
+	tick = int(STILL_TICKS[_cursor])
+	_set_frame(_cursor, false)
+	_shown_tick = -1
+	_refresh_hud()
+	if hud != null:
+		hud.refresh_status(_status_line())
+	return tick
 
 
 func _camera_label() -> String:
@@ -892,6 +1207,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	# F3 / F5 / F9 / F11 / F12 (browser and OS). Letters and Space/arrows only.
 	match key.keycode:
 		KEY_Q: toggle_stage()
+		KEY_A: toggle_sand()
+		KEY_D: toggle_deck_footprint()
 		KEY_E: toggle_booth()
 		# R is the mounted 2D walls (owner request: they are the stage's new front-and-centre
 		# sound system); the arena's delivered 3D towers moved to Y and stay OFF by default.
@@ -910,6 +1227,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_H: toggle_ghost()
 		KEY_O: toggle_hud()
 		KEY_P: capture_sheet()
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+			still_at(int(key.keycode - KEY_1))
 		KEY_LEFT: step_frame(-1)
 		KEY_RIGHT: step_frame(1)
 		_: return

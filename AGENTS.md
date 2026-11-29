@@ -9342,3 +9342,163 @@ Screenshots are untracked evidence in the chat workspace: `artifacts/walls-night
   both are deliberately OFF (cast shadow off, unshaded art) and remain an owner look decision. The
   walls are 2D billboards, so walking the camera round them would show a card; the preview's three
   lenses (fight / long / ortho) all keep them readable.
+
+## PART T — NIGHT STAGE PASS: palms, sound wall, deck reserve, sand, shoreline (preview/sprite-test, 2026-11-29)
+
+Night-only visual pass on the sprite preview (`?sprite=1`), branch `preview/sprite-test`, on top of
+PART S (`5c54500`). Every change below is a **Night-only runtime override** applied on top of the
+shared `Arena3D` by `SpriteStageTest._apply_night_pass()`; Afternoon and Sunset get the arena's own
+quad, sand material, mound colour, wall placement and ellipse shading back, and the match, the 3D
+fighters, combat, Patois, the 132 BPM clock and Crowd Hype are untouched.
+
+### T0. Capture rig, settings, and the one substitution
+
+* **Renderer substitution (be explicit):** the software-GL Xvfb harness (`tools/capture_frames.gd`)
+  cannot run in this workspace — there is no X server, no `Xvfb` binary, `/dev/dri` is absent and
+  `sudo` is blocked by `no_new_privs`, so it cannot be installed. Captures are therefore taken from
+  the **exported Web build** in the Cloud browser, which is the same build the owner previews. The
+  *settings* are pinned, not substituted: viewport, camera, frame and tick are the same for every
+  before/after pair.
+* **Settings (both sides of every pair):** viewport 1280 × 720 (project `viewport_width/height`,
+  stretch `canvas_items` + `keep`, so the 3D viewport is always 16:9); camera FIGHT 30°, position
+  (0, 1.0, 4.10), near 0.05, far 90; `gl_compatibility`, MSAA 3D 2×, CLEAN tonemap (linear,
+  exposure 1.12), fog off; FX off (the scene has none); HUD hidden with `O`.
+* **Frame:** the loop is held on **`box_03_plant.png` — the lead-foot plant — at authored tick 6**
+  (9 startup ticks split 3/3/3, so `box_04_contact.png` is tick 9, the first active tick, and
+  `box_05_followthrough.png` tick 13). New QA control: **`1`…`6`** hold a named loop entry and set
+  `tick` to the authored tick that entry starts on, so a still can name its own frame and tick.
+  Feedback's sprite measures **505.3 px** tall (1.542 m at 327.7 px/m) in both captures.
+* **Before reference:** built from `5c54500` in a scratch worktree with **only** the same `still_at`
+  control patched in (a control path, no visual change), so the before/after pose and tick match
+  exactly. Deliverables: `godot/qa/stage_pass/{night_before,night_after,night_before_after,
+  sunset_before_ref,sunset_after_ref,night_deck_marker}.png`.
+
+### T1. Palms recovered in the fight-camera shot
+
+The framing, not the art, was doing most of the cropping: the 30 × 16.875 m quad at z −15 showed
+only the **middle 60.7 % of the 1376 × 768 canvas in both axes**, so every crown was cut by the
+frame top and the trunks sat behind the stacks.
+
+Night override: an 18.20 × 10.1558 m quad (the camera's exact visible window at z −15, art aspect
+preserved to 4 decimals) at (0, **1.4743**, −15), with the painting's shoreline row 0.66 seated on
+the world y where the sand floor's far edge (z −12.5) crosses that plane (−0.1506 m, 0.00 px error).
+The frame now shows **100.0 % of the canvas width and 95.7 % of its height** (the top 4.3 % is the
+canvas above the frame top, which is where the clipped fronds live). Sunset keeps the arena's
+30 × 16.875 m quad at (0, 2.55, −15).
+
+Palm-by-palm, from the trunk columns measured in art rows 250–430 and mapped 1:1 to the frame
+(screen x = art column × 0.930; screen y = (art row − 33) × 0.980):
+
+| Palm (art trunk columns) | Screen x | Verdict |
+| --- | --- | --- |
+| left 67–109 (tallest) | 62–101 | crown clipped by the **canvas top and left edge**; trunk fully visible beside the left stack |
+| left 143–215 | 133–200 | crown clipped by the **canvas top**; trunk visible |
+| left 220–263 | 205–245 | **fully visible** (crown + trunk) |
+| left 283–300 | 263–279 | **fully visible** |
+| left 363–413 | 338–384 | **fully visible**, clear of the stack (stack ends at 345) |
+| right 1042–1086 | 970–1010 | **fully visible** |
+| right 1091–1107 | 1015–1030 | **fully visible** |
+| right 1222–1371 | 1137–1275 | crown clipped by the **canvas right edge** |
+
+**Art extension needed (source limitation, not framing):** ≈120 px above row 0 for the left crown
+cluster and the right palm at 1222–1371, ≈70 px left of column 0, ≈90 px right of column 1375. The
+**trunk bases** are not cropped at all — they disappear into the painting's own bush line (rows
+≈470–560); no extension changes that, it is the art's design.
+
+### T2. Speaker walls: deeper, spaced, and a reserved deck footprint
+
+Data-driven Night layout (restored to the PART S values for Afternoon/Sunset **on the nodes**, not
+just in the data — a preset change that only reported the old numbers shipped a Sunset frame with
+the Night placement as its only diff):
+
+| | Night (this pass) | Afternoon / Sunset |
+| --- | --- | --- |
+| X | **±3.60 m** | ±3.30 m |
+| Z | **−6.60 m** | −4.50 m |
+| Height | **3.00 m** (2.49 m wide, 0.002288 m/px) | 2.85 m (2.37 m wide) |
+| Yaw | ∓12° | ∓12° |
+
+* Projected span: left **19.8…345 px**, right **935…1249 px** — both fully inside the 1280 px frame
+  (19.8 px to the nearest edge, the outer corner being ~0.26 m nearer the lens through the yaw), and
+  the lowest drawn row is **489 px**, clear of the HUD strip (the LED meter starts at 540).
+* Apparent height 3.00 / 10.7 = 0.280 against the old 2.85 / 8.6 = 0.331 (−15 %): they stand back as
+  furniture instead of reading as foreground cards.
+* **6.6 m of sand** between Feedback and the stacks, **4.71 m** of clear sand between the stacks'
+  inner faces, with palms visible in the gap and beside both stacks.
+* **Reserved DJ deck:** 3.20 m wide × 2.00 m deep, centred on the lane, front face **z −5.60**
+  (5.60 m behind Feedback), back **−7.60**; **0.76 m** clear to each stack. Empty by design — `D`
+  toggles one flat 24 %-alpha marker mesh (built once, OFF at boot), nothing else is in the footprint.
+* HUD safe area: the pair clears the bottom strip and both frame edges. The **debug panel** still
+  covers the left stack while it is open — it is a preview overlay, `O` hides it and every capture
+  here uses that.
+
+### T3. The foreground reads as sand
+
+New Night-only `godot/assets/shaders/night_sand.gdshader` on the playable floor:
+
+* warm emitted base (sRGB 0.50, 0.40, 0.30) plus a low lit albedo (0.30, 0.24, 0.12), roughness 1.0,
+  **SPECULAR 0** (a specular lobe on a large flat floor only reflected the blue key);
+* a **seamless 256 × 256 grain/ripple multiplier** generated once at boot (integer-frequency
+  sinusoids + hash jitter, so it tiles with no seam), mapped to an effective **0.82…1.00** (≈ ±7 %)
+  through `mix(grain_min, grain_max, g)`; 7 × 5 repeats over 24 × 18 m ≈ 3.4 × 3.6 m per tile — no
+  visible tiling at 4–10 m;
+* the floor moves from the **STAGE** layer to the **FIGHTERS** layer at Night, so the cyan stage
+  omni (energy 1.6, range 6 m, 1.9 m over the fight line, masked to STAGE) stops washing the only
+  stage surface left; the sand then takes the moon key + camera fill and the cool colour stays in the
+  lighting.
+* Measured foreground: **91,110,168 → 146,123,99** sRGB (cyan → warm tan), grain std 4.2 / 3.6 / 2.9
+  over a 200 × 60 px patch.
+* Contact ellipse, Night only: colour **(0.15, 0.11, 0.08)**, softness **0.95**, opacity **× 1.35**
+  (the slider stays the contract) and z **0.02** instead of 0.12, so the core sits under the planted
+  sole. At the plant the sole lands at screen y 684 with the core under it — no visible gap between
+  the Clarks and the shadow. Other presets keep (0.05, 0.04, 0.07) / 0.65 / × 1.0 / z 0.12.
+
+### T4. The shoreline seam: cause, fix, measurement
+
+Toggled independently: **`A`** = playable sand (floor + mounds), **`Q`** = painted backdrop. The hard
+line is **not baked into the artwork** — it is the join between the layers:
+
+* the painting's own waterline transition sits at rows 425–435 and is soft (its largest step there is
+  21 units over 3 rows, with the foam);
+* the 3D floor's far edge (z −12.5) projects to **row 440.9**, and before the pass the floor rendered
+  **89,104,150** (blue) against the painting's **133,134,137** (warm grey): a **44.3-unit** step with
+  a hue flip at row 440.
+
+Fix: the wet band (3D, **15.7 px**, world z −9.8…−12.5) is emitted at the painting's own row-507
+colour (worst channel difference **0.05**) and feathered by a world-Z smoothstep into the lit sand.
+After: the step across the join is **12.8 units and neutral** (126,126,129 → 129,122,116), and the
+largest remaining row step in the sand band is **22.2 at row 433** — inside the painting's own
+foam/wet-sand transition, not the geometry join. The darker wet-sand band is preserved (the
+painting's rows 500–507 stay visible above the join).
+
+### T5. Sunset is unchanged
+
+**0 changed pixels of 921,600 (max delta 0)** between `sunset_before_ref.png` (pre-pass build) and
+`sunset_after_ref.png` at the same frame, tick, camera and viewport. The check asserts the mechanism
+too: the arena's own 30 × 16.875 m quad at (0, 2.55, −15), the arena's own sand material, the
+pre-pass wall **node** transforms (±3.30 / z −4.50 / 2.85 m) and `_night_pass_on == false`.
+
+### T6. Suites
+
+`headless_roster_check` ALL CHECKS PASSED · `live_match_check` 676 / 0 · `facing_audit` 310 / 0 ·
+`animation_feel_audit` 444 / 0 · `sprite_stage_check` **162 / 0** (was 125). The +37 cover: the
+backdrop reframe and its frame coverage, the shoreline row alignment in px, the Night sand shader and
+its warm base, the grain's *effective* tonal range, the floor's light layers, the sand/backdrop gates,
+the wall layout and projected bounds, the HUD strip, the deck rectangle and its clearance, the empty
+footprint and its toggle, the still keys and their authored ticks, and the Sunset restore (data and
+nodes).
+
+### T7. Rules compliance and limitations
+
+* Only `preview/sprite-test`, through `.pst`. Text: `SpriteStageTest.gd`, `SpriteStageHud.gd`,
+  `sprite_stage_check.gd`, `AGENTS.md`, `godot/AGENTS.md`; new: `assets/shaders/night_sand.gdshader`.
+  Binaries: six new `qa/stage_pass/*.png`. No scene, `project.godot`, export preset, `/docs` export,
+  `BaseFighter.gd`, attack frame data, combat/displacement, 132 BPM, Crowd Hype or Patois entry
+  touched.
+* BOX art, frame order, 9 / 4 / 18 ticks, 0.55× / 1.00× rates, speed, loop length and on-screen size
+  are unchanged (the same assertions pass); the per-frame path is the PART S path — the sand is a
+  static shader, the grain is built once, and the wall layout is written only on a preset/gate change.
+* **Not verified:** the GitHub Actions preview deployment and the public URL (needs the preview
+  repository and `PREVIEW_DEPLOY_TOKEN`); Chromebook / iPhone touch and real-device capture; and the
+  owner's look decision on the grain amplitude, the 24 % deck marker and whether the walls want a
+  contact shadow or night tint (still unshaded cards, unchanged from PART S).

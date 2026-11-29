@@ -32,8 +32,29 @@ const BOX_FIGURE_PX := [1204.0, 1156.0, 1182.0, 487.0, 486.0]
 ## The mounted 2D walls' declared placement (the scene's `SPEAKER_WALL_X` / `SPEAKER_WALL_Z`).
 ## The height, sole row and scale are NOT repeated here: they are measured off the delivered PNG
 ## below, which is what makes this a check rather than a restatement.
-const WALL_X := 3.3
-const WALL_Z := -4.5
+const WALL_X := 3.6
+const WALL_Z := -6.6
+## The Night pass's own stack height (a real sound-system wall), and the placement this scene
+## shipped with before the pass — which Sunset and Afternoon must still get back exactly.
+const WALL_HEIGHT_M := 3.0
+const WALL_LEGACY_X := 3.3
+const WALL_LEGACY_Z := -4.5
+const WALL_LEGACY_HEIGHT_M := 2.85
+## The Night reframe: art, shore row, and the fight camera the numbers are written against.
+const NIGHT_ART_W := 1376.0
+const NIGHT_ART_H := 768.0
+const SHORE_ROW := 0.66
+const BACKDROP_Z := -15.0
+const FLOOR_FAR_Z := -12.5
+const CAM_Z := 4.10
+const CAM_Y := 1.0
+const CAM_FOV := 30.0
+const VIEW := Vector2(1280.0, 720.0)
+## The reserved DJ-deck footprint between the stacks.
+const DECK_WIDTH_M := 3.2
+const DECK_DEPTH_M := 2.0
+## The LED meter / status strip sits at y 540 and below; the stacks must stay clear of it.
+const HUD_STRIP_Y := 505.0
 
 var _failures: int = 0
 var _checks: int = 0
@@ -79,6 +100,7 @@ func _run() -> void:
 	_check_pivots(stage)
 	_check_box(stage)
 	await _check_night(stage)
+	await _check_stage_pass(stage)
 	await _check_camera(stage)
 	_check_gates(stage)
 	await _check_speaker_walls(stage)
@@ -375,6 +397,243 @@ func _check_night(stage) -> void:
 	_check(int(stage.get("light_mode")) == 2, "L thrice: SUNSET → NIGHT, back to the boot preset")
 
 
+## The Night stage pass (owner request, 2026-11-29): the illustrated backdrop reframed so the
+## fight camera sees the whole canvas, the palms it was cropping, the stacked sound wall moved
+## back with a reserved deck footprint between, the warm sand with its matched wet band, and the
+## still-frame control a before/after capture needs. Every number is measured from the live quad,
+## the live camera and the delivered PNG/JPG — not restated from the scene's constants.
+func _check_stage_pass(stage) -> void:
+	print("\n-- Night stage pass: framing, palms, speaker bounds, deck clearance --")
+	var arena = stage.get("arena")
+	var camera: Camera3D = stage.camera
+	_check(bool(stage.get("_night_pass_on")),
+		"the Night stage pass is live on the boot preset (geometry, sand, ellipse)")
+	var sky := arena.get_node_or_null("SkyBackdrop") as MeshInstance3D
+	if sky == null or not (sky.mesh is QuadMesh):
+		_check(false, "the illustrated backdrop quad is mounted")
+		return
+	var quad := sky.mesh as QuadMesh
+	var qw := quad.size.x
+	var qh := quad.size.y
+	var half_h := tan(deg_to_rad(CAM_FOV * 0.5)) * (CAM_Z - BACKDROP_Z)
+	var half_w := half_h * (VIEW.x / VIEW.y)
+	var top := sky.position.y + qh * 0.5
+	_check(qw >= 2.0 * half_w - 0.01,
+		"the Night backdrop is at least as wide as the fight camera's window (%.2f m vs %.2f m)"
+			% [qw, 2.0 * half_w])
+	_check(top >= CAM_Y + half_h - 0.02,
+		"it still covers the top of the frame (quad top %.2f m, frame top %.2f m)"
+			% [top, CAM_Y + half_h])
+	_check(absf(qw / qh - NIGHT_ART_W / NIGHT_ART_H) <= 0.004,
+		"the quad keeps the 1376×768 art's own aspect (%.4f vs %.4f) — no stretch"
+			% [qw / qh, NIGHT_ART_W / NIGHT_ART_H])
+	var rows_cropped := clampf((top - (CAM_Y + half_h)) / qh, 0.0, 1.0)
+	var cols_cropped := clampf((qw - 2.0 * half_w) / qw, 0.0, 1.0)
+	_check(rows_cropped <= 0.05 and cols_cropped <= 0.02,
+		"the frame now shows %.1f %% of the canvas height and %.1f %% of its width (was 60.7 %% each)"
+			% [100.0 * (1.0 - rows_cropped), 100.0 * (1.0 - cols_cropped)])
+	# The painted shoreline must land exactly where the 3D floor's far edge crosses the backdrop
+	# plane, or the beach shows a grey band between the layers.
+	var shore_y := sky.position.y + (0.5 - SHORE_ROW) * qh
+	var edge_y := CAM_Y - (CAM_Z - BACKDROP_Z) / (CAM_Z - FLOOR_FAR_Z) * CAM_Y
+	var seam_px := absf(shore_y - edge_y) * (VIEW.y * 0.5) / half_h
+	_check(seam_px <= 2.0,
+		"the painted shoreline (row %.2f) sits on the sand floor's far edge z %.1f m (%.2f px)"
+			% [SHORE_ROW, FLOOR_FAR_Z, seam_px])
+
+	# ---- the playable sand: warm base, matched wet band, independent gate ----
+	var floor_node := arena.get_node_or_null("SandFloor") as MeshInstance3D
+	var mat := floor_node.material_override as ShaderMaterial if floor_node != null else null
+	_check(mat != null and mat.shader == load("res://assets/shaders/night_sand.gdshader"),
+		"the playable floor wears the Night sand shader (warm grain + wet band)")
+	var rim = arena.get("rim")
+	_check(floor_node != null and rim != null
+		and (floor_node.layers & rim.light_cull_mask) == 0,
+		"the Night floor no longer takes the cyan stage omni (sun + camera fill only)")
+	if mat != null:
+		var dry: Color = mat.get_shader_parameter("dry_glow")
+		_check(dry.r > dry.g and dry.g > dry.b and dry.r - dry.b >= 0.15,
+			"the Night sand base is a warm tan (%s), so the cool colour stays in the lighting" % dry)
+		# The grain has to be a real varied texture: a flat ImageTexture would leave the whole
+		# foreground as one colour card, which is exactly what this pass exists to avoid.
+		var grain_tex: Texture2D = mat.get_shader_parameter("grain")
+		var grain_img := grain_tex.get_image() if grain_tex != null else null
+		var lo := 1.0
+		var hi := 0.0
+		if grain_img != null and not grain_img.is_empty():
+			for gy in range(0, grain_img.get_height(), 3):
+				for gx in range(0, grain_img.get_width(), 3):
+					var gv := grain_img.get_pixel(gx, gy).r
+					lo = minf(lo, gv)
+					hi = maxf(hi, gv)
+		# The EFFECTIVE span, after the shader's own `mix(grain_min, grain_max, g)`: a texture
+		# that already sat near 1.0 would pass a raw min/max test and still render flat.
+		var gmin := float(mat.get_shader_parameter("grain_min"))
+		var gmax := float(mat.get_shader_parameter("grain_max"))
+		var span := (gmin + (gmax - gmin) * hi) - (gmin + (gmax - gmin) * lo)
+		_check(span >= 0.06,
+			"the sand grain reaches the screen as a %.0f %% tonal range, not a flat plate (%.2f…%.2f → %.2f…%.2f)"
+				% [100.0 * span, lo, hi, gmin + (gmax - gmin) * lo, gmin + (gmax - gmin) * hi])
+		var wet: Color = mat.get_shader_parameter("wet_colour")
+		var art_tex := load("res://assets/stages/stage_night.jpg") as Texture2D
+		_check(art_tex != null, "the delivered Night artwork loads for a shoreline colour match")
+		if art_tex != null:
+			var art := art_tex.get_image()
+			var row := clampi(int(round(SHORE_ROW * float(art.get_height()))), 0, art.get_height() - 1)
+			var painted := art.get_pixel(art.get_width() / 2, row)
+			var worst := maxf(absf(wet.r - painted.r),
+				maxf(absf(wet.g - painted.g), absf(wet.b - painted.b)))
+			_check(worst <= 0.12,
+				"the wet band matches the painting's own row %.0f (%.2f,%.2f,%.2f vs painted %.2f,%.2f,%.2f, worst %.2f)"
+					% [row, wet.r, wet.g, wet.b, painted.r, painted.g, painted.b, worst])
+		var wet_near := float(mat.get_shader_parameter("wet_start_z"))
+		var band_px := absf(camera.unproject_position(Vector3(0.0, 0.0, wet_near)).y
+			- camera.unproject_position(Vector3(0.0, 0.0, FLOOR_FAR_Z)).y)
+		_check(band_px >= 8.0,
+			"the wet band is %.1f px deep, so the join is feathered instead of a one-row step" % band_px)
+	stage.call("toggle_sand")
+	_check(floor_node != null and not floor_node.visible and sky.visible,
+		"A hides the playable sand and leaves the painted backdrop drawn (independent gates)")
+	stage.call("toggle_sand")
+	_check(floor_node != null and floor_node.visible, "A again restores the playable sand")
+	stage.call("toggle_stage")
+	_check(not sky.visible and floor_node != null and floor_node.visible,
+		"Q hides the painted backdrop and leaves the sand drawn (independent gates)")
+	stage.call("toggle_stage")
+	_check(sky.visible and bool(stage.get("_night_pass_on")),
+		"Q again restores the Night backdrop and its reframe")
+
+	# ---- the sound wall: Night placement, screen bounds, HUD strip ----
+	var root: Node3D = stage.get("speaker_walls")
+	var layout: Dictionary = stage.call("wall_layout")
+	_check(is_equal_approx(float(layout["x"]), WALL_X) and is_equal_approx(float(layout["z"]), WALL_Z)
+		and is_equal_approx(float(layout["height"]), WALL_HEIGHT_M),
+		"the stacks stand at x ±%.2f m, z %.2f m, %.2f m tall (data-driven Night layout)"
+			% [float(layout["x"]), float(layout["z"]), float(layout["height"])])
+	_check(float(layout["z"]) <= -6.0,
+		"they stand %.1f m behind the fighter's plane, so a clear sand strip separates them"
+			% absf(float(layout["z"])))
+	var px := float(stage.call("wall_pixel_size"))
+	var inner := WALL_X - 1088.0 * px * 0.5
+	var bounds_ok := true
+	var strip_ok := true
+	var widest := Rect2()
+	for wall in root.get_children():
+		var s := wall as Sprite3D
+		if s == null:
+			continue
+		var rect := _wall_screen_rect(s)
+		widest = rect if widest.size == Vector2.ZERO else widest.merge(rect)
+		# The inward yaw puts the OUTER corner ~0.26 m nearer the lens, which is what sets the
+		# margin: 16 px is the floor, and the actual figure is printed below.
+		if rect.position.x < 16.0 or rect.end.x > VIEW.x - 16.0 or rect.position.y < 0.0:
+			bounds_ok = false
+		if rect.end.y > HUD_STRIP_Y:
+			strip_ok = false
+	_check(bounds_ok,
+		"both stacks are fully inside the fight frame (%.1f px to the nearest edge: %s)"
+			% [minf(widest.position.x, VIEW.x - widest.end.x), widest])
+	_check(strip_ok,
+		"the stacks stay clear of the HUD strip (lowest drawn row %.0f px, strip starts at %.0f)"
+			% [widest.end.y, HUD_STRIP_Y])
+	_check(absf(2.0 * inner - 4.71) <= 0.10,
+		"their inner faces leave %.2f m of clear sand between the stacks" % (2.0 * inner))
+
+	# ---- the reserved DJ-deck footprint ----
+	var rect_m: Array = stage.call("deck_rect_m")
+	var deck_w := float(rect_m[1]) - float(rect_m[0])
+	var deck_d := float(rect_m[3]) - float(rect_m[2])
+	_check(absf(deck_w - DECK_WIDTH_M) <= 0.01 and absf(deck_d - DECK_DEPTH_M) <= 0.01,
+		"the reserved deck footprint is %.2f × %.2f m (between the stacks, centred on the lane)"
+			% [deck_w, deck_d])
+	_check(float(rect_m[1]) <= inner - 0.5 and float(rect_m[0]) >= -inner + 0.5,
+		"it clears each stack by %.2f m (needs 0.50 m)"
+			% (inner - maxf(absf(float(rect_m[0])), absf(float(rect_m[1])))))
+	_check(float(rect_m[3]) <= -4.0,
+		"its front face is %.2f m behind Feedback, leaving the fight space in front open"
+			% absf(float(rect_m[3])))
+	_check(not bool(stage.call("deck_footprint_visible")),
+		"the reserved footprint is empty and its marker is OFF at boot")
+	stage.call("toggle_deck_footprint")
+	_check(bool(stage.call("deck_footprint_visible")) and (stage.get("deck_footprint") as Node3D).get_child_count() == 1,
+		"D draws the footprint marker only — no deck, no prop, one marker mesh")
+	stage.call("toggle_deck_footprint")
+	_check(not bool(stage.call("deck_footprint_visible")), "D again hides the footprint marker")
+
+	# ---- QA stills: the exact frame and authored tick a capture names ----
+	var t_plant: int = stage.call("still_at", 2)
+	_check(t_plant == 6 and int(stage.get("_cursor")) == 2 and bool(stage.get("paused")),
+		"still 3 holds box_03_plant.png (the lead foot lands) at authored tick 6")
+	var t_contact: int = stage.call("still_at", 3)
+	_check(t_contact == 9 and int(stage.get("_cursor")) == 3,
+		"still 4 holds box_04_contact.png (palm contact) at authored tick 9")
+	stage.call("still_at", 0)
+	_check(int(stage.get("tick")) == 0 and String(stage.call("_status_line")).contains("box_01_knee_lift.png"),
+		"still 1 returns to the knee lift at tick 0 (%s)" % stage.call("_status_line"))
+
+	# ---- Sunset must be exactly the pre-pass stage ----
+	stage.call("cycle_light")
+	stage.call("cycle_light")
+	await process_frame
+	var sunset_quad := sky.mesh as QuadMesh
+	_check(sunset_quad != null and absf(sunset_quad.size.x - 30.0) <= 0.01
+		and absf(sunset_quad.size.y - 16.875) <= 0.01
+		and sky.position.is_equal_approx(Vector3(0.0, 2.55, -15.0)),
+		"Sunset gets the arena's own 30 × 16.875 m backdrop back, unreframed")
+	var sunset_floor := floor_node.material_override if floor_node != null else null
+	_check(not (sunset_floor is ShaderMaterial),
+		"Sunset gets the arena's own sand material back (the Night grain is not worn)")
+	var sunset_layout: Dictionary = stage.call("wall_layout")
+	# The NODES, not just the dictionary: a preset change that reported the old numbers while the
+	# pair stayed where Night put it shipped a Sunset frame with the Night placement as its only
+	# diff. Measured off both walls' own transforms.
+	var nodes_back := true
+	var node_report := ""
+	for wall in root.get_children():
+		var s := wall as Sprite3D
+		if s == null:
+			continue
+		var px_back := float(s.pixel_size)
+		if not is_equal_approx(absf(s.position.x), WALL_LEGACY_X) \
+				or not is_equal_approx(s.position.z, WALL_LEGACY_Z) \
+				or not is_equal_approx(px_back * 1311.0, WALL_LEGACY_HEIGHT_M):
+			nodes_back = false
+		node_report += " [%s x %.2f z %.2f h %.2f]" % [s.name, s.position.x, s.position.z, px_back * 1311.0]
+	_check(is_equal_approx(float(sunset_layout["x"]), WALL_LEGACY_X)
+		and is_equal_approx(float(sunset_layout["z"]), WALL_LEGACY_Z)
+		and is_equal_approx(float(sunset_layout["height"]), WALL_LEGACY_HEIGHT_M),
+		"Sunset reports the pre-pass wall placement (±%.2f m, z %.2f m, %.2f m tall)"
+			% [WALL_LEGACY_X, WALL_LEGACY_Z, WALL_LEGACY_HEIGHT_M])
+	_check(nodes_back, "Sunset's wall NODES are moved back to that placement%s" % node_report)
+	_check(not bool(stage.get("_night_pass_on")), "the Night pass is OFF on Sunset")
+	stage.call("cycle_light")
+	await process_frame
+	_check(bool(stage.get("_night_pass_on")), "L again returns to Night and the pass comes back on")
+
+
+## The drawn cabinet's screen rect: the PNG's measured cabinet columns (31…1118) and rows
+## (27…1337) projected through the wall's own transform, so a scale, yaw or depth change is what
+## is measured — not the transparent canvas margin around the art.
+func _wall_screen_rect(s: Sprite3D) -> Rect2:
+	var px := s.pixel_size
+	var tex: Texture2D = s.texture
+	var w := float(tex.get_width())
+	var h := float(tex.get_height())
+	var out := Rect2()
+	var first := true
+	for cx in [31.0, 1118.0]:
+		for ry in [27.0, 1337.0]:
+			var local := Vector3((cx - w * 0.5) * px, (h * 0.5 - ry) * px, 0.0)
+			var screen: Vector2 = s.get_viewport().get_camera_3d().unproject_position(
+				s.global_transform * local)
+			if first:
+				out = Rect2(screen, Vector2.ZERO)
+				first = false
+			else:
+				out = out.expand(screen)
+	return out
+
+
 func _check_camera(stage) -> void:
 	# Coroutine: awaited by `_run` because the framing is measured after a live frame.
 	var camera: Camera3D = stage.camera
@@ -607,8 +866,8 @@ func _check_speaker_walls(stage) -> void:
 			% WALL_Z)
 	_check(flush_worst <= 0.006,
 		"both walls' own sole row (%.0f) lands ON the sand (worst %+.4f m)" % [sole_row, flush_worst])
-	_check(h_min >= 2.70 and h_max <= 3.00,
-		"each wall is a real sound-system stack %.2f–%.2f m tall (want 2.7–3.0 m)" % [h_min, h_max])
+	_check(h_min >= 2.90 and h_max <= 3.10,
+		"each wall is a real sound-system stack %.2f–%.2f m tall (want 3.0 m)" % [h_min, h_max])
 	_check(on_sand, "both walls stand inside the 24 × 18 m sand floor, not past its edge")
 	_check(seen_ok, "both walls sit inside the fight camera's frustum and the viewport")
 	_check(clear_ok,

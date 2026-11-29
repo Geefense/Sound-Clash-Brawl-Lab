@@ -75,7 +75,7 @@ func _ready() -> void:
 	_add_button(grid, "flip", "X")
 	_add_button(grid, "filter", "T")
 	_add_button(grid, "pause", "SPACE")
-	_add_button(grid, "speed", "Z")
+	_add_button(grid, "speed", "S")
 	_add_button(grid, "prev", "←")
 	_add_button(grid, "next", "→")
 	_add_button(grid, "ghost", "H")
@@ -91,7 +91,7 @@ func _ready() -> void:
 		float(stage.get("ellipse_opacity")) if stage != null else 0.55, _on_ellipse_opacity)
 
 	var legend := Label.new()
-	legend.text = "FX OFF · one actor · fight camera · NIGHT. Touch or keys; no F-keys are bound."
+	legend.text = "FX OFF · one actor · fight camera · NIGHT · BOX-only loop. S = 0.55× review / 1.00× full match. Touch or keys; no F-keys are bound."
 	legend.add_theme_font_override("font", FONT)
 	legend.add_theme_font_size_override("font_size", 10)
 	legend.add_theme_color_override("font_color", DIM)
@@ -111,10 +111,13 @@ func _ready() -> void:
 	_status.add_theme_font_override("font", FONT)
 	_status.add_theme_font_size_override("font_size", 12)
 	_status.add_theme_color_override("font_color", INK)
-	_status.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_status.position = Vector2(12, 700)
-	_status.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	root.add_child(_status)
+	# Inside the panel, directly under PAUSE / RATE / PREV / NEXT. As a free label at y 700 of the
+	# stretched layer it was clipped below the Web preview's visible area, so the pose / tick /
+	# playback-speed readout the buttons drive could not be read in the browser at all. Wrapping
+	# keeps the panel no wider than its own legend.
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size = Vector2(470, 0)
+	column.add_child(_status)
 
 	_sheet = TextureRect.new()
 	_sheet.name = "ContactSheet"
@@ -236,7 +239,7 @@ func refresh() -> void:
 	_set_button("flip", "P2 FLIP: %s" % _on_off(stage.get("flip_p2")), "X")
 	_set_button("filter", "FILTER: %s" % ["LINEAR", "NEAREST"][1 if stage.get("nearest_filter") else 0], "T")
 	_set_button("pause", "PAUSE: %s" % _on_off(stage.get("paused")), "SPACE")
-	_set_button("speed", "SPEED: %s" % ["1×", "0.25×"][1 if stage.get("slow_motion") else 0], "Z")
+	_set_button("speed", "RATE: %s" % ("0.55× REVIEW" if stage.get("review_speed") else "1.00× FULL MATCH"), "S")
 	_set_button("prev", "◀ PREV FRAME", "←")
 	_set_button("next", "NEXT FRAME ▶", "→")
 	_set_button("ghost", "GHOST 30%%: %s" % _on_off(stage.get("ghost_on")), "H")

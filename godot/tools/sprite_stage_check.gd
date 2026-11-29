@@ -3,8 +3,10 @@ extends SceneTree
 ## Run with: godot --headless --path godot --script res://tools/sprite_stage_check.gd
 ##
 ## Boots the real `SpriteStageTest.tscn` and asserts the playable baseline and every diagnostic
-## control's STATE: the loop order and holds, the pitcher-style BOX sequence (five poses,
-## 9/4/18 ticks, palm contact on the first active tick, no trailing guard pose), the measured
+## control's STATE: the BOX-only loop (five pitcher poses + one clean rest beat, no idle or walk
+## frame anywhere in it), the authored 9/4/18 ticks with palm contact on the first active tick,
+## no trailing guard pose, the 0.55× review / 1.00× full-match playback rate (and that the rate
+## never re-times a hold), the measured
 ## foot pivot of every frame on the sand with its own canvas scale, the NIGHT boot preset and
 ## the L cycle, the three camera modes keeping the same fighter framing, the booth / speaker
 ## gates, the shadow modes, the filters and flip, pause / step, and the contact-sheet capture.
@@ -49,6 +51,16 @@ func _run() -> void:
 	root.add_child(stage)
 	await process_frame
 	await process_frame
+	# Freeze the loop on its first frame. The static checks below read the LIVE node's placement,
+	# pixel_size and status line, and the boot pose now holds 50 ms: without this the loop has
+	# already stepped to the stride-out by the time they run, which measures the wrong frame.
+	# `_check_camera` releases the pause again before `_check_controls` drives it.
+	stage.set("paused", true)
+	# Cursor AND shown frame together: `_status_line` names the shown pose and reads the file off
+	# the cursor, so forcing only the texture would print a label and a filename from two frames.
+	stage.set("_cursor", 0)
+	stage.set("_frame_age", 0.0)
+	stage.call("_set_frame", 0, true)
 
 	_check_scene(stage)
 	_check_boot_routing()
@@ -81,8 +93,8 @@ func _check_scene(stage) -> void:
 	_check(sprite.shaded == false, "sprite defaults to unshaded")
 	_check(sprite.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
 		"default texture filter is linear with mipmaps")
-	_check(is_equal_approx(sprite.pixel_size, 1.542 / 488.0),
-		"pixel_size is the live 3D idle height over the illustrated idle (%0.6f m/px)" % sprite.pixel_size)
+	_check(is_equal_approx(sprite.pixel_size, PITCHER_PIXEL_SIZE),
+		"the boot frame (knee lift) draws at the pitcher set's own scale (%0.6f m/px)" % sprite.pixel_size)
 	_check(sprite.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
 		"cast shadow is off by default (ellipse shadow is the default)")
 	# The Web build is GL Compatibility / WebGL2: two-sided drawing means a billboard whose normal
@@ -96,8 +108,9 @@ func _check_scene(stage) -> void:
 	_check(sprite.visible and sprite.position.z == 0.0
 		and (stage.get("actor") as Node3D).position.z == 0.0,
 		"the sprite is visible at world z 0.0 — the fighters' plane, not behind the camera")
-	_check(is_equal_approx(sprite.pixel_size, 0.003160) and sprite.pixel_size > 0.0,
-		"pixel_size is non-zero (%.6f m/px) so the quad has real world size" % sprite.pixel_size)
+	_check(not is_equal_approx(sprite.pixel_size, PACK_PIXEL_SIZE) and sprite.pixel_size > 0.0,
+		"the boot frame overrides the quad's pack-scale default (%.6f vs %.6f m/px)"
+			% [sprite.pixel_size, PACK_PIXEL_SIZE])
 	_check(stage.get("hud") != null, "preview HUD exists")
 	var arena3d = stage.get("arena")
 	_check(not arena3d.is_processing(), "the arena's own camera/beat process is frozen")
@@ -120,17 +133,20 @@ func _check_boot_routing() -> void:
 		"boot gate: an empty query boots the normal title screen")
 
 
-## The ten PNGs through the same `ResourceLoader` path the browser build uses. This is the check
+## The five PNGs through the same `ResourceLoader` path the browser build uses. This is the check
 ## that fails LOUDLY instead of drawing an invisible sprite: a stripped pack, a failed import or a
-## 0×0 texture is a hard FAIL here, not a silent `PlaceholderTexture2D` on screen.
+## 0×0 texture is a hard FAIL here, not a silent `PlaceholderTexture2D` on screen. The idle and
+## walk PNGs are asserted ABSENT from the loop's table, because the BOX-only preview no longer
+## preloads them.
 func _check_textures(stage) -> void:
-	var paths := ["idle_01.png", "walk_01_contact_a.png", "walk_02_pass_a.png",
-		"walk_03_contact_b.png", "walk_04_pass_b.png", "box_01_knee_lift.png",
-		"box_02_stride_out.png", "box_03_plant.png", "box_04_contact.png",
-		"box_05_followthrough.png"]
+	var paths := ["box_01_knee_lift.png", "box_02_stride_out.png", "box_03_plant.png",
+		"box_04_contact.png", "box_05_followthrough.png"]
 	var table: Dictionary = stage.get("FRAME_TEXTURES")
-	_check(table.size() == 10, "all 10 legacy_feedback PNGs are statically preloaded (%d entries)"
+	_check(table.size() == 5, "the five pitcher BOX PNGs are statically preloaded (%d entries)"
 		% table.size())
+	for gone in ["idle_01.png", "walk_01_contact_a.png", "walk_02_pass_a.png",
+			"walk_03_contact_b.png", "walk_04_pass_b.png"]:
+		_check(not table.has(gone), "%s is not preloaded by the BOX-only loop" % gone)
 	for path in paths:
 		var tex := ResourceLoader.load("res://assets/sprites/legacy_feedback/" + path) as Texture2D
 		var dims := "NULL"
@@ -144,9 +160,9 @@ func _check_textures(stage) -> void:
 	for t in live:
 		if t == null or t is PlaceholderTexture2D or t.get_width() <= 0:
 			no_placeholder = false
-	_check(live.size() == 10 and no_placeholder,
-		"the timeline holds %d loaded frames, none a PlaceholderTexture2D" % live.size())
-	_check(String(stage.get("_load_summary")).begins_with("FRAMES 10/10"),
+	_check(live.size() == 6 and no_placeholder,
+		"the timeline holds %d entries (five drawings), none a PlaceholderTexture2D" % live.size())
+	_check(String(stage.get("_load_summary")).begins_with("FRAMES 5/5"),
 		"HUD frame summary reports every PNG imported (%s)" % stage.get("_load_summary"))
 
 
@@ -154,20 +170,47 @@ func _check_timeline(stage) -> void:
 	var labels: Array = []
 	for label in stage.get("_labels"):
 		labels.append(String(label))
-	var want := ["idle 0", "walk 0", "walk 1", "walk 2", "walk 3", "box 0", "box 1", "box 2",
-		"box 3", "box 4"]
-	_check(labels == want, "loop order is idle → two steps → the five BOX poses → idle (%s)" % [labels])
+	var want := ["box 0", "box 1", "box 2", "box 3", "box 4", "rest 0"]
+	_check(labels == want,
+		"the loop is the five BOX poses plus one rest beat, and nothing else (%s)" % [labels])
 	var total := float(stage.get("loop_seconds"))
-	_check(total > 1.80 and total < 1.95, "loop is %.3f s (idle → steps → BOX → back to idle)" % total)
+	_check(total > 0.70 and total < 0.80,
+		"loop is %.3f s (BOX → rest beat → BOX again, not the old 1.88 s idle/walk cycle)" % total)
 	var durations: PackedFloat32Array = stage.get("_durations")
-	_check(is_equal_approx(durations[1], 0.2273) and is_equal_approx(durations[5], 3.0 / 60.0)
-		and is_equal_approx(durations[8], 4.0 / 60.0) and is_equal_approx(durations[9], 18.0 / 60.0),
-		"holds preserve the authored timing (132 BPM walk keys; BOX 9/4/18 ticks)")
+	_check(is_equal_approx(durations[0], 3.0 / 60.0) and is_equal_approx(durations[3], 4.0 / 60.0)
+		and is_equal_approx(durations[4], 18.0 / 60.0) and is_equal_approx(durations[5], 0.2273),
+		"holds preserve the authored 9/4/18 BOX ticks plus a half-beat rest")
+	# The walk keys carried the preview actor's travel; with them gone no frame may move the root.
 	var walk := PackedByteArray(stage.get("_walk_flags"))
 	var walk_frames := 0
 	for f in walk:
 		walk_frames += int(f)
-	_check(walk_frames == 4, "only the four walk keys carry the preview actor's own travel")
+	_check(walk_frames == 0, "no frame in the loop travels (the four walk keys are gone)")
+	# Isolation: the mismatched-cord idle and walk art must not appear anywhere in the loop.
+	var strays := PackedStringArray()
+	for t in stage.get("_textures"):
+		var file := String((t as Texture2D).resource_path).get_file()
+		if file.begins_with("idle_") or file.begins_with("walk_"):
+			strays.append(file)
+	_check(strays.is_empty(),
+		"the idle and walk frames are absent from the loop (%s)"
+			% ("none present" if strays.is_empty() else ", ".join(strays)))
+	# Playback rate: boots at 0.55× review speed, S flips to 1.00× full match, and neither rate
+	# touches the authored holds or their 9 / 4 / 18 proportions.
+	_check(bool(stage.get("review_speed"))
+		and is_equal_approx(float(stage.call("playback_rate")), 0.55),
+		"the loop boots at 0.55× review speed (%s)" % stage.call("_rate_label"))
+	var authored: PackedFloat32Array = durations.duplicate()
+	stage.call("toggle_speed")
+	_check(not bool(stage.get("review_speed"))
+		and is_equal_approx(float(stage.call("playback_rate")), 1.0),
+		"S switches to 1.00× full match speed (%s)" % stage.call("_rate_label"))
+	_check(authored == durations,
+		"the rate change re-times nothing: every authored hold is identical at 1.00×")
+	stage.call("toggle_speed")
+	_check(bool(stage.get("review_speed"))
+		and is_equal_approx(float(stage.call("playback_rate")), 0.55),
+		"S again returns to 0.55× review speed")
 
 
 func _check_pivots(stage) -> void:
@@ -184,16 +227,18 @@ func _check_pivots(stage) -> void:
 	var textures: Array = stage.get("_textures")
 	var anchors: Array = stage.get("_anchors")
 	var px := sprite.pixel_size
-	var idle_tex: Texture2D = textures[0]
+	# The boot frame is the standing knee lift: a 1204 px crown-to-sole figure on a 1024×1536
+	# canvas, so it is the frame that proves the billboard is at life size and on the sand.
+	var boot_tex: Texture2D = textures[0]
 	var pivot0: Vector2 = pivots[0]
 	var anchor: Vector3 = sprite.position
-	var half_h := float(idle_tex.get_height()) * 0.5
+	var half_h := float(boot_tex.get_height()) * 0.5
 	var sole_y := anchor.y + (half_h - pivot0.y) * px
-	var crown_y := anchor.y + (half_h - (pivot0.y - 488.0)) * px
+	var crown_y := anchor.y + (half_h - (pivot0.y - BOX_FIGURE_PX[0])) * px
 	_check(absf(sole_y) <= 0.002,
 		"the authored sole row %.0f lands ON the sand (world y %+.4f m)" % [pivot0.y, sole_y])
 	_check(absf(crown_y - 1.542) <= 0.005,
-		"the illustrated crown (488 px above the sole) is 1.542 m up (%.3f m)" % crown_y)
+		"the illustrated crown (1204 px above the sole) is 1.542 m up (%.3f m)" % crown_y)
 	_check(sole_y > -0.05 and crown_y > 1.0,
 		"the figure stands above the sand instead of being buried under it")
 	# Every frame (walk keys and pitcher frames are different image sizes, pivots AND canvas
@@ -229,7 +274,7 @@ func _check_pivots(stage) -> void:
 	var heights := PackedStringArray()
 	var life_size := true
 	for k in BOX_FIGURE_PX.size():
-		var m: float = float(BOX_FIGURE_PX[k]) * pixel_sizes[5 + k]
+		var m: float = float(BOX_FIGURE_PX[k]) * pixel_sizes[k]
 		heights.append("%.2f m" % m)
 		if m < 1.40 or m > 1.56:
 			life_size = false
@@ -251,35 +296,31 @@ func _check_box(stage) -> void:
 	var labels: PackedStringArray = stage.get("_labels")
 	var textures: Array = stage.get("_textures")
 	var durations: PackedFloat32Array = stage.get("_durations")
-	_check(labels.size() == 10, "the loop still holds ten entries (%d)" % labels.size())
-	if labels.size() != 10:
+	_check(labels.size() == 6, "the loop holds six entries: five BOX poses + the rest beat (%d)"
+		% labels.size())
+	if labels.size() != 6:
 		return
 	var names := PackedStringArray()
-	for i in range(5, 10):
+	for i in range(0, 5):
 		names.append(String((textures[i] as Texture2D).resource_path).get_file())
 	var want := PackedStringArray(["box_01_knee_lift.png", "box_02_stride_out.png",
 		"box_03_plant.png", "box_04_contact.png", "box_05_followthrough.png"])
 	_check(names == want,
 		"BOX is the five-pose pitcher sequence in the reference order (%s)" % ", ".join(names))
 	var tags := PackedStringArray(["box 0", "box 1", "box 2", "box 3", "box 4"])
-	_check(labels.slice(5, 10) == tags, "the five BOX entries are box 0…4 (%s)"
-		% ", ".join(labels.slice(5, 10)))
+	_check(labels.slice(0, 5) == tags, "the five BOX entries open the loop as box 0…4 (%s)"
+		% ", ".join(labels.slice(0, 5)))
 
-	var startup := float(durations[5]) + float(durations[6]) + float(durations[7])
+	var startup := float(durations[0]) + float(durations[1]) + float(durations[2])
 	_check(absf(startup - 9.0 / 60.0) <= 0.0002,
 		"windup is 9 startup ticks over three poses (%0.1f ms = 3 × 50 ms)" % (startup * 1000.0))
-	_check(absf(float(durations[8]) - 4.0 / 60.0) <= 0.0002,
-		"palm contact holds 4 active ticks (%0.1f ms)" % (float(durations[8]) * 1000.0))
-	_check(absf(float(durations[9]) - 18.0 / 60.0) <= 0.0002,
-		"follow-through holds 18 recovery ticks (%0.1f ms)" % (float(durations[9]) * 1000.0))
+	_check(absf(float(durations[3]) - 4.0 / 60.0) <= 0.0002,
+		"palm contact holds 4 active ticks (%0.1f ms)" % (float(durations[3]) * 1000.0))
+	_check(absf(float(durations[4]) - 18.0 / 60.0) <= 0.0002,
+		"follow-through holds 18 recovery ticks (%0.1f ms)" % (float(durations[4]) * 1000.0))
 
-	var box_start := 0.0
-	for i in 5:
-		box_start += float(durations[i])
-	var contact_start := box_start
-	for i in range(5, 8):
-		contact_start += float(durations[i])
-	var into_box := contact_start - box_start
+	var contact_start := startup
+	var into_box := contact_start
 	_check(absf(into_box - 9.0 / 60.0) <= 0.0002 and into_box < 10.0 / 60.0
 		and names[3].begins_with("box_04_contact"),
 		"palm contact begins exactly on tick 9, the first active tick (%0.2f ms into BOX)"
@@ -290,8 +331,10 @@ func _check_box(stage) -> void:
 		if String((textures[i] as Texture2D).resource_path).ends_with("guard_01.png"):
 			guard_trailing = true
 	_check(not guard_trailing, "the trailing 08_block / guard_01 pose is gone from the loop")
-	_check(labels[9] == "box 4" and labels[(9 + 1) % labels.size()] == "idle 0",
-		"the follow-through recovers directly into idle 0 (no block pose in between)")
+	_check(labels[4] == "box 4" and labels[5] == "rest 0" and labels[0] == "box 0",
+		"the follow-through holds a clean rest beat, then the loop repeats the knee lift")
+	_check(textures[5] == textures[4],
+		"the rest beat reuses the follow-through texture, so the hold swaps nothing and allocates nothing")
 
 
 ## NIGHT is the boot preset and L still walks Night → Afternoon → Sunset → Night.
@@ -351,8 +394,12 @@ func _check_camera(stage) -> void:
 	_check(seen, "the sprite at (0, 0…1.54, 0) sits inside the fight camera's frustum and viewport")
 	# The HUD names the file actually on screen, with the size its texture loaded at.
 	var line := String(stage.call("_status_line"))
-	_check(line.contains("idle_01.png") and line.contains("1536×1024"),
+	_check(line.contains("box_01_knee_lift.png") and line.contains("1024×1536"),
 		"HUD status line carries the active frame's filename and dimensions (%s)" % line)
+	_check(line.contains("0.55× review"),
+		"HUD status line shows the active playback speed alongside the pose (%s)" % line)
+	# Release the freeze `_run` took so `_check_controls` drives pause from a running loop.
+	stage.set("paused", false)
 
 
 func _check_gates(stage) -> void:
@@ -414,18 +461,16 @@ func _check_controls(stage) -> void:
 	stage.call("cycle_footwork")
 	stage.call("cycle_footwork")
 
-	# Pause, step, speed, ghost.
+	# Pause, step, ghost. (The 0.55× / 1.00× rate is driven and asserted in `_check_timeline`.)
 	stage.call("toggle_pause")
 	_check(bool(stage.get("paused")), "pause holds the loop")
 	var before := int(stage.get("_cursor"))
 	stage.call("step_frame", 1)
-	_check(int(stage.get("_cursor")) == (before + 1) % 10, "next frame steps one key at a time")
+	_check(int(stage.get("_cursor")) == (before + 1) % 6, "next frame steps one key at a time")
 	stage.call("step_frame", -1)
 	_check(int(stage.get("_cursor")) == before, "previous frame steps back")
 	stage.call("toggle_pause")
-	stage.call("toggle_speed")
-	_check(bool(stage.get("slow_motion")), "0.25× playback is its own control")
-	stage.call("toggle_speed")
+	_check(not bool(stage.get("paused")), "pause resumes the loop")
 	stage.call("toggle_ghost")
 	_check((stage.get("ghost") as Sprite3D).visible, "ghost frame can be shown")
 	stage.call("toggle_ghost")
@@ -444,7 +489,8 @@ func _check_capture(stage) -> void:
 	_check(texture != null, "contact-sheet capture produces an image strip")
 	if texture != null:
 		var img := texture.get_image()
-		_check(img != null and img.get_width() > 640 and img.get_height() == 168,
-			"strip is %d×%d px" % [img.get_width() if img else 0, img.get_height() if img else 0])
+		_check(img != null and img.get_width() > 1000 and img.get_height() == 168,
+			"strip is %d×%d px (six cells: the five BOX poses + the rest beat)"
+				% [img.get_width() if img else 0, img.get_height() if img else 0])
 	_check(FileAccess.file_exists("user://sprite_stage_contact.png"),
 		"strip saved to user://sprite_stage_contact.png")

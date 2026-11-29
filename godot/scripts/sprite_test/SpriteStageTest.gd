@@ -1,11 +1,19 @@
 extends Node3D
 ## Sprite Stage Test — illustrated Feedback on the current 3D beach stage (preview only).
 ##
-## THE LOOP (the checkpoint this file exists for): idle → two steps → BOX → idle, on the NIGHT
+## THE LOOP (the checkpoint this file exists for): the five-pose pitcher BOX alone, on the NIGHT
 ## stage, FX off, at the fight-camera distance, one fixed-Y billboard `Sprite3D` standing on
-## the sand at the fighters' z 0 plane. BOX is the reference video's five-pose pitcher sequence
+## the sand at the fighters' z 0 plane. BOX is the reference video's sequence
 ## (`Feedback_Baseball_Pitch_BOX_Lean_Comparison.mp4`): knee lift → stride out → plant → palm
-## contact → follow-through, then straight back to idle (the old trailing guard pose is gone).
+## contact → follow-through, then one clean rest beat on the follow-through and straight back
+## into the knee lift (the old trailing guard pose is gone).
+##
+## ISOLATED (2026-11-28): the idle frame and the four walk keys left the loop. Their mic cord
+## does not match the pitcher set's, and a mismatched cord drifting past between reps is exactly
+## the thing that makes the BOX hard to read, so the preview now shows nothing but the pitch.
+## The loop also boots at 0.55× review speed — the whole point is reading the wind-up, plant,
+## contact and follow-through in motion — and S flips it to 1.00× full match speed. The rate is
+## one multiplier on the clock, so the authored 9 / 4 / 18 tick BOX keeps its exact proportions.
 ## Diagnostics (stage/camera/shadow/lighting/footwork/presentation filters, frame stepping,
 ## ghost, contact-sheet capture) hang off the same object; nothing here is referenced by the
 ## match.
@@ -31,15 +39,13 @@ const FRAME_DIR := "res://assets/sprites/legacy_feedback/"
 ## Every illustrated frame is a static `preload`, never a `load()` by path string. A path built
 ## at runtime is not a dependency the exporter walks, so the Web build could ship a pack without
 ## the PNG and boot a `PlaceholderTexture2D` — which draws NOTHING: an invisible Feedback with
-## no error on screen. A `preload` is a hard dependency in `index.pck`, so the nine frames travel
+## no error on screen. A `preload` is a hard dependency in `index.pck`, so the five frames travel
 ## with the build by construction. The boot path still re-checks each texture's size (see
-## `_build_timeline`) and `tools/sprite_stage_check.gd` loads all ten through `ResourceLoader`,
+## `_build_timeline`) and `tools/sprite_stage_check.gd` loads all five through `ResourceLoader`,
 ## so a 0×0 or null texture fails loudly instead of drawing an empty quad.
-const TEX_IDLE := preload("res://assets/sprites/legacy_feedback/idle_01.png")
-const TEX_WALK_CONTACT_A := preload("res://assets/sprites/legacy_feedback/walk_01_contact_a.png")
-const TEX_WALK_PASS_A := preload("res://assets/sprites/legacy_feedback/walk_02_pass_a.png")
-const TEX_WALK_CONTACT_B := preload("res://assets/sprites/legacy_feedback/walk_03_contact_b.png")
-const TEX_WALK_PASS_B := preload("res://assets/sprites/legacy_feedback/walk_04_pass_b.png")
+## The idle frame and the four walk keys are deliberately no longer preloaded: the loop plays the
+## pitcher BOX alone, so those five PNGs are not a dependency of this scene and no longer ship
+## with its build (they stay on disk, untouched, for the wider stage work that uses them).
 ## BOX, in the reference video's own order. Each is a byte-identical copy of an original
 ## transparent PNG already in the repo (see AGENTS.md PART Q for the source path and SHA-256).
 const TEX_BOX_KNEE_LIFT := preload("res://assets/sprites/legacy_feedback/box_01_knee_lift.png")
@@ -48,14 +54,9 @@ const TEX_BOX_PLANT := preload("res://assets/sprites/legacy_feedback/box_03_plan
 const TEX_BOX_CONTACT := preload("res://assets/sprites/legacy_feedback/box_04_contact.png")
 const TEX_BOX_FOLLOWTHROUGH := preload("res://assets/sprites/legacy_feedback/box_05_followthrough.png")
 
-## The same ten textures, keyed by the filename the timeline names. One table, so a frame can
-## never be added to `FRAMES` without its preload (the loader would fail loudly on boot).
+## The five textures the loop plays, keyed by the filename the timeline names. One table, so a
+## frame can never be added to `FRAMES` without its preload (the loader fails loudly on boot).
 const FRAME_TEXTURES := {
-	"idle_01.png": TEX_IDLE,
-	"walk_01_contact_a.png": TEX_WALK_CONTACT_A,
-	"walk_02_pass_a.png": TEX_WALK_PASS_A,
-	"walk_03_contact_b.png": TEX_WALK_CONTACT_B,
-	"walk_04_pass_b.png": TEX_WALK_PASS_B,
 	"box_01_knee_lift.png": TEX_BOX_KNEE_LIFT,
 	"box_02_stride_out.png": TEX_BOX_STRIDE_OUT,
 	"box_03_plant.png": TEX_BOX_PLANT,
@@ -89,6 +90,17 @@ const BOX_WINDUP_TICKS := 3
 const BOX_ACTIVE_TICKS := 4
 const BOX_RECOVERY_TICKS := 18
 
+## The clean beat between reps. The follow-through is held alone for half a 132 BPM beat (the same
+## 0.2273 s hold the 132 BPM walk keys used), so a rep ENDS on a still pose instead of cutting
+## from recovery straight into the knee lift — the seam the eye needs in order to read the loop.
+const BOX_REST_SECONDS := 0.2273
+
+## Playback rate: how fast the authored timeline is played, never what it contains. Every rate
+## multiplies the SAME clock, so 9 / 4 / 18 keeps its exact proportions at either speed. Boot is
+## the review rate (slow enough to read every pose in motion); S flips to full match speed.
+const PLAYBACK_REVIEW := 0.55
+const PLAYBACK_FULL := 1.0
+
 ## The preview actor's own speed only. Authored = boot separation at CONTACT (246.0 px mean)
 ## over one 132 BPM beat; measured = the least-squares slide-minimising speed over the four
 ## support intervals. Both land on 1.623 m/s in this art (per-interval 1.14 … 2.12 m/s), which
@@ -114,17 +126,19 @@ const GHOST_DEPTH := -0.004
 ## the sole line. The contact and follow-through frames also put a mic-cord loop on the floor;
 ## the widest run in that band is the shoe, the thin one is the cord, so the cord can never
 ## become the anchor. Each entry carries its canvas scale (`px`), see PITCHER_PIXEL_SIZE.
+##
+## The last entry is the rest beat, and it names the follow-through's OWN texture on purpose:
+## `_set_frame` compares the outgoing texture first, so the hold costs no texture swap, no anchor
+## write and no ghost copy — it is the same drawing standing still for a beat. It is a timeline
+## entry rather than a longer hold on box 4 so the authored 18 recovery ticks stay readable as
+## their own number instead of being folded into a pause.
 const FRAMES := [
-	{"name": "idle", "index": 0, "file": "idle_01.png", "pivot": Vector2(768.0, 900.0), "px": PIXEL_SIZE, "hold": 0.4545, "walk": false},
-	{"name": "walk", "index": 0, "file": "walk_01_contact_a.png", "pivot": Vector2(229.7, 566.0), "px": PIXEL_SIZE, "hold": 0.2273, "walk": true},
-	{"name": "walk", "index": 1, "file": "walk_02_pass_a.png", "pivot": Vector2(229.7, 566.0), "px": PIXEL_SIZE, "hold": 0.2273, "walk": true},
-	{"name": "walk", "index": 2, "file": "walk_03_contact_b.png", "pivot": Vector2(229.7, 566.0), "px": PIXEL_SIZE, "hold": 0.2273, "walk": true},
-	{"name": "walk", "index": 3, "file": "walk_04_pass_b.png", "pivot": Vector2(229.7, 566.0), "px": PIXEL_SIZE, "hold": 0.2273, "walk": true},
 	{"name": "box", "index": 0, "file": "box_01_knee_lift.png", "pivot": Vector2(424.0, 1406.0), "px": PITCHER_PIXEL_SIZE, "hold": BOX_WINDUP_TICKS * TICK, "walk": false},
 	{"name": "box", "index": 1, "file": "box_02_stride_out.png", "pivot": Vector2(220.0, 1351.0), "px": PITCHER_PIXEL_SIZE, "hold": BOX_WINDUP_TICKS * TICK, "walk": false},
 	{"name": "box", "index": 2, "file": "box_03_plant.png", "pivot": Vector2(218.5, 1356.0), "px": PITCHER_PIXEL_SIZE, "hold": BOX_WINDUP_TICKS * TICK, "walk": false},
 	{"name": "box", "index": 3, "file": "box_04_contact.png", "pivot": Vector2(901.0, 898.0), "px": PIXEL_SIZE, "hold": BOX_ACTIVE_TICKS * TICK, "walk": false},
 	{"name": "box", "index": 4, "file": "box_05_followthrough.png", "pivot": Vector2(912.0, 900.0), "px": PIXEL_SIZE, "hold": BOX_RECOVERY_TICKS * TICK, "walk": false},
+	{"name": "rest", "index": 0, "file": "box_05_followthrough.png", "pivot": Vector2(912.0, 900.0), "px": PIXEL_SIZE, "hold": BOX_REST_SECONDS, "walk": false},
 ]
 
 enum StageMode { BEACH, FLAT }
@@ -156,7 +170,9 @@ var tint_mode: TintMode = TintMode.UNSHADED
 var flip_p2: bool = false
 var nearest_filter: bool = false
 var paused: bool = false
-var slow_motion: bool = false
+## Boot is the review rate: reading a 31-tick wind-up/contact/recovery at full match speed is a
+## blur on a 60 Hz display, and this preview exists to judge the motion. S toggles it.
+var review_speed: bool = true
 var ghost_on: bool = false
 var ellipse_offset: float = 0.0
 var ellipse_size: float = 0.45
@@ -363,8 +379,7 @@ func _build_hud() -> void:
 func _process(delta: float) -> void:
 	if paused:
 		return
-	var rate := 0.25 if slow_motion else 1.0
-	var dt := delta * rate
+	var dt := delta * playback_rate()
 	_frame_age += dt
 
 	var guard := 0
@@ -435,10 +450,20 @@ func _refresh_hud_throttled() -> void:
 ## without opening a console.
 func _status_line() -> String:
 	var speed := _current_speed()
-	return "%s · %s · tick %d · %s · %s · speed %.2f m/s · loop %.2f s%s" % [
-		_shown_label, _file_labels[_cursor], tick, _camera_label(), _shadow_label(), speed,
-		loop_seconds, " · PAUSED" if paused else (" · 0.25×" if slow_motion else ""),
+	return "%s · %s · tick %d · %s · %s · %s · speed %.2f m/s · loop %.2f s%s" % [
+		_shown_label, _file_labels[_cursor], tick, _camera_label(), _shadow_label(),
+		_rate_label(), speed, loop_seconds, " · PAUSED" if paused else "",
 	]
+
+
+## The multiplier `_process` applies to its clock, and the name the HUD prints for it. The
+## authored holds are never re-timed: 9 / 4 / 18 holds at any rate.
+func playback_rate() -> float:
+	return PLAYBACK_REVIEW if review_speed else PLAYBACK_FULL
+
+
+func _rate_label() -> String:
+	return "%0.2f× %s" % [playback_rate(), "review" if review_speed else "full match"]
 
 
 func _current_speed() -> float:
@@ -531,8 +556,10 @@ func toggle_pause() -> void:
 	_refresh_hud()
 
 
+## Review ↔ full match speed. One clock multiplier, nothing else: the authored 9 / 4 / 18 tick
+## BOX keeps its exact proportions, and the rest beat scales with it.
 func toggle_speed() -> void:
-	slow_motion = not slow_motion
+	review_speed = not review_speed
 	_refresh_hud()
 
 
@@ -750,6 +777,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_X: toggle_flip()
 		KEY_T: toggle_filter()
 		KEY_SPACE: toggle_pause()
+		KEY_S: toggle_speed()
 		KEY_Z: toggle_speed()
 		KEY_H: toggle_ghost()
 		KEY_P: capture_sheet()

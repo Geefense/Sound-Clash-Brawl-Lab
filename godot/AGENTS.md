@@ -8962,3 +8962,219 @@ Screenshots were scratch files under `/tmp` plus `artifacts/box-*.png` in the ch
   command, in a browser. Chromebook/iPhone touch buttons and the real-device contact-sheet capture
   remain an owner check. The plant pose and the horizontal drift noted in Q4 are art limitations,
   not verified fixes.
+
+## PART R — BOX-ONLY PREVIEW LOOP & 0.55× REVIEW PLAYBACK (2026-11-28, `preview/sprite-test`)
+
+Owner request, executed autonomously: isolate the five-pose pitcher BOX in `SpriteStageTest` so the
+idle and walk art — whose microphone cord does not match the pitcher set's — never plays between
+reps, slow the default playback to 0.55× so the wind-up, plant, palm contact and follow-through can
+be read in motion, and put a 0.55× / 1.00× toggle on the HUD while keeping the NIGHT stage, the
+fight-camera distance, booth off, speakers off and FX off. Baseline: `origin/preview/sprite-test` =
+`f5e10da` (PART Q), HEAD confirmed equal to the remote before any edit. This part supersedes Q3,
+Q6 and Q7 for the loop's CONTENTS and playback rate; every other finding in PART Q still stands,
+including the measured pivots, the two canvas scales and the 9 / 4 / 18 tick authorship.
+
+### R1. The loop is the BOX alone, and nothing else
+
+* `FRAMES` in `godot/scripts/sprite_test/SpriteStageTest.gd` is now six entries: `box 0` … `box 4`
+  followed by `rest 0`. The idle entry and the four walk entries are gone, so the frames with the
+  mismatched cord can no longer appear in, or between, reps.
+* The five `preload`s and the `idle_01` / `walk_01…04` keys of `FRAME_TEXTURES` were removed with
+  them (10 → 5), so an unplayed frame is no longer a hard build dependency of the scene. It is NOT
+  removed from the shipped bytes: the `Web Preview` preset's `include_filter` is empty (everything
+  except a short exclude list) and `assets/sprites/legacy_feedback/*` is not excluded, so the
+  preview PCK still carries all ten PNGs while the loop loads five. `strings index.pck | grep -c
+  idle_01.png` = 4 confirms it; nothing depends on it, and no preset was edited. The PNGs
+  themselves are **untouched on disk** in
+  `godot/assets/sprites/legacy_feedback/` (`idle_01.png`, `walk_01_contact_a.png`,
+  `walk_02_pass_a.png`, `walk_03_contact_b.png`, `walk_04_pass_b.png` + `.import`), still excluded
+  from the production `Web` preset, and still available to the wider stage work.
+* The four walk keys were also the only frames that moved the preview actor; with them gone
+  `_walk_flags` is all zero and `root_x` stays 0, so the actor is anchored in place for the whole
+  loop. The footwork / manual-speed controls remain in the HUD for the wider stage work but no
+  longer affect this loop — they scale a travel that no frame performs.
+* Everything the request protects is untouched: the five pitcher PNGs and their `.import` files,
+  `BaseFighter.gd`, attack frame data, combat/displacement, 132 BPM, Crowd Hype, the 31 Patois
+  entries. `git diff --name-only f5e10da -- godot/assets/sprites godot/scripts/BaseFighter.gd
+  godot/scripts/fighters godot/scripts/match godot/scripts/rhythm godot/scripts/stages
+  godot/scenes docs` is empty.
+
+### R2. Timeline: 9 / 4 / 18 ticks plus one clean rest beat
+
+| # | entry | file | canvas px | pivot | hold | ticks @60 Hz |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | `box 0` | `box_01_knee_lift.png` | 1024×1536 | (424, 1406) | 0.0500 s | 3 startup |
+| 1 | `box 1` | `box_02_stride_out.png` | 1024×1536 | (220, 1351) | 0.0500 s | 3 startup |
+| 2 | `box 2` | `box_03_plant.png` | 1024×1536 | (218.5, 1356) | 0.0500 s | 3 startup |
+| 3 | `box 3` | `box_04_contact.png` | 1536×1024 | (901, 898) | 0.0667 s | 4 active |
+| 4 | `box 4` | `box_05_followthrough.png` | 1536×1024 | (912, 900) | 0.3000 s | 18 recovery |
+| 5 | `rest 0` | `box_05_followthrough.png` (same texture) | 1536×1024 | (912, 900) | 0.2273 s | half a 132 BPM beat |
+
+* Palm contact still begins exactly on tick 9 (150.0 ms into BOX): the three windup holds are
+  unchanged at 3 ticks each, and the contact entry's own hold is unchanged at 4.
+* The rest beat is a timeline entry rather than a longer hold on `box 4`, so the authored 18
+  recovery ticks stay their own readable number. It names the follow-through's OWN texture, so
+  `_set_frame`'s texture comparison returns early: the hold swaps no texture, writes no anchor and
+  copies no ghost — still zero allocations per frame, and no new drawing was invented.
+* Loop length is **0.744 s** (was 1.880 s with idle + walk + BOX): 0.5167 s of BOX + 0.2273 s of
+  rest. At the 0.55× boot rate one rep takes 1.353 s of wall clock.
+* The rest beat is half a beat of the project's 132 BPM (0.2273 s — the same hold the four walk
+  keys used), chosen so a rep ends on a still pose instead of cutting from recovery straight into
+  the knee lift, without stalling the review loop.
+
+### R3. Playback rate: 0.55× review by default, S toggles 1.00×
+
+* `PLAYBACK_REVIEW = 0.55`, `PLAYBACK_FULL = 1.0`, `var review_speed: bool = true`, and
+  `playback_rate()` returns one or the other. `_process` multiplies its clock once:
+  `var dt := delta * playback_rate()`.
+* The rate is a multiplier on the clock and never a re-time: the holds are authored constants, so
+  the 9 / 4 / 18 proportions are identical at either speed. The check asserts exactly that by
+  comparing `_durations` before and after a toggle.
+* **S** is the new hotkey (`KEY_S: toggle_speed()`); the old **Z** binding is kept as an alias, and
+  the HUD button / legend name S. No F-key is bound, and S is free in this scene (the match's S =
+  block is not reachable from the sprite-stage boot).
+* The HUD carries the rate in three places: the button reads `RATE: 0.55× REVIEW   [S]` /
+  `RATE: 1.00× FULL MATCH   [S]` next to `PAUSE … [SPACE]`, `◀ PREV FRAME [←]` and
+  `NEXT FRAME ▶ [→]`; the legend reads `FX OFF · one actor · fight camera · NIGHT · BOX-only loop.
+  S = 0.55× review / 1.00× full match. Touch or keys; no F-keys are bound.`; and the live status
+  line ends `… · 0.55× review · speed 1.62 m/s · loop 0.74 s · PAUSED`.
+* NIGHT remains the boot preset (`light_mode = 2`, L still walks Night → Afternoon → Sunset), the
+  camera is still the 30° / 4.10 m fight lens, and booth, speakers and FX stay off.
+
+### R4. HUD fix required by the request: the status line was off-screen in the browser
+
+The status label was a free child of the CanvasLayer at `position = Vector2(12, 700)`. The layer is
+laid out in the stretched 1152×648 base, so y 700 mapped below the visible area: the pose / tick /
+rate readout was **never visible in the Web preview** (PART Q's browser notes recorded the label as
+not visible but did not fix it). Since the request asks for the active playback speed to be shown on
+the HUD, the label now sits inside the control panel (`column.add_child(_status)`, word wrap,
+470 px minimum width) directly under PAUSE / RATE / PREV / NEXT, where it cannot be clipped and the
+panel stays no wider than its legend. Verified readable in the browser at 1280×760 (R6).
+
+### R5. Tests
+
+Run headless from `godot/` with `/tmp/godot/Godot_v4.5-stable_linux.x86_64 --headless --path .
+--script res://tools/<suite>.gd` after `--import`.
+
+| Suite | Baseline (f5e10da) | After | FAIL |
+| --- | --- | --- | --- |
+| `headless_roster_check` | 505 | 505 | 0 |
+| `live_match_check` | 676 | 676 | 0 |
+| `facing_audit` | 310 | 310 | 0 |
+| `animation_feel_audit` | 444 | 444 | 0 |
+| `sprite_stage_check` | 87 | **94** | 0 |
+
+`sprite_stage_check` 87 → 94 is +7 net: five assertions replaced, one removed, thirteen added
+(nine net-new after the five replacements). Every changed, removed and new assertion:
+
+**Replaced (5):**
+
+1. `pixel_size is the live 3D idle height over the illustrated idle` → `the boot frame (knee lift)
+   draws at the pitcher set's own scale (0.001281 m/px)` — the boot frame is no longer the idle.
+2. `pixel_size is non-zero (…)` → `the boot frame overrides the quad's pack-scale default (0.001281
+   vs 0.003160 m/px)`.
+3. `ResourceLoader: idle_01.png → 1536×1024` (and the four walk keys) → `idle_01.png is not
+   preloaded by the BOX-only loop` (and the same for `walk_01_contact_a`, `walk_02_pass_a`,
+   `walk_03_contact_b`, `walk_04_pass_b`). The five BOX `ResourceLoader` lines are unchanged.
+4. `the timeline holds 10 loaded frames` → `the timeline holds 6 entries (five drawings), none a
+   PlaceholderTexture2D`.
+5. `HUD frame summary reports every PNG imported (FRAMES 10/10)` → `FRAMES 5/5`.
+
+**Changed (16):**
+
+6. Loop order: `idle → two steps → BOX → idle` → `the loop is the five BOX poses plus one rest
+   beat, and nothing else (["box 0" … "rest 0"])`.
+7. `loop is 1.880 s` → `loop is 0.744 s (BOX → rest beat → BOX again, not the old 1.88 s idle/walk
+   cycle)`.
+8. `holds preserve the authored timing (132 BPM walk keys; BOX 9/4/18)` → `holds preserve the
+   authored 9/4/18 BOX ticks plus a half-beat rest`, now read at indices 0 / 3 / 4 / 5.
+9. `only the four walk keys carry the preview actor's own travel` → `no frame in the loop travels
+   (the four walk keys are gone)` (4 → 0).
+10. Sole on sand: derived from the boot frame's 1204 px figure instead of the idle's 488 px, so it
+    now reads `world y -0.0000 m` (was measuring the stride-out frame and failing at −0.0704 m).
+11. Crown: `(488 px above the sole) is 1.542 m up` → `(1204 px above the sole) is 1.542 m up
+    (1.542 m)`.
+12. Life-size check indexes the BOX frames from 0 instead of 5 (still prints 1.54 / 1.48 / 1.51 /
+    1.54 / 1.54 m).
+13. `the loop still holds ten entries` → `the loop holds six entries: five BOX poses + the rest
+    beat`.
+14. `the five BOX entries are box 0…4` → `the five BOX entries open the loop as box 0…4`.
+15. Windup / contact / recovery holds read at indices 0–2 / 3 / 4 instead of 5–7 / 8 / 9.
+16. `palm contact begins exactly on tick 9` now measures from the loop start (no idle offset).
+17. `the follow-through recovers directly into idle 0` → `the follow-through holds a clean rest beat,
+    then the loop repeats the knee lift` (asserts `box 4` → `rest 0` → `box 0`).
+18. HUD status line: `idle_01.png` / `1536×1024` → `box_01_knee_lift.png` / `1024×1536`.
+19. `next frame steps one key at a time` now steps modulo 6 instead of 10.
+20. Capture strip: threshold `>640` → `>1000` and message `strip is 1069×168 px (six cells: the
+    five BOX poses + the rest beat)`.
+21. The check now freezes the loop on `box 0` (`paused`, `_cursor`, `_frame_age`, `_set_frame(0,
+    true)`) before the static assertions, which read the live node's placement and status line; the
+    boot pose holds only 50 ms now, so without the freeze they measured the stride-out.
+
+**Removed (1):**
+
+22. `0.25× playback is its own control` — the 0.25× flag is gone, replaced by the 0.55× / 1.00× rate
+    assertions below. `pause holds the loop` is kept and `pause resumes the loop` was added.
+
+**New (13, of which 5 replaced the idle/walk `ResourceLoader` lines):**
+
+23. `the idle and walk frames are absent from the loop (none present)` — scans the live frame
+    textures for any `idle_*` / `walk_*` file.
+24. `the loop boots at 0.55× review speed (0.55× review)`.
+25. `S switches to 1.00× full match speed (1.00× full match)`.
+26. `the rate change re-times nothing: every authored hold is identical at 1.00×`.
+27. `S again returns to 0.55× review speed`.
+28. `the rest beat reuses the follow-through texture, so the hold swaps nothing and allocates
+    nothing`.
+29. `HUD status line shows the active playback speed alongside the pose (… 0.55× review …)`.
+30. `pause resumes the loop`.
+
+Also updated outside the suites: `tools/sprite_stage_metrics.gd` now states in its header and in
+its timing report that the runtime loop is the five BOX poses + a 0.2273 s rest beat at a 0.55× boot
+rate, and that its idle / walk rows are kept only as evidence for the walk-slide measurements.
+`SpriteStageHud.gd` carries the RATE button, the new legend and the repositioned status label.
+
+### R6. Browser verification (Cloud browser, real WebGL2)
+
+The real `Web Preview` preset was exported (`--headless --export-release "Web Preview"
+/tmp/d924-box-preview/index.html`, templates 4.5.stable) and served on port 3000; the Cloud browser
+opened `?sprite=1&v=3` at 1280×760. On screen:
+
+* **boot**: NIGHT backdrop, the pitcher figure standing on the sand at the fight camera, contact
+  ellipse, `LIGHT: NIGHT`, `BOOTH: OFF`, `SPEAKERS: OFF`, `CAMERA: FIGHT 30°`, `SPRITE: UNSHADED`,
+  `FX OFF · one actor · fight camera · NIGHT · BOX-only loop.`, `FRAMES 5/5 PNGs · all imported`.
+* **RATE**: `RATE: 0.55× REVIEW   [S]` on boot; **S** → `RATE: 1.00× FULL MATCH   [S]` and the
+  status line `… · 1.00× full match …`; **S** again → back to `0.55× review`.
+* **SPACE pause + step**: `PAUSE: ON`, status `box 0 · box_01_knee_lift.png 1024×1536 · tick 5 ·
+  camera fight 30° · shadow ellipse · 0.55× review · speed 1.62 m/s · loop 0.74 s · PAUSED`. → six
+  times: stride-out, plant, palm contact, follow-through, the rest hold (same follow-through), knee
+  lift — no idle and no walk frame anywhere.
+* **P**: the in-game contact sheet composes `CONTACT SHEET · 6 frames · 1069×168 px ·
+  user://sprite_stage_contact.png (ok)` — the five BOX drawings plus the repeated follow-through
+  hold, with no idle, walk or guard pose.
+* **Console**: zero errors. Only Chrome's `AudioContext was not allowed to start` autoplay notice
+  and the `GPU stall due to ReadPixels` performance warning. Network: `index.pck`, `index.wasm`,
+  `index.js` and the fonts all 200 (or 304 revalidated).
+
+Screenshots live in the chat workspace as untracked `artifacts/boxonly-*.png` (boot, paused, rate
+1.00×, rate 0.55×, six step frames, contact sheet) and are **not** committed.
+
+### R7. Rules compliance and limitations
+
+* Only `preview/sprite-test` was written, through the local worktree at `work/box-pitcher`. Text
+  changes: `godot/scripts/sprite_test/SpriteStageTest.gd`, `godot/scripts/sprite_test/
+  SpriteStageHud.gd`, `godot/tools/sprite_stage_check.gd`, `godot/tools/sprite_stage_metrics.gd`,
+  `AGENTS.md`, `godot/AGENTS.md`. No PNG, `.import`, scene, `project.godot` or export preset was
+  modified; `/docs` is not committed.
+* Zero per-frame allocations preserved: preloads are static, the timeline stays packed arrays, the
+  rest entry reuses its neighbour's `Texture2D` so `_set_frame` early-returns, and the only new work
+  in the hot path is one float multiply (`delta * playback_rate()`).
+* Push is fast-forward only; the local server and `/tmp/d924-box-preview`, `/tmp/d924-import.log`,
+  `/tmp/d924-export.log`, `/tmp/d924-serve.log`, `/tmp/d924-old-names.txt` and
+  `/tmp/d924-new-names.txt` were removed after the run.
+* **Not verified**: the GitHub Actions `Deploy Sprite Preview` run and
+  `https://geefense.github.io/Sound-Clash-Brawl-Preview/?sprite=1` — they need the preview repository
+  and `PREVIEW_DEPLOY_TOKEN`, so the auto-deploy hand-off is unobserved from here. The rate toggle
+  was verified through HUD state and the headless hold comparison, not by timing frames in the
+  browser. Chromebook / iPhone touch buttons and real-device capture remain an owner check. The
+  PLANT pose is still the closest-original substitution recorded in Q2.

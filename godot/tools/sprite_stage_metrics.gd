@@ -2,7 +2,10 @@ extends SceneTree
 ## Sprite Stage Test — headless measurement harness (preview/sprite-test, 2026-11-28).
 ## Run with: godot --headless --path godot --script res://tools/sprite_stage_metrics.gd
 ##
-## Measures the ILLUSTRATED Feedback frames that `SpriteStageTest` plays, and prints the tables
+## Measures the ILLUSTRATED Feedback frames this report covers — the five pitcher BOX poses
+## `SpriteStageTest` now plays (its loop is BOX-only as of 2026-11-28, booting at 0.55× review
+## speed), plus the idle and four walk keys it no longer plays, which are kept here because the
+## walk-slide measurements below need them — and prints the tables
 ## the sprite-test report quotes. Nothing here is imported by the game: this file is excluded
 ## from both Web exports (the production preset already drops `tools/*`; the preview preset
 ## drops it too) and it only READS art and the existing frame data.
@@ -37,7 +40,9 @@ const FOOT_MIN_WIDTH := 22
 const PX_PER_M := 140.0                # Arena3D.PX_PER_M — 2D arena pixels to world metres
 const BPM := 132.0
 
-## The frames SpriteStageTest plays, in authored order. `pivot` is the authored foot anchor:
+## The frames this harness measures, in authored order. Rows 0–4 (idle + walk) are NO LONGER in
+## the preview loop — they are measured here only so the walk-slide section keeps its evidence;
+## rows 5–9 are the loop. `pivot` is the authored foot anchor:
 ## the aligned pack's common (768, 900), the four-key walk panel's sole (229.7, 566), and the
 ## MEASURED sole of each pitcher pose (grounded shoe centre column, lowest alpha ≥ 0.22 row).
 ## The pitcher set is drawn on a 1024×1536 canvas at 2.4× the pack's pixel height; this harness
@@ -445,6 +450,10 @@ func _report_timing(ref: Dictionary) -> void:
 	print("3D Feedback head/backhand. Read-only: this tool never writes frame data.")
 	print("The pitcher set is 5 drawings; the runtime BOX is 31 ticks. The illustrated")
 	print("durations used by the test are the runtime phases, not invented animation timing.")
+	print("The preview loop is these five poses alone, then a 0.2273 s rest beat (half a 132 BPM")
+	print("beat) on the follow-through, then back to the knee lift — no idle or walk frame between")
+	print("reps. Playback boots at 0.55× review speed (S toggles 1.00×); the rate scales the whole")
+	print("clock, so the 9 / 4 / 18 tick proportions above are identical at either speed.")
 
 
 # ---------------------------------------------------------------- helpers

@@ -162,11 +162,11 @@ const LEGACY_ELLIPSE_Z := 0.12
 ## so the production layout, the production export and every existing Night/Sunset/Afternoon
 ## frame stay exactly as they were.
 ##
-## The plate: `stage_night.jpg` is the clean, prop-free Night painting this project already
-## ships — it is what stands in for the `stage_night_alone.png` delivery named in the brief,
-## which has NOT arrived. `stage_night.png` (the approved composition) is a PLACEMENT
+## The plate: `stage_night_alone.png` is the delivered clean Night painting — the approved
+## composition with no props on it, 1672 x 941, dropped in at the repo root and copied to
+## `assets/stages/`. `stage_night.png` (the same frame WITH the set painted on) is a PLACEMENT
 ## REFERENCE only: it is never drawn as game art and is excluded from both exports.
-const NIGHT_MOCKUP_PLATE_TEX := preload("res://assets/stages/stage_night.jpg")
+const NIGHT_MOCKUP_PLATE_TEX := preload("res://assets/stages/stage_night_alone.png")
 ## One static preload per delivered prop, so the exporter carries both files even though
 ## `PropLoader` opens them by path.
 const NIGHT_MOCKUP_STACK_PACKED := preload("res://assets/models/props/jamaican_speaker.glb")
@@ -176,23 +176,32 @@ const NIGHT_MOCKUP_SHADOW_SHADER := preload("res://assets/shaders/contact_shadow
 ## arena sits on it, so the set sees exactly the four lights below (moon + up to three warm
 ## omnis) and never the arena's own sun / fill / coloured rim.
 const NIGHT_MOCKUP_LAYER := 4
-## Plate width in metres at the backdrop plane. The plate must cover the fight camera's whole
-## view with margin at the lean/accent yaw extremes: 22.10 m against the 18.196 m visible width
-## leaves 1.952 m a side, which covers `tan(5.7 deg) x 19.1 m` = 1.907 m. Data, not a guess.
-const NIGHT_MOCKUP_PLATE_W := 22.10
-## Rows measured off the delivered plate (fractions of its own 1376 x 768 canvas): the sea
-## line, the wet-sand shoreline and the topmost drawn palm foliage.
-const PLATE_SRC_HORIZON := 0.500
-const PLATE_SRC_SHORE := 0.678
-const PLATE_SRC_CROWN := 0.000
-## The plate's own colour at the row where the playable floor's far edge meets it (sampled
-## from the delivered file at the resolved seam row, sRGB 127,176,193). The sand shader
-## converges the floor's far edge onto this, so the join has no luminance step.
-const NIGHT_MOCKUP_SEAM_COLOUR := Color(0.498, 0.690, 0.757)
-const NIGHT_MOCKUP_SEAM_START_Z := -10.9
-## The approved composition's foreground sand (sRGB 133,84,61): the playable floor darkens and
-## warms toward the lens instead of staying one flat pale card.
-const NIGHT_MOCKUP_NEAR_SAND := Color(0.52, 0.33, 0.24)
+## Plate width in metres at the backdrop plane. The shot camera (`StageCamera`) is built here
+## with `rotation = ZERO` and only ever slides in x with the actor, so the plate has to cover
+## the 18.196 m visible width and nothing more: 18.40 m leaves 0.10 m a side, and — unlike the
+## previous 22.10 m stand-in — no vertical crop of the painting, which is what the palm crowns
+## needed. The 5.7 deg lean that sized the old plate belongs to the arena's match camera, and
+## this stage freezes that camera.
+const NIGHT_MOCKUP_PLATE_W := 18.40
+## Rows measured off the delivered plate (fractions of its own 1672 x 941 canvas): the sea
+## line, the wet-sand shoreline and the topmost drawn palm foliage (the right-hand palm).
+const PLATE_SRC_HORIZON := 0.474
+const PLATE_SRC_SHORE := 0.625
+const PLATE_SRC_CROWN := 0.057
+## The plate's own colour at the row where the playable floor's far edge meets it: sampled from
+## `stage_night_alone.png` at row 0.625, sRGB 100,83,97 — the wet sand in the palms' shadow.
+## The sand shader converges its far edge onto this, so the join has no luminance step, and
+## keeps fading out of it over the next 6.5 m so there is no hard shoreline band either.
+const NIGHT_MOCKUP_SEAM_COLOUR := Color(0.392, 0.326, 0.380)
+const NIGHT_MOCKUP_SEAM_START_Z := -6.0
+## The delivered painting's own sunlit sand at rows 0.70-0.72 (sRGB 166,95,58 / 200,113,57):
+## the playable floor picks the same warmth up at the seam and carries it to the lens, so the
+## ground reads as one stretch of beach instead of a pale card in front of a warm backdrop.
+const NIGHT_MOCKUP_NEAR_SAND := Color(0.48, 0.285, 0.17)
+## Where the near gradient starts and ends in world Z. It starts behind the floor's far edge so
+## every visible metre of playable sand is carrying some of the painting's warm sand.
+const NIGHT_MOCKUP_NEAR_START_Z := -12.0
+const NIGHT_MOCKUP_NEAR_END_Z := 2.0
 ## A low cool moon key with real shadows, aimed so the cabinets' shadows fall away from the
 ## fight strip (down and toward the backdrop, never across the sand in front of the fighters).
 const NIGHT_MOCKUP_MOON_COLOUR := Color(0.60, 0.70, 1.0)
@@ -339,11 +348,13 @@ var _mound_material: StandardMaterial3D = null
 var _mounds: Array[MeshInstance3D] = []
 var _night_pass_on: bool = false
 
-## Night composition mockup (key M, OFF at boot). `shot_frame` is the BOX PLANT frame: the
-## first frame after the windup whose lead sole is on the sand and before the oversized hand
-## grows (timeline index 2 = `box_03_plant.png`, authored tick 6). Export override for the shot.
+## Night composition mockup (key M, OFF at boot). `shot_frame` is the first frame in the BOX
+## sequence whose LEAD sole is on the sand: timeline index 3 = `box_04_contact.png`, authored
+## tick 27. Index 2 (`box_03_plant.png`, tick 6) is the windup plant on the REAR foot — the
+## frame used before this pass — where the lead foot is still ~0.09 m off the ground, which is
+## what the owner saw. Export override for the shot.
 var night_mockup_on: bool = false
-@export var shot_frame: int = 2
+@export var shot_frame: int = 3
 var night_mockup_root: Node3D = null
 var night_mockup_plate: MeshInstance3D = null
 var night_mockup_stack_left: PropLoader = null
@@ -1398,8 +1409,10 @@ func night_plate_placement() -> Dictionary:
 	var depth := FIGHT_DISTANCE - NIGHT_BACKDROP_Z
 	var visible_h := 2.0 * tan(deg_to_rad(FIGHT_FOV * 0.5)) * depth
 	var zoom := size.y / visible_h
-	# Put the plate's own sea line on the reference painting's sea line (row 0.460).
-	var centre_row := StageLayout.NIGHT_HORIZON_ROW + (PLATE_SRC_HORIZON - 0.5) * zoom
+	# Put the plate's own sea line on the reference painting's sea line (row 0.460). The plate's
+	# centre is HALF A PLATE (0.5) away from that line, so the offset is (0.5 - horizon), not
+	# (horizon - 0.5): the old stand-in had its sea exactly at 0.5 and could not show the bug.
+	var centre_row := StageLayout.NIGHT_HORIZON_ROW + (0.5 - PLATE_SRC_HORIZON) * zoom
 	var centre_y := FIGHT_HEIGHT + (0.5 - centre_row) * visible_h
 	return {
 		"size": size,
@@ -1522,8 +1535,19 @@ func _apply_night_mockup() -> void:
 		_night_sand_material.set_shader_parameter("seam_strength", 1.0 if on else 0.0)
 		_night_sand_material.set_shader_parameter("seam_start_z", NIGHT_MOCKUP_SEAM_START_Z)
 		_night_sand_material.set_shader_parameter("seam_end_z", FLOOR_FAR_Z)
+		# The join is the plate's own column at the seam row, not one averaged colour: the beach
+		# under the floor's far edge runs from palm shadow at the edges to the wet reflection in
+		# the middle, and a flat colour left a pale band there.
+		_night_sand_material.set_shader_parameter("plate_tex", NIGHT_MOCKUP_PLATE_TEX)
+		_night_sand_material.set_shader_parameter("plate_u_center", 0.5)
+		_night_sand_material.set_shader_parameter("plate_u_per_m", 1.0 / NIGHT_MOCKUP_PLATE_W)
+		_night_sand_material.set_shader_parameter("plate_cam_x", camera.position.x if camera != null else 0.0)
+		_night_sand_material.set_shader_parameter("plate_seam_v", night_plate_row_at(night_seam_row()))
+		_night_sand_material.set_shader_parameter("plate_gain", 1.0)
 		# Warm, dark open sand toward the lens, exactly as the approved composition reads.
 		_night_sand_material.set_shader_parameter("near_colour", NIGHT_MOCKUP_NEAR_SAND)
+		_night_sand_material.set_shader_parameter("near_start_z", NIGHT_MOCKUP_NEAR_START_Z)
+		_night_sand_material.set_shader_parameter("near_end_z", NIGHT_MOCKUP_NEAR_END_Z)
 		_night_sand_material.set_shader_parameter("near_strength", 1.0 if on else 0.0)
 
 

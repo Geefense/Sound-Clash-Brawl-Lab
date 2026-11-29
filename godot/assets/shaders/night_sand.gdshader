@@ -47,6 +47,17 @@ uniform vec3 seam_colour : source_color = vec3(0.498, 0.690, 0.757);
 uniform float seam_strength = 0.0;
 uniform float seam_start_z = -10.9;
 uniform float seam_end_z = -12.5;
+// The plate itself, sampled along the join. A single `seam_colour` cannot hold a beach: the
+// painting's row under the floor's far edge runs from deep palm shadow at the edges to the wet
+// reflection in the middle, and one mean colour left a visible pale band (48 % luminance step
+// measured in the first capture of this pass). Sampling the plate's own column at the join row
+// makes the transition exact per column; the warm foreground then grows out of it with depth.
+uniform sampler2D plate_tex : filter_linear_mipmap;
+uniform float plate_u_center = 0.5;
+uniform float plate_u_per_m = 0.054;
+uniform float plate_cam_x = 0.0;
+uniform float plate_seam_v = 0.625;
+uniform float plate_gain = 1.0;
 // NIGHT MOCKUP FOREGROUND (2026-11-29): the approved composition's sand darkens and warms as it
 // comes toward the lens. This is the same idea in world Z, gated by `near_strength` so only the
 // mockup profile draws it: 0.0 everywhere else, including the production Night pass.
@@ -56,9 +67,11 @@ uniform float near_start_z = -7.0;
 uniform float near_end_z = 0.8;
 
 varying float world_z;
+varying float world_x;
 
 void vertex() {
 	world_z = (MODEL_MATRIX * vec4(VERTEX, 1.0)).z;
+	world_x = (MODEL_MATRIX * vec4(VERTEX, 1.0)).x;
 }
 
 void fragment() {
@@ -69,8 +82,13 @@ void fragment() {
 	vec3 cool = wet_colour * wet * wet_gain;
 	float near = smoothstep(near_start_z, near_end_z, world_z) * near_strength;
 	vec3 lit = mix(warm + cool, near_colour * (0.80 + 0.20 * g), near);
+	vec3 join = seam_colour;
+	if (seam_strength > 0.0) {
+		vec2 plate_uv = vec2(plate_u_center + (world_x - plate_cam_x) * plate_u_per_m, plate_seam_v);
+		join = texture(plate_tex, plate_uv).rgb * plate_gain;
+	}
 	ALBEDO = dry_albedo * g * (1.0 - wet) * (1.0 - seam);
-	EMISSION = mix(lit, seam_colour, seam);
+	EMISSION = mix(lit, join, seam);
 	ROUGHNESS = 1.0;
 	// No specular lobe: on a large flat floor it only reflects the blue key, which is what had
 	// the sand reading as pale cyan water.

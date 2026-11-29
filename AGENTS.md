@@ -9561,6 +9561,9 @@ would close it with no code change.
 
 ### N3. Backdrop plate
 
+> **Superseded by PART O** (2026-11-29): the stand-in plate and the 22.10 m fit described below were
+> replaced by the delivered `stage_night_alone.png` at 18.40 m. The numbers here are history.
+
 * The plate is drawn on its own unshaded `ShaderMaterial`-free `StandardMaterial3D` (albedo texture,
   `disable_fog`, no shadow) on a quad of **22.10 × 12.33 m at (0, 1.409, −15)**. It overscans the
   18.196 × 10.235 m visible window at that plane, leaving 1.952 m a side — more than the
@@ -9662,3 +9665,93 @@ GitHub Actions preview deployment (`PREVIEW_DEPLOY_TOKEN` setup is still the own
 moon-cast shadows on the sand read as soft enough at the fighters' feet in motion (the still shows
 them only at the cabinets); and the owner's eye on the mute level (0.88 albedo multiplier) and on
 the 0.46 horizon choice, which is the painting's own line pushed down by the plate's 1.204 zoom.
+
+## PART O (2026-11-29) — The delivered clean plate, the plant frame, and a *measured* join
+
+The owner reviewed the PART N still and sent back three defects: cropped palms, a pale foreground,
+and speaker faces too dark to read the flag — and asked for the plate they had actually delivered,
+one clean shot with the HUD off, paused on the first frame where Feedback's lead foot plants.
+
+### O1. Where the plate came from
+
+* `git fetch origin` on every branch, then `ls-tree` over all of them: `stage_night_alone.png` exists
+  in exactly one place — the **root of `origin/main`** (commit `f69ecff`, "Add files via upload").
+  It is not in any other branch and not under `godot/`.
+* Copied byte-identical to **`godot/assets/stages/stage_night_alone.png`**
+  (SHA-256 `c4e37d6d585762f8c5e0fda17d442e40595f1beda15fb08c2a3e4490d6c536a4`, 2,089,687 B,
+  **1672 × 941**). Nothing was repainted, cropped or resampled; the profile fits it with plane
+  position and scale only, exactly as the brief requires.
+* `stage_night.png` (the approved composition) stays a placement reference at
+  `godot/assets/reference/stage_night.png` and is still excluded from both presets. The new plate is
+  excluded from the **production** preset (it is shot-only) and kept in **Web Preview**.
+
+### O2. The fit, and the sign bug the old stand-in was hiding
+
+`night_plate_placement()` computed `centre_row = horizon + (PLATE_SRC_HORIZON − 0.5) · zoom`. That
+is only correct when the plate's own sea line sits at exactly 0.5 — which the old `stage_night.jpg`
+did, so the bug could not show. The delivered painting's sea line is at **0.474**, so the offset had
+to be `(0.5 − horizon)`; with the old sign it would have pushed the plate 2.6 % the wrong way.
+
+* Plate **18.40 × 10.36 m**, zoom **1.0117**, centre row **0.4863**, sea line **0.4600** (exact),
+  bottom edge 0.992 — it covers the frame and hides its own last 0.8 % behind the playable sand.
+* **Palm crowns: 3.8 % headroom**, both fully inside the frame with sky above them. The previous
+  22.10 m plate bought a lean margin the shot camera never needed: `StageCamera` is built with
+  `rotation = ZERO` and only slides in x with the actor, so the 5.7° yaw margin belonged to the
+  arena's match camera, which this stage freezes. The check now asserts the unrotated camera *and*
+  a covered width, instead of buying margin that costs the crowns.
+
+### O3. The join is sampled, not averaged
+
+Measuring the first capture of this pass found a **48 % luminance step at row 0.611** — the "pale
+strip". Cause: `seam_colour` was one averaged colour, but the beach under the floor's far edge runs
+from deep palm shadow at the edges to the wet reflection in the middle; an average matches neither.
+
+* `night_sand.gdshader` now takes `plate_tex`, `plate_u_center`, `plate_u_per_m`, `plate_cam_x` and
+  `plate_seam_v`, and samples the **plate's own column at the seam row** for every floor pixel, so
+  the join continues the painting per column. The sample only happens when `seam_strength > 0.0`;
+  every other preset and the production Night pass take the untouched path.
+* Re-measured on the new capture in the open sand bands: **7.3 % left, 7.1 % right** (brief: ≤ 8 %),
+  against 48 % / 34 % before.
+* The floor's warmth now starts **at** the join instead of replacing it: near gradient runs from
+  z −12.0 to +2.0 with `NIGHT_MOCKUP_NEAR_SAND = (0.48, 0.285, 0.17)` (the delivered painting's own
+  sunlit sand, sRGB 166/95/58 to 200/113/57), so the ground reads as one stretch of beach from the
+  waterline to the lens with no pale card in front of a warm backdrop.
+
+### O4. The frame: first lead-foot plant
+
+The BOX sequence plants on **different feet** in different frames, which is what the previous shot
+got wrong. Measured on the delivered sprites (solid-alpha columns whose lowest pixel sits on the
+frame's own pivot row):
+
+| index | file | pivot row | ground contact | lead sole |
+|---|---|---|---|---|
+| 2 | `box_03_plant.png` | 1356 | rear foot only (x 209–261) | **in the air** — the frame used in PART N |
+| **3** | **`box_04_contact.png`** | **898** | **x 898–945, the lead foot** | **planted** |
+| 4 | `box_05_followthrough.png` | 900 | lead foot, rear foot dragged | planted |
+
+`shot_frame` is now **3** (`box_04_contact.png`, authored tick **9**). The check asserts
+`shot_frame == 3` and `tick == 9`, and the still's feet crop confirms both soles on the sand with
+contact shadows.
+
+### O5. What did not move
+
+Fight camera, `StageCamera` fov/position, Feedback's `pixel_size` per frame, the 9/4/18-tick BOX
+timing, every `_durations`/`_pivots` entry, the solved stack/rack placement (x ∓2.437, rack 0.054,
+z −4.661, yaws ±32° / 3°, scale 1.108 / 1.074) and the entire light rig — the moon key, the three
+string-light omnis and their energies are untouched, so the backdrop is the only variable the owner
+is judging. The speaker faces are still dark on purpose for this pass.
+
+* Suites: roster 505, live 676, facing all pass, feel 444, **sprite 227 (0 FAIL)**.
+* Packs: Web Preview **71,183,780 B** (69,575,996 before, +1.6 MB for the 2.09 MB plate — it is the
+  shot's whole backdrop); production **51,649,200 B**, with the plate, the rack and the rack's
+  textures all excluded and asserted in `_preset_block`.
+* Stills (1.58 MB total): `godot/qa/night_shot.png`, `night_side_by_side.png`, `night_shot_guides.png`.
+
+### O6. Progress (night shot, pass 2)
+
+1. Fetched every branch, located `stage_night_alone.png` at the root of `origin/main`, copied it in.
+2. Measured the plate: sea 0.474, wet shore 0.625, right crown 0.057, sand 0.152/0.359/0.251 → 0.65/0.37/0.23.
+3. Repointed the profile, fixed the horizon sign, refit to 18.40 m, 3.8 % crown headroom.
+4. Found the plant frame by measuring sole rows, moved `shot_frame` to 3.
+5. Captured, measured a 48 % join step, replaced the averaged seam with a sampled one, recaptured (7.1–7.3 %).
+6. Re-ran the sprite suite (227 / 0) and both exports, rebuilt the three stills, updated this file.

@@ -800,6 +800,7 @@ func _check_night_mockup(stage) -> void:
 	var before := str(StageLayout.compute(booth_size, speaker_size))
 	var walls_before := str(stage.call("wall_layout"))
 	var px_before: float = (stage.get("sprite") as Sprite3D).pixel_size
+	var cursor_before := int(stage.get("_cursor"))
 	var durations_before := str(stage.get("_durations"))
 	var pivots_before := str(stage.get("_pivots"))
 
@@ -913,29 +914,32 @@ func _check_night_mockup(stage) -> void:
 	if plate != null:
 		plate_mat = plate.material_override as StandardMaterial3D
 	_check(plate_mat != null and plate_mat.albedo_texture != null
-		and plate_mat.albedo_texture.resource_path.ends_with("stage_night.jpg")
+		and plate_mat.albedo_texture.resource_path.ends_with("stage_night_alone.png")
 		and plate_mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED and plate_mat.disable_fog,
-		"the plate is the delivered clean Night painting, unshaded and fog-free (%s)"
+		"the plate is the delivered clean Night painting (stage_night_alone.png), unshaded and fog-free (%s)"
 			% (plate_mat.albedo_texture.resource_path if plate_mat != null else "none"))
 
-	# Coverage: the plate must be bigger than the view at its plane, with the lean/accent margin.
+	# Coverage: the plate must cover the view at its plane. The shot's `StageCamera` is built
+	# with rotation ZERO and only slides in x with the actor, so there is no yaw margin to buy —
+	# buying one is what used to crop the palm crowns. Margin is asserted as a width, not a lean.
 	var placement: Dictionary = stage.call("night_plate_placement")
 	var depth := CAM_Z - BACKDROP_Z
 	var visible_h := 2.0 * tan(deg_to_rad(CAM_FOV * 0.5)) * depth
 	var visible_w := visible_h * 16.0 / 9.0
-	var lean_shift := tan(deg_to_rad(5.7)) * depth
-	_check(float(placement["size"].y) >= visible_h and float(placement["size"].x) * 0.5 >= visible_w * 0.5 + lean_shift,
-		"the plate overscans the view with the yaw margin (%.2f x %.2f m vs %.2f x %.2f m visible)"
+	var shot_camera: Camera3D = stage.get("camera")
+	_check(shot_camera != null and shot_camera.rotation == Vector3.ZERO,
+		"the shot camera is unrotated, so the plate needs no lean margin (%s)" % str(shot_camera.rotation if shot_camera != null else "none"))
+	_check(float(placement["size"].y) >= visible_h and float(placement["size"].x) >= visible_w + 0.05,
+		"the plate covers the view with a small margin (%.2f x %.2f m vs %.2f x %.2f m visible)"
 			% [placement["size"].x, placement["size"].y, visible_w, visible_h])
-	var horizon_row := float(placement["centre_row"]) + (0.5 - 0.5) * float(placement["zoom"])
+	var horizon_row := float(placement["centre_row"]) \
+		+ (float(stage.get_script().get_script_constant_map()["PLATE_SRC_HORIZON"]) - 0.5) * float(placement["zoom"])
 	_check(absf(horizon_row - float(StageLayout.NIGHT_HORIZON_ROW)) <= 0.005,
 		"the plate's sea line lands on the reference's horizon row 0.460 (%.4f)" % horizon_row)
 	var crown_row := float(stage.call("night_plate_crown_headroom"))
-	print("    NOTE  plate palm-crown headroom %.1f %% — the delivered stand-in crops its own %s"
-		% [crown_row * 100.0, "crowns at its top edge, so the reference's 8 % headroom needs stage_night_alone.png"])
-	_check(crown_row <= 0.0,
-		"the measured crown headroom is 0 (%.3f): the stand-in plate's own top edge crops the palms"
-			% crown_row)
+	_check(crown_row >= 0.02,
+		"both palm crowns fit frame with %.1f %% headroom (the delivered plate's own sky)"
+			% [crown_row * 100.0])
 
 	# ---- seam -------------------------------------------------------------------------------
 	var seam_row: float = stage.call("night_seam_row")
@@ -962,6 +966,17 @@ func _check_night_mockup(stage) -> void:
 		var material := stage.get("_night_sand_material") as ShaderMaterial
 		_check(material != null and is_equal_approx(float(material.get_shader_parameter("seam_strength")), 1.0),
 			"the sand shader converges its far edge onto the plate colour while the profile is ON")
+		# The join is sampled from the plate per column, so the beach's palm shadow at the edges
+		# and its wet reflection in the middle both continue across the seam.
+		var bound: Texture2D = material.get_shader_parameter("plate_tex") if material != null else null
+		_check(bound != null and bound.resource_path.ends_with("stage_night_alone.png"),
+			"the sand samples the plate itself at the join (%s)"
+				% (bound.resource_path if bound != null else "none"))
+		_check(material != null
+			and absf(float(material.get_shader_parameter("plate_seam_v")) - plate_row) <= 0.002
+			and absf(float(material.get_shader_parameter("plate_u_per_m"))
+				- 1.0 / float(stage.get_script().get_script_constant_map()["NIGHT_MOCKUP_PLATE_W"])) <= 0.0005,
+			"the join samples the plate's own row %.3f across its full width" % plate_row)
 
 	# ---- light rig --------------------------------------------------------------------------
 	var moon: DirectionalLight3D = stage.get("night_mockup_moon")
@@ -986,9 +1001,10 @@ func _check_night_mockup(stage) -> void:
 	var hud = stage.get("hud")
 	_check(bool(stage.get("paused")) and int(stage.get("_cursor")) == int(stage.get("shot_frame")),
 		"the shot holds the BOX PLANT frame (timeline index %d)" % int(stage.get("shot_frame")))
-	_check(int(stage.get("shot_frame")) == 2 and int(stage.get("tick")) == 6,
-		"shot_frame resolves to box_03_plant.png at authored tick 6 (index %d, tick %d)"
-			% [stage.get("shot_frame"), stage.get("tick")])
+	_check(int(stage.get("shot_frame")) == 3 and int(stage.get("tick")) == 9,
+		"shot_frame resolves to box_04_contact.png at authored tick 9 (index %d, tick %d) — "
+			% [stage.get("shot_frame"), stage.get("tick")]
+		+ "the first frame whose LEAD sole is on the sand")
 	_check(hud != null and not bool(hud.get("hud_visible")) and bool(hud.get("capture_clean")),
 		"the shot hides the HUD and its restore button (no UI over the composition)")
 	_check(String(stage.call("_status_line")).contains("night_mockup"),
@@ -1013,6 +1029,10 @@ func _check_night_mockup(stage) -> void:
 	var material_off := stage.get("_night_sand_material") as ShaderMaterial
 	_check(material_off != null and is_equal_approx(float(material_off.get_shader_parameter("seam_strength")), 0.0),
 		"profile OFF switches the sand seam blend off")
+	# The shot moved the displayed frame, and each frame's crop has its own pixel size by
+	# design, so put the boot frame back before comparing the two snapshots.
+	stage.call("still_at", cursor_before)
+	await process_frame
 	_check(str(StageLayout.compute(booth_size, speaker_size)) == before,
 		"the production StageLayout placement is byte-identical before and after the profile")
 	_check(str(stage.call("wall_layout")) == walls_before,
@@ -1033,6 +1053,10 @@ func _check_night_mockup(stage) -> void:
 		"the production Web preset excludes the rack model AND its extracted textures")
 	_check(not preview_block.contains("dj_rack"),
 		"the Web Preview preset keeps the rack (the shot needs it)")
+	_check(web_block.contains("assets/stages/stage_night_alone.png"),
+		"the production Web preset excludes the clean Night plate too")
+	_check(not preview_block.contains("stage_night_alone"),
+		"the Web Preview preset keeps the clean Night plate (the shot draws it)")
 	_check(preview_block.contains("assets/reference/*"),
 		"the Web Preview preset excludes the placement reference too")
 	_check(not web_block.contains("include_filter=\"assets/reference")

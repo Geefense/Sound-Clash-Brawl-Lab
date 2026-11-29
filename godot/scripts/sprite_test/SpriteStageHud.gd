@@ -116,7 +116,7 @@ func _ready() -> void:
 
 	var legend := Label.new()
 	legend.name = "Legend"
-	legend.text = "FX OFF · one actor · fight camera · NIGHT · BOX-only loop. R = 2D Jamaican walls, Y = 3D towers. A = sand, Q = backdrop (toggle them apart to inspect the shoreline). D = reserved DJ-deck footprint (off). 1–6 = hold a still frame and report its tick. S = 0.55× review / 1.00× full match. O = hide the HUD for a clean capture. Touch or keys; no F-keys are bound."
+	legend.text = "FX OFF · one actor · fight camera · NIGHT · BOX-only loop. R = 2D Jamaican walls, Y = 3D towers. A = sand, Q = backdrop (toggle them apart to inspect the shoreline). D = reserved DJ-deck footprint (off). 1–8 = hold a still frame and report its tick. S = 0.55× review → 1.00× full match → 0.25× close review, where the knee-lift settle is one tick per step (four ticks at 0.25×). O = hide the HUD for a clean capture. Touch or keys; no F-keys are bound."
 	legend.add_theme_font_override("font", FONT)
 	legend.add_theme_font_size_override("font_size", 10)
 	legend.add_theme_color_override("font_color", DIM)

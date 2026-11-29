@@ -36,6 +36,16 @@ extends Node3D
 ## PNGs back on the same frame; every other preset never swaps. See the constants below and
 ## `tools/bake_night_fighter_grade.py`, which bakes the set and records it in `grade.json`.
 ##
+## THE LEAN SETTLE (2026-11-29, PART T): the knee-lift beat now plays the owner's chosen take.
+## `Feedback_Baseball_Pitch_BOX_Lean_Comparison.mp4` shows two takes of the same five poses; the
+## owner reviewed both originals and prefers the red panel, **A TOUCH MORE LEAN** — the knee lift
+## with the upper body settled further back over the planted rear Clarks. The delivery drawing in
+## `box_01_knee_lift.png` is the grey "previous subtle lean" take, so the knee-lift beat holds three
+## drawings inside its same three ticks: the delivery pose, then two steps into the deeper lean
+## (`box_01_knee_lift_lean50/100.png`, baked by `tools/paint_lean_settle.py` from the video's own
+## measured lean). The legs and the rear sole never move — only the body above the waist settles —
+## and palm contact still starts on tick 9, so the authored 9 / 4 / 18 BOX is untouched.
+##
 ## Diagnostics (stage/camera/shadow/lighting/footwork/presentation filters, frame stepping,
 ## ghost, contact-sheet capture, sand/backdrop gates, deck footprint, still frames) hang off the
 ## same object; nothing here is referenced by the match.
@@ -71,6 +81,10 @@ const FRAME_DIR := "res://assets/sprites/legacy_feedback/"
 ## BOX, in the reference video's own order. Each is a byte-identical copy of an original
 ## transparent PNG already in the repo (see AGENTS.md PART Q for the source path and SHA-256).
 const TEX_BOX_KNEE_LIFT := preload("res://assets/sprites/legacy_feedback/box_01_knee_lift.png")
+## The settle into the owner's chosen take: the same drawing with the upper body 50 % and 100 % of
+## the measured lean further back over the rear Clarks (see `tools/paint_lean_settle.py`).
+const TEX_BOX_KNEE_LIFT_LEAN50 := preload("res://assets/sprites/legacy_feedback/box_01_knee_lift_lean50.png")
+const TEX_BOX_KNEE_LIFT_LEAN100 := preload("res://assets/sprites/legacy_feedback/box_01_knee_lift_lean100.png")
 const TEX_BOX_STRIDE_OUT := preload("res://assets/sprites/legacy_feedback/box_02_stride_out.png")
 const TEX_BOX_PLANT := preload("res://assets/sprites/legacy_feedback/box_03_plant.png")
 const TEX_BOX_CONTACT := preload("res://assets/sprites/legacy_feedback/box_04_contact.png")
@@ -287,6 +301,8 @@ const NIGHT_MOCKUP_ENV_CONTRAST := 1.03
 ##     landscape contact canvas whose figure sits in a completely different UV band.
 const NIGHT_GRADE_DIR := "res://assets/sprites/legacy_feedback/night_grade/"
 const TEX_BOX_KNEE_LIFT_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift.png")
+const TEX_BOX_KNEE_LIFT_LEAN50_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean50.png")
+const TEX_BOX_KNEE_LIFT_LEAN100_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean100.png")
 const TEX_BOX_STRIDE_OUT_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/box_02_stride_out.png")
 const TEX_BOX_PLANT_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/box_03_plant.png")
 const TEX_BOX_CONTACT_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png")
@@ -295,6 +311,8 @@ const TEX_BOX_FOLLOWTHROUGH_NIGHT := preload("res://assets/sprites/legacy_feedba
 ## missing entry falls back to the original frame (the check asserts all five are real).
 const NIGHT_GRADE_TEXTURES := {
 	"box_01_knee_lift.png": TEX_BOX_KNEE_LIFT_NIGHT,
+	"box_01_knee_lift_lean50.png": TEX_BOX_KNEE_LIFT_LEAN50_NIGHT,
+	"box_01_knee_lift_lean100.png": TEX_BOX_KNEE_LIFT_LEAN100_NIGHT,
 	"box_02_stride_out.png": TEX_BOX_STRIDE_OUT_NIGHT,
 	"box_03_plant.png": TEX_BOX_PLANT_NIGHT,
 	"box_04_contact.png": TEX_BOX_CONTACT_NIGHT,
@@ -338,15 +356,18 @@ const NIGHT_FIGHTER_SHOE_WARM_AMOUNT := 0.085
 const NIGHT_FIGHTER_SHOE_WARM_FADE_M := 0.22
 const NIGHT_FIGHTER_ALPHA_CUT := 0.22
 
-## QA stills (1…6): the authored tick each loop entry starts on, so a captured still can name
-## its frame and tick instead of guessing. 3 startup poses x 3 ticks, 4 active, 18 recovery,
-## then the half-beat rest at the end of the 31-tick BOX.
-const STILL_TICKS := [0, 3, 6, 9, 13, 31]
+## QA stills (1…8): the authored tick each loop entry starts on, so a captured still can name
+## its frame and tick instead of guessing. The knee-lift beat's three drawings take one tick each
+## (0 / 1 / 2), then stride out at 3, plant at 6 — still 9 startup ticks — 4 active at tick 9,
+## 18 recovery at tick 13, then the half-beat rest at the end of the 31-tick BOX.
+const STILL_TICKS := [0, 1, 2, 3, 6, 9, 13, 31]
 
 ## The five textures the loop plays, keyed by the filename the timeline names. One table, so a
 ## frame can never be added to `FRAMES` without its preload (the loader fails loudly on boot).
 const FRAME_TEXTURES := {
 	"box_01_knee_lift.png": TEX_BOX_KNEE_LIFT,
+	"box_01_knee_lift_lean50.png": TEX_BOX_KNEE_LIFT_LEAN50,
+	"box_01_knee_lift_lean100.png": TEX_BOX_KNEE_LIFT_LEAN100,
 	"box_02_stride_out.png": TEX_BOX_STRIDE_OUT,
 	"box_03_plant.png": TEX_BOX_PLANT,
 	"box_04_contact.png": TEX_BOX_CONTACT,
@@ -374,8 +395,13 @@ const PITCHER_PIXEL_SIZE := REFERENCE_HEIGHT_M / PITCHER_FIGURE_PX     # 0.00128
 ## BOX on the authored 60 Hz tick grid: 9 startup + 4 active + 18 recovery = 31 ticks. The nine
 ## startup ticks are split across the three windup poses, and the palm-contact frame therefore
 ## starts exactly on tick 9, the first active tick, in EVERY timing variant.
+## PART U: the knee lift itself is three drawings — the delivery pose, 50 % of the measured
+## lean and the full lean — one tick each in A · 333, so the settle reads without moving
+## palm contact off tick 9.
 const TICK := 1.0 / 60.0
 const BOX_WINDUP_TICKS := 3
+## The knee-lift beat's own drawings: delivery pose, 50 % lean, full lean. 1 tick each.
+const SETTLE_TICKS := 1
 const BOX_ACTIVE_TICKS := 4
 const BOX_RECOVERY_TICKS := 18
 
@@ -453,7 +479,9 @@ const GHOST_DEPTH := -0.004
 ## entry rather than a longer hold on box 4 so the authored 18 recovery ticks stay readable as
 ## their own number instead of being folded into a pause.
 const FRAMES := [
-	{"name": "box", "index": 0, "file": "box_01_knee_lift.png", "pivot": Vector2(424.0, 1406.0), "px": PITCHER_PIXEL_SIZE, "hold": BOX_WINDUP_TICKS * TICK, "walk": false},
+	{"name": "box", "index": 0, "file": "box_01_knee_lift.png", "pivot": Vector2(424.0, 1406.0), "px": PITCHER_PIXEL_SIZE, "hold": SETTLE_TICKS * TICK, "walk": false},
+	{"name": "box", "index": 0, "file": "box_01_knee_lift_lean50.png", "pivot": Vector2(424.0, 1406.0), "px": PITCHER_PIXEL_SIZE, "hold": SETTLE_TICKS * TICK, "walk": false},
+	{"name": "box", "index": 0, "file": "box_01_knee_lift_lean100.png", "pivot": Vector2(424.0, 1406.0), "px": PITCHER_PIXEL_SIZE, "hold": SETTLE_TICKS * TICK, "walk": false},
 	{"name": "box", "index": 1, "file": "box_02_stride_out.png", "pivot": Vector2(220.0, 1351.0), "px": PITCHER_PIXEL_SIZE, "hold": BOX_WINDUP_TICKS * TICK, "walk": false},
 	{"name": "box", "index": 2, "file": "box_03_plant.png", "pivot": Vector2(218.5, 1356.0), "px": PITCHER_PIXEL_SIZE, "hold": BOX_WINDUP_TICKS * TICK, "walk": false},
 	{"name": "box", "index": 3, "file": "box_04_contact.png", "pivot": Vector2(901.0, 898.0), "px": PIXEL_SIZE, "hold": BOX_ACTIVE_TICKS * TICK, "walk": false},
@@ -537,7 +565,7 @@ var night_painted_on: bool = false
 ## The lighting pass is on by default: it only ever draws inside `night_painted`, and N turns it
 ## off for an A/B on the same frame.
 var night_fighter_light_on: bool = true
-@export var shot_frame: int = 3
+@export var shot_frame: int = 5
 var night_mockup_root: Node3D = null
 var night_mockup_plate: MeshInstance3D = null
 var night_mockup_stack_left: PropLoader = null
@@ -652,6 +680,12 @@ func _ready() -> void:
 				shot_night_painted_playing()
 			else:
 				shot_night_painted()
+			# `&rate=0.25` on the same link boots the close-review rate (S reaches it live too, since
+			# it is the third step of the cycle). It never re-times anything, so the settle can be read
+			# frame by frame at 4× the clock.
+			if close_rate_query(_web_search_query()):
+				playback_index = 2
+				_refresh_hud()
 	# `&fighter_light=0` on the same URL holds the identical frame with the grade off, which is the
 	# "before" half of the A/B. Nothing else changes with it.
 	if fighter_light_query(_web_search_query()) == &"off":
@@ -977,18 +1011,24 @@ func _set_frame(index: int, force: bool) -> void:
 ## fixed, which is the whole point of comparing the variants.
 func _rebuild_timing() -> void:
 	var split: Array = BOX_VARIANTS[box_variant]["split"]
-	var ticks := PackedInt32Array([int(split[0]), int(split[1]), int(split[2]),
-		BOX_ACTIVE_TICKS, BOX_RECOVERY_TICKS, 0])
+	# PART U: the knee-lift beat holds three drawings — the delivery pose, 50 % of the measured lean
+	# and the full lean — inside the variant's OWN knee tick count. A · 333 spends one tick on each;
+	# B/F's extra load tick lands on the settled lean, the pose that longer hold exists to show. The
+	# stride, the plant, contact on tick 9 and 4 / 18 never move, so the variants still differ only
+	# in where the load sits.
+	var knee_ticks: int = int(split[0])
+	var ticks := PackedInt32Array([SETTLE_TICKS, SETTLE_TICKS, knee_ticks - 2 * SETTLE_TICKS,
+		int(split[1]), int(split[2]), BOX_ACTIVE_TICKS, BOX_RECOVERY_TICKS, 0])
 	_start_ticks = PackedInt32Array()
 	_tick_labels = PackedStringArray()
 	var at := 0
-	for i in 5:
+	for i in 7:
 		_durations[i] = float(ticks[i]) * TICK
 		_start_ticks.append(at)
 		_tick_labels.append("%d–%d" % [at, at + ticks[i] - 1])
 		at += ticks[i]
 	# The rest beat is not an authored tick: it is the half-beat hold on the follow-through.
-	_durations[5] = BOX_REST_SECONDS
+	_durations[7] = BOX_REST_SECONDS
 	_start_ticks.append(at)
 	_tick_labels.append("rest")
 	loop_seconds = 0.0
@@ -1003,7 +1043,7 @@ func set_box_variant(name: String) -> void:
 		return
 	box_variant = name
 	_rebuild_timing()
-	_cursor = mini(_cursor, 4)
+	_cursor = mini(_cursor, 6)
 	_frame_age = 0.0
 	tick = _start_ticks[_cursor]
 	_set_frame(_cursor, true)
@@ -1025,7 +1065,7 @@ func box_variant_label() -> String:
 
 
 func box_startup_ticks() -> int:
-	return _start_ticks[3] if _start_ticks.size() >= 4 else 9
+	return _start_ticks[5] if _start_ticks.size() >= 6 else 9
 
 
 func box_tick_label() -> String:
@@ -1226,8 +1266,8 @@ func set_playback_rate(rate: float) -> void:
 ## drawings only.
 func step_frame(direction: int) -> void:
 	paused = true
-	var drawing := clampi(_cursor, 0, 4)
-	_cursor = posmod(drawing + direction, 5)
+	var drawing := clampi(_cursor, 0, 6)
+	_cursor = posmod(drawing + direction, 7)
 	_frame_age = 0.0
 	tick = _start_ticks[_cursor]
 	_set_frame(_cursor, false)
@@ -1434,10 +1474,10 @@ func _apply_ellipse() -> void:
 ## four times as long to reach tick 9 but still reaches tick 9. This is what the shadow transfer
 ## is keyed on, so slowing the loop down never moves the handover.
 func authored_tick() -> float:
-	if _durations.is_empty() or _start_ticks.size() < 6:
+	if _durations.is_empty() or _start_ticks.size() < 8:
 		return 0.0
-	if _cursor >= 5:
-		return float(_start_ticks[5])
+	if _cursor >= 7:
+		return float(_start_ticks[7])
 	var hold := maxf(float(_durations[_cursor]), 0.0001)
 	var span := float(_start_ticks[_cursor + 1] - _start_ticks[_cursor])
 	return float(_start_ticks[_cursor]) + clampf(_frame_age / hold, 0.0, 1.0) * span
@@ -1445,8 +1485,25 @@ func authored_tick() -> float:
 
 ## Where the shadow is drawn: the load-bearing sole of the drawing on screen, moved to the lead
 ## sole across the two ticks after contact when the fade is on (0 = the hard cut).
+## The five-pose index (the shadow table, the measurements) for a timeline entry: the knee beat's
+## three drawings are all the knee-lift pose, and the rest beat stands on the follow-through.
+func _pose_index() -> int:
+	match _cursor:
+		0, 1, 2:
+			return 0
+		3:
+			return 1
+		4:
+			return 2
+		5:
+			return 3
+		6, 7:
+			return 4
+	return clampi(_cursor, 0, 4)
+
+
 func shadow_state() -> Dictionary:
-	var pose := clampi(_cursor, 0, 4)
+	var pose := _pose_index()
 	var here: Dictionary = BOX_SHADOW[pose]
 	var x := float(here["anchor_x"])
 	var w := float(here["sole_w"])
@@ -2262,6 +2319,23 @@ static func fighter_light_query(search_query: String) -> StringName:
 
 ## `?sprite=1&shot=night_painted&box=432` — the fallback timing. Only the three authored names
 ## are accepted; `box=111` boots the default like any other near miss.
+## `?sprite=1&shot=night_painted&play=1&rate=0.25` — boots the third step of the rate cycle, the
+## close review the knee-lift settle is inspected at. Same strict parse as the other gates: only the
+## exact value counts, so `rate=0.5` or a near miss keeps the boot rate.
+static func close_rate_query(search_query: String) -> bool:
+	var rate_query := search_query.strip_edges()
+	if rate_query.begins_with("?"):
+		rate_query = rate_query.substr(1)
+	if rate_query == "":
+		return false
+	for pair in rate_query.split("&", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() != 2 or parts[0].uri_decode() != "rate":
+			continue
+		return parts[1].uri_decode() == "0.25"
+	return false
+
+
 static func box_variant_query(search_query: String) -> String:
 	var query := search_query.strip_edges()
 	if query.begins_with("?"):
@@ -2349,7 +2423,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_N: toggle_night_fighter_light()
 		# K is the HUD's timing control on the keyboard: A (333) ↔ B (423).
 		KEY_K: cycle_box_variant()
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
 			still_at(int(key.keycode - KEY_1))
 		KEY_LEFT: step_frame(-1)
 		KEY_RIGHT: step_frame(1)

@@ -10155,3 +10155,105 @@ software WebGL at a few frames a second, which is a browser limit, not the build
   peak knee lift 3 frames and the stride-out 3; B holds the lift 4 and the stride-out **2 frames (33 ms)**.
   One extra frame of load is not worth a stride-out you can miss, so **A · 333 stays the default** and B
   stays a HUD comparison; 432 remains URL-only.
+
+## PART U — THE "A TOUCH MORE LEAN" KNEE-LIFT SETTLE (2026-11-29, `preview/sprite-test`)
+
+Owner request, executed: restore the BOX windup from the take he picked in the original comparison —
+**"a touch more lean"**. He reviewed both originals and prefers that one, and the detail to recover is
+the slight leftward settle over the rear Clarks while the lead foot is raised, just before Feedback
+drives forward. Scope: the windup only. The approved stage, camera (4.56 m), lighting/grade, contact
+shadows, the delivery illustrations and every timing control stay as PART T left them — this part lands
+ON TOP of PART T on the same branch, and the two are one timeline, not two features.
+
+### U1. Which take, and where it is in the file
+
+`Feedback_Baseball_Pitch_BOX_Lean_Comparison.mp4` (1600×540, H.264, 60 fps, 10.78 s, 703,743 B; also at
+`artifacts/sound-clash/art-source/references/` and `.../feedback/box-handoff-2026-11-13/`) is two
+side-by-side panels of the SAME five BOX poses: the red panel **`A TOUCH MORE LEAN`** on the left and the
+grey panel **`PREVIOUS SUBTLE LEAN`** on the right, both footer-stamped
+`POSE / TIMING TEST · APPEARANCE PENDING`; the knee-lift panel alone adds
+`KNEE LIFT - MOVEMENT CANDIDATE` / `APPEARANCE CLEANUP STILL PENDING`.
+
+Decoded with the `imageio-ffmpeg` 9.0.2 binary in a scratch venv (this VM has no system ffmpeg): all 647
+frames were extracted and grouped by their burned-in headers. The knee lift holds at frames
+**1 / 151 / 361 → t = 0.00 / 2.50 / 6.00 s**. No MP4 pixel becomes a runtime texture — the video is
+measurement only.
+
+### U2. What the two takes differ by (measured, not described)
+
+Both panels come from the same render pipeline at the same figure height (335 px crown-to-sole) and are
+already aligned on the planted rear shoe, so they subtract directly. Re-aligned on the sole
+(centre x 179.5, sole row 359), knee-lift hold:
+
+| band | more-lean minus subtle |
+| --- | --- |
+| hat → waist, alpha centroid | **−4.4 px = −1.3 %** of figure height |
+| head + torso centroid | **−5.0 px = −1.5 %** |
+| torso principal axis | **+2.6°** further back |
+| waist → sole centroid | **+0.1 px = 0.0 %** — legs and rear Clarks do not move |
+
+Poses 2–5 measure the same both ways (0.1–1.2 %, no consistent sign): **only the knee lift differs**, and
+it differs exactly as the owner remembers — the body above the waist settles back over the planted foot
+while the lead foot is up.
+
+### U3. Why a bake is the faithful recovery, and what it touches
+
+`box_01_knee_lift.png` is byte-identical (SHA-256 `66503f8e…`) to `Subtle lean knee-lift sprite.png` — the
+SUBTLE take. The more-lean original drawing is **not in this repository** (the `box-handoff-2026-11-13`
+folder, both alternate knee lifts there, the five-pose continuity sheet, `Feedback_Forward_Prepared_Transparent.zip`
+and the other worktrees were all checked); its only record is inside the 1600×540 video at 335 px, which
+is not a usable 1024×1536 texture.
+
+So **`tools/paint_lean_settle.py`** copies the delivery illustration through a per-row horizontal shift
+that is **0 at the waist row** (805) and smoothsteps to **−21.7 px = 1.8 % of the 1204 px figure** at the
+crown — the video's own measured lean:
+
+| file | crown shift at scale | role |
+| --- | --- | --- |
+| `box_01_knee_lift_lean50.png` | −11 px (50 %) | the authored in-between |
+| `box_01_knee_lift_lean100.png` | −22 px (100 %) | the selected take |
+
+Pixels are COPIED, never resampled (an integer row shift cannot blur the drawing); alpha is carried
+through, the opaque texel count is unchanged (310,706), the sole row 1406 is byte-identical, and canvas,
+pivot (424, 1406) and pixel scale are the pose's own — the anchor, the footprint and PART T's contact
+shadow therefore do not move. `--check` re-bakes and compares; `box_01_knee_lift_lean.json` records the
+source SHA-256, the measurements and the video provenance. `bake_night_fighter_grade.py` grades all seven
+frames and `--check` reports `night_grade: 7 frames, OK`.
+
+### U4. In PART T's timeline — the knee beat is three drawings, contact still tick 9
+
+`_rebuild_timing()` now splits the variant's OWN knee tick count across the three settle drawings:
+**A · 333 → 1 / 1 / 1**, **B · 423 and F · 432 → 1 / 1 / 2**, so B's extra load tick lands on the settled
+lean — the pose that longer hold exists to show. Stride, plant, contact and the rest keep their ticks, so
+every variant is still **9 startup ticks with palm contact on tick 9**, 4 active, 18 recovery, and the loop
+is 8 timeline entries and **0.74 s**. `_start_ticks` is `[0, 1, 2, 3, 6, 9, 13, 31]` (A) /
+`[0, 1, 2, 4, 6, 9, 13, 31]` (B) / `[0, 1, 2, 4, 7, 9, 13, 31]` (F).
+
+Playback is PART T's rate cycle, unchanged: boot 0.55× review, **S** steps 0.55× → 1.00× → **0.25× close
+review**, and `&rate=0.25` boots straight into the close review (`close_rate_query`, exact value only).
+At 1.00× the settle is three 60 Hz frames; at 0.25× it is twelve. Keys **1–8** hold the eight entries —
+**2** and **3** are the 50 % and full lean — and PREV/NEXT now walk 7 drawings.
+
+### U5. Checks, stills, exports
+
+* `sprite_stage_check` **327 / 0** (PART T's 317, +10). The re-based assertions are the honest part: the
+  variant holds are now asserted as knee-total + stride + plant (A 1+1+1 / 3 / 3, B 4-total with the
+  settled lean on 2, F the same), the start-tick tables above, contact's `durations[5]`, the stepped
+  drawing's authored tick 1, and the settle's own pixel measurements (crown/waist/sole, opaque count).
+* Suites: roster **505 / 0**, live match **676 / 0**, facing **310 / 0**, `animation_feel_audit`
+  **444 / 0 on one run and 443 / 1 on two others** — the SAME intermittent `feedback WALK facing -1`
+  foot-pin PART T recorded, unrelated to this loop (four runs were taken and one was clean).
+* `paint_lean_settle.py --check` OK (2 files), `bake_night_fighter_grade.py --check` 7 frames OK.
+* Stills, re-shot on THIS build so they carry PART T's grade and shadow: `qa/box_windup_lean_before_after.png`
+  (2552×1368 — ticks 0 / 1 / 2 / 3 / 6 / 9, the delivered windup above, "A TOUCH MORE LEAN" below; the
+  before row repeats the delivery drawing for ticks 1–2 because that is exactly what shipped) and
+  `qa/box_windup_lean_closeup.png` (the knee lift at 1:1, delivery vs full lean).
+* **Web Preview** `index.pck` **82,927,776 B** (PART T 78,739,108 + the two drawings and their graded
+  copies). **Production** `51,652,024 B` (+544 B of script): the new PNGs stay out of the `Web` preset
+  with the rest of `legacy_feedback/`.
+* Verified live in the cloud browser on the merged build: `FRAMES 7/7 PNGs · all imported`,
+  `box 0 · box_01_knee_lift_lean100.png 1024×1536 · tick 2 · 1.00× full match · PAUSED · night_painted ·
+  fighter light on`, `RATE: 0.25× CLOSE` after two S presses, `TIMING: A · 333`.
+* **Not verified here:** GPU rendering and other aspect ratios (1280×720 software WebGL only), and
+  whether the settle reads at 1.00× on a real 60 Hz display in person — that is the owner's call, which
+  is what 0.25× is for.

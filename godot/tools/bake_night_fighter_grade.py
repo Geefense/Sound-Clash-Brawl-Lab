@@ -48,6 +48,10 @@ PIVOT_SIZE_PACK = REFERENCE_HEIGHT_M / 488.0        # the aligned pack's 488 px 
 # The scene's own FRAMES table, pivot for pivot: (file, pivot x, pivot y, pixel size).
 FRAMES = [
     ("box_01_knee_lift.png", 424.0, 1406.0, PIVOT_SIZE_WINDUP),
+    # PART T: the knee-lift settle steps. Same canvas, same pivot, same scale as the pose they
+    # settle from, so they grade and place exactly like it.
+    ("box_01_knee_lift_lean50.png", 424.0, 1406.0, PIVOT_SIZE_WINDUP),
+    ("box_01_knee_lift_lean100.png", 424.0, 1406.0, PIVOT_SIZE_WINDUP),
     ("box_02_stride_out.png", 220.0, 1351.0, PIVOT_SIZE_WINDUP),
     ("box_03_plant.png", 218.5, 1356.0, PIVOT_SIZE_WINDUP),
     ("box_04_contact.png", 901.0, 898.0, PIVOT_SIZE_PACK),
@@ -133,6 +137,8 @@ def body_axis_x(alpha):
 
 
 def grade(src, pivot_x, pivot_y, px):
+    # The rim is weighted by WORLD HEIGHT above the frame's own sole row; the settle steps share
+    # the knee lift's pivot, so their warm edge lands on the hat exactly where it does on it.
     rgb = src[..., :3].astype(np.float32) / 255.0
     alpha = src[..., 3].astype(np.float32) / 255.0
     luma = rgb @ LUMA

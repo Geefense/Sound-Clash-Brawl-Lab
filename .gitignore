@@ -73,3 +73,6 @@ __pycache__/
 # and the small companions if the branch-served build is retired together with them.
 # docs/index.pck
 # docs/index.wasm
+
+# Local Godot Web exports written by tools/export commands (never committed).
+build/

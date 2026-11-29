@@ -34,7 +34,9 @@ const TOLERANCE_PX := 1.0
 ## Both are the live 3D Feedback's 1.542 m, so neither set is normalised away.
 const PACK_PIXEL_SIZE := 1.542 / 488.0
 const PITCHER_PIXEL_SIZE := 1.542 / 1204.0
-const BOX_FIGURE_PX := [1204.0, 1156.0, 1182.0, 487.0, 486.0]
+## Crown-to-sole drawn height per loop entry, in the same order as the scene's `FRAMES`:
+## knee lift (delivery pose, 50 % lean, full lean), stride out, plant, contact, follow, rest.
+const BOX_FIGURE_PX := [1204.0, 1204.0, 1204.0, 1156.0, 1182.0, 487.0, 486.0, 486.0]
 ## The mounted 2D walls' declared placement (the scene's `SPEAKER_WALL_X` / `SPEAKER_WALL_Z`).
 ## The height, sole row and scale are NOT repeated here: they are measured off the delivered PNG
 ## below, which is what makes this a check rather than a restatement.
@@ -194,10 +196,11 @@ func _check_boot_routing() -> void:
 ## walk PNGs are asserted ABSENT from the loop's table, because the BOX-only preview no longer
 ## preloads them.
 func _check_textures(stage) -> void:
-	var paths := ["box_01_knee_lift.png", "box_02_stride_out.png", "box_03_plant.png",
+	var paths := ["box_01_knee_lift.png", "box_01_knee_lift_lean50.png",
+		"box_01_knee_lift_lean100.png", "box_02_stride_out.png", "box_03_plant.png",
 		"box_04_contact.png", "box_05_followthrough.png"]
 	var table: Dictionary = stage.get("FRAME_TEXTURES")
-	_check(table.size() == 5, "the five pitcher BOX PNGs are statically preloaded (%d entries)"
+	_check(table.size() == 7, "the seven pitcher BOX PNGs are statically preloaded (%d entries)"
 		% table.size())
 	for gone in ["idle_01.png", "walk_01_contact_a.png", "walk_02_pass_a.png",
 			"walk_03_contact_b.png", "walk_04_pass_b.png"]:
@@ -215,9 +218,9 @@ func _check_textures(stage) -> void:
 	for t in live:
 		if t == null or t is PlaceholderTexture2D or t.get_width() <= 0:
 			no_placeholder = false
-	_check(live.size() == 6 and no_placeholder,
-		"the timeline holds %d entries (five drawings), none a PlaceholderTexture2D" % live.size())
-	_check(String(stage.get("_load_summary")).begins_with("FRAMES 5/5"),
+	_check(live.size() == 8 and no_placeholder,
+		"the timeline holds %d entries (seven drawings), none a PlaceholderTexture2D" % live.size())
+	_check(String(stage.get("_load_summary")).begins_with("FRAMES 7/7"),
 		"HUD frame summary reports every PNG imported (%s)" % stage.get("_load_summary"))
 
 
@@ -225,16 +228,19 @@ func _check_timeline(stage) -> void:
 	var labels: Array = []
 	for label in stage.get("_labels"):
 		labels.append(String(label))
-	var want := ["box 0", "box 1", "box 2", "box 3", "box 4", "rest 0"]
+	var want := ["box 0", "box 0", "box 0", "box 1", "box 2", "box 3", "box 4", "rest 0"]
 	_check(labels == want,
-		"the loop is the five BOX poses plus one rest beat, and nothing else (%s)" % [labels])
+		"the loop is the five BOX poses (the knee lift in three settle steps) plus one rest beat (%s)"
+			% [labels])
 	var total := float(stage.get("loop_seconds"))
 	_check(total > 0.70 and total < 0.80,
 		"loop is %.3f s (BOX → rest beat → BOX again, not the old 1.88 s idle/walk cycle)" % total)
 	var durations: PackedFloat32Array = stage.get("_durations")
-	_check(is_equal_approx(durations[0], 3.0 / 60.0) and is_equal_approx(durations[3], 4.0 / 60.0)
-		and is_equal_approx(durations[4], 18.0 / 60.0) and is_equal_approx(durations[5], 0.2273),
-		"holds preserve the authored 9/4/18 BOX ticks plus a half-beat rest")
+	_check(is_equal_approx(durations[0], 1.0 / 60.0) and is_equal_approx(durations[1], 1.0 / 60.0)
+		and is_equal_approx(durations[2], 1.0 / 60.0) and is_equal_approx(durations[3], 3.0 / 60.0)
+		and is_equal_approx(durations[5], 4.0 / 60.0) and is_equal_approx(durations[6], 18.0 / 60.0)
+		and is_equal_approx(durations[7], 0.2273),
+		"holds preserve the authored 9/4/18 BOX ticks plus a half-beat rest (1 tick per settle step)")
 	# The walk keys carried the preview actor's travel; with them gone no frame may move the root.
 	var walk := PackedByteArray(stage.get("_walk_flags"))
 	var walk_frames := 0
@@ -268,6 +274,10 @@ func _check_timeline(stage) -> void:
 	stage.call("toggle_speed")
 	_check(is_equal_approx(float(stage.call("playback_rate")), 0.55),
 		"the cycle closes back on 0.55× review speed")
+	_check(stage.call("close_rate_query", "?sprite=1&shot=night_painted&play=1&rate=0.25")
+		and not stage.call("close_rate_query", "?rate=0.5")
+		and not stage.call("close_rate_query", "?rate"),
+		"`&rate=0.25` is the only value that boots the close review (the settle's inspection rate)")
 
 
 func _check_pivots(stage) -> void:
@@ -324,8 +334,9 @@ func _check_pivots(stage) -> void:
 	_check(scale_ok,
 		"every frame declares its canvas scale (pack/walk %.6f m/px, pitcher set %.6f m/px)"
 			% [PACK_PIXEL_SIZE, PITCHER_PIXEL_SIZE])
-	_check(pitcher_frames == 3,
-		"only the three 1024×1536 windup poses rescale; idle, walk, contact and recovery keep the pack's")
+	_check(pitcher_frames == 5,
+		"only the five 1024×1536 windup drawings (three settle steps, stride out, plant) rescale; "
+		+ "contact and recovery keep the pack's")
 	# Life size, not stretched: the standing knee lift is 1.542 m and the lunge poses sit in a
 	# human range instead of every frame being normalised to the same height.
 	var heights := PackedStringArray()
@@ -353,33 +364,84 @@ func _check_box(stage) -> void:
 	var labels: PackedStringArray = stage.get("_labels")
 	var textures: Array = stage.get("_textures")
 	var durations: PackedFloat32Array = stage.get("_durations")
-	_check(labels.size() == 6, "the loop holds six entries: five BOX poses + the rest beat (%d)"
+	_check(labels.size() == 8, "the loop holds eight entries: seven BOX drawings + the rest beat (%d)"
 		% labels.size())
-	if labels.size() != 6:
+	if labels.size() != 8:
 		return
 	var names := PackedStringArray()
-	for i in range(0, 5):
+	for i in range(0, 7):
 		names.append(String((textures[i] as Texture2D).resource_path).get_file())
-	var want := PackedStringArray(["box_01_knee_lift.png", "box_02_stride_out.png",
-		"box_03_plant.png", "box_04_contact.png", "box_05_followthrough.png"])
+	var want := PackedStringArray(["box_01_knee_lift.png", "box_01_knee_lift_lean50.png",
+		"box_01_knee_lift_lean100.png", "box_02_stride_out.png", "box_03_plant.png",
+		"box_04_contact.png", "box_05_followthrough.png"])
 	_check(names == want,
-		"BOX is the five-pose pitcher sequence in the reference order (%s)" % ", ".join(names))
-	var tags := PackedStringArray(["box 0", "box 1", "box 2", "box 3", "box 4"])
-	_check(labels.slice(0, 5) == tags, "the five BOX entries open the loop as box 0…4 (%s)"
-		% ", ".join(labels.slice(0, 5)))
+		"BOX is the pitcher sequence in the reference order, knee lift settling in three steps (%s)"
+			% ", ".join(names))
+	var tags := PackedStringArray(["box 0", "box 0", "box 0", "box 1", "box 2", "box 3", "box 4"])
+	_check(labels.slice(0, 7) == tags, "the seven BOX entries open the loop as box 0…4 (%s)"
+		% ", ".join(labels.slice(0, 7)))
 
-	var startup := float(durations[0]) + float(durations[1]) + float(durations[2])
+	# ---- PART T: the knee lift settles into the owner's chosen take ("A TOUCH MORE LEAN") ----
+	# Measured on the DRAWINGS, not on the table: the three steps share one canvas, one pivot and
+	# one sole row, and only the body above the waist travels — leftward, over the planted rear
+	# Clarks, by the lean the comparison video records.
+	var settle_sole_ok := true
+	var settle_pivot_ok := true
+	for i in 3:
+		var img: Image = (textures[i] as Texture2D).get_image()
+		var box := _alpha_bbox(img, 0.22)
+		if box.size.x <= 0 or box.size.y <= 0:
+			settle_sole_ok = false
+		var pivots: Array = stage.get("_pivots")
+		if not (pivots[i] as Vector2).is_equal_approx(pivots[0] as Vector2):
+			settle_pivot_ok = false
+		if (textures[i] as Texture2D).get_size() != (textures[0] as Texture2D).get_size():
+			settle_sole_ok = false
+	_check(settle_sole_ok and settle_pivot_ok,
+		"the three knee-lift steps share one canvas, one pivot and one sole row")
+
+	var tops := PackedInt32Array()
+	var lefts := PackedInt32Array()
+	var bottoms := PackedInt32Array()
+	for i in 3:
+		var img: Image = (textures[i] as Texture2D).get_image()
+		var box := _alpha_bbox(img, 0.22)
+		tops.append(box.position.y)
+		lefts.append(box.position.x)
+		bottoms.append(box.position.y + box.size.y)
+	_check(bottoms[0] == bottoms[1] and bottoms[1] == bottoms[2] and tops[0] == tops[1]
+		and tops[1] == tops[2],
+		"the settle moves no sole row and no crown row (bottoms %s, tops %s)" % [bottoms, tops])
+	var lean_step: int = lefts[0] - lefts[2]
+	_check(lefts[1] < lefts[0] and lefts[2] < lefts[1] and lean_step >= 16 and lean_step <= 28,
+		"the body settles left over the rear Clarks in two steps (%.0f %% → %.0f %% → %.0f %%, "
+			% [0.0, 100.0 * float(lefts[0] - lefts[1]) / float(lean_step),
+				100.0 * float(lefts[0] - lefts[2]) / float(lean_step)]
+		+ "crown edge %d px left of the delivery pose)" % lean_step)
+	var lean_manifest: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://assets/sprites/legacy_feedback/box_01_knee_lift_lean.json"))
+	_check(not lean_manifest.is_empty() and lean_manifest.has("video")
+		and String(lean_manifest["video"]["panel_take"]) == "A TOUCH MORE LEAN",
+		"box_01_knee_lift_lean.json records the take the pair was measured from")
+	_check(not lean_manifest.is_empty() and (lean_manifest.get("steps", []) as Array).size() == 2
+		and (lean_manifest["steps"][1] as Dictionary).get("problems", ["x"]).is_empty(),
+		"the bake reports both steps and no open problems (tools/paint_lean_settle.py)")
+
+	var startup := 0.0
+	for i in range(0, 5):
+		startup += float(durations[i])
 	_check(absf(startup - 9.0 / 60.0) <= 0.0002,
-		"windup is 9 startup ticks over three poses (%0.1f ms = 3 × 50 ms)" % (startup * 1000.0))
-	_check(absf(float(durations[3]) - 4.0 / 60.0) <= 0.0002,
-		"palm contact holds 4 active ticks (%0.1f ms)" % (float(durations[3]) * 1000.0))
-	_check(absf(float(durations[4]) - 18.0 / 60.0) <= 0.0002,
-		"follow-through holds 18 recovery ticks (%0.1f ms)" % (float(durations[4]) * 1000.0))
+		"windup is 9 startup ticks over five drawings (%0.1f ms = 3 × 1 + 2 × 3 ticks)"
+			% (startup * 1000.0))
+	_check(absf(float(durations[5]) - 4.0 / 60.0) <= 0.0002,
+		"palm contact holds 4 active ticks (%0.1f ms)" % (float(durations[5]) * 1000.0))
+	_check(absf(float(durations[6]) - 18.0 / 60.0) <= 0.0002,
+		"follow-through holds 18 recovery ticks (%0.1f ms)" % (float(durations[6]) * 1000.0))
 
 	var contact_start := startup
 	var into_box := contact_start
 	_check(absf(into_box - 9.0 / 60.0) <= 0.0002 and into_box < 10.0 / 60.0
-		and names[3].begins_with("box_04_contact"),
+		and names[5].begins_with("box_04_contact"),
 		"palm contact begins exactly on tick 9, the first active tick (%0.2f ms into BOX)"
 			% (into_box * 1000.0))
 
@@ -388,9 +450,9 @@ func _check_box(stage) -> void:
 		if String((textures[i] as Texture2D).resource_path).ends_with("guard_01.png"):
 			guard_trailing = true
 	_check(not guard_trailing, "the trailing 08_block / guard_01 pose is gone from the loop")
-	_check(labels[4] == "box 4" and labels[5] == "rest 0" and labels[0] == "box 0",
+	_check(labels[6] == "box 4" and labels[7] == "rest 0" and labels[0] == "box 0",
 		"the follow-through holds a clean rest beat, then the loop repeats the knee lift")
-	_check(textures[5] == textures[4],
+	_check(textures[7] == textures[6],
 		"the rest beat reuses the follow-through texture, so the hold swaps nothing and allocates nothing")
 
 
@@ -403,22 +465,25 @@ func _check_box_variants(stage) -> void:
 	_check(String(stage.get("box_variant")) == "333",
 		"A · 333 is the default timing (%s)" % stage.call("box_variant_label"))
 	var durations: PackedFloat32Array = stage.get("_durations")
-	_check(is_equal_approx(durations[0], 3.0 / 60.0) and is_equal_approx(durations[1], 3.0 / 60.0)
-		and is_equal_approx(durations[2], 3.0 / 60.0),
-		"A holds the knee lift / stride / plant for 3 / 3 / 3 ticks")
+	_check(is_equal_approx(durations[0] + durations[1] + durations[2], 3.0 / 60.0)
+		and is_equal_approx(durations[0], 1.0 / 60.0) and is_equal_approx(durations[1], 1.0 / 60.0)
+		and is_equal_approx(durations[2], 1.0 / 60.0)
+		and is_equal_approx(durations[3], 3.0 / 60.0) and is_equal_approx(durations[4], 3.0 / 60.0),
+		"A spends its 3 knee ticks one per settle drawing, then 3 + 3 for the stride and plant")
 
 	# B: the extra tick is held on the PEAK KNEE LIFT drawing, and the stride is a 2-tick flash.
 	stage.call("cycle_box_variant")
 	_check(String(stage.get("box_variant")) == "423", "the HUD timing control switches to B · 423")
-	_check(is_equal_approx(durations[0], 4.0 / 60.0) and is_equal_approx(durations[1], 2.0 / 60.0)
-		and is_equal_approx(durations[2], 3.0 / 60.0),
-		"B holds 4 / 2 / 3: the extra tick is on box_01_knee_lift, the stride is two ticks")
+	_check(is_equal_approx(durations[0] + durations[1] + durations[2], 4.0 / 60.0)
+		and is_equal_approx(durations[2], 2.0 / 60.0)
+		and is_equal_approx(durations[3], 2.0 / 60.0) and is_equal_approx(durations[4], 3.0 / 60.0),
+		"B's extra knee tick lands on the SETTLED lean (2 ticks), and the stride is a two-tick flash")
 	var starts: PackedInt32Array = stage.get("_start_ticks")
-	_check(starts == PackedInt32Array([0, 4, 6, 9, 13, 31]),
-		"B's drawings start on ticks 0 / 4 / 6 / 9 / 13 and the rest on 31 (%s)" % [starts])
+	_check(starts == PackedInt32Array([0, 1, 2, 4, 6, 9, 13, 31]),
+		"B's drawings start on ticks 0 / 1 / 2 / 4 / 6 / 9 / 13 and the rest on 31 (%s)" % [starts])
 	_check(int(stage.call("box_startup_ticks")) == 9,
 		"B still has 9 startup ticks and palm contact on tick 9, the first active tick")
-	_check(is_equal_approx(durations[3], 4.0 / 60.0) and is_equal_approx(durations[4], 18.0 / 60.0),
+	_check(is_equal_approx(durations[5], 4.0 / 60.0) and is_equal_approx(durations[6], 18.0 / 60.0),
 		"B keeps 4 active and 18 recovery ticks")
 
 	# The HUD cycle is A ↔ B only: the fallback must never appear from a press.
@@ -430,7 +495,7 @@ func _check_box_variants(stage) -> void:
 	# The fallback: same drawings, same total, a 2-tick final airborne hold.
 	stage.call("set_box_variant", "432")
 	starts = stage.get("_start_ticks")
-	_check(String(stage.get("box_variant")) == "432" and starts == PackedInt32Array([0, 4, 7, 9, 13, 31]),
+	_check(String(stage.get("box_variant")) == "432" and starts == PackedInt32Array([0, 1, 2, 4, 7, 9, 13, 31]),
 		"F · 432 holds 4 / 3 / 2 and still puts contact on tick 9 (%s)" % [starts])
 	_check(int(stage.call("box_startup_ticks")) == 9,
 		"all three variants share the 9-tick startup")
@@ -496,7 +561,12 @@ func _check_contact_shadow(stage) -> void:
 	stage.call("_apply_contact_shadow")
 	_check(absf(core.position.x - float(anchors[0]["anchor_x"])) < 0.002,
 		"the knee lift's darkest core sits on the planted rear sole")
+	# PART U: the knee beat's three drawings are one pose, so they share the knee lift's anchor.
 	stage.call("still_at", 2)
+	stage.call("_apply_contact_shadow")
+	_check(absf(core.position.x - float(anchors[0]["anchor_x"])) < 0.002,
+		"the settled lean keeps the knee lift's core on the planted rear sole")
+	stage.call("still_at", 4)
 	stage.call("_apply_contact_shadow")
 	_check(absf(core.position.x - float(anchors[2]["anchor_x"])) < 0.002,
 		"the plant's core stays on the REAR sole while the lead sole is still 9.6 cm up")
@@ -505,11 +575,11 @@ func _check_contact_shadow(stage) -> void:
 	# darkest weight on the rear foot while the lead takes over.
 	stage.call("set_box_variant", "333")
 	stage.set("shadow_transfer_ticks", 2)
-	stage.call("still_at", 3)
+	stage.call("still_at", 5)
 	stage.call("_apply_contact_shadow")
 	_check(is_equal_approx(float(stage.call("authored_tick")), 9.0),
 		"contact holds on authored tick 9")
-	var hold := float((stage.get("_durations") as PackedFloat32Array)[3])
+	var hold := float((stage.get("_durations") as PackedFloat32Array)[5])
 	stage.set("_frame_age", hold * 0.12)
 	stage.call("_apply_contact_shadow")
 	var state: Dictionary = stage.call("shadow_state")
@@ -729,12 +799,15 @@ func _check_stage_pass(stage) -> void:
 	_check(not bool(stage.call("deck_footprint_visible")), "D again hides the footprint marker")
 
 	# ---- QA stills: the exact frame and authored tick a capture names ----
-	var t_plant: int = stage.call("still_at", 2)
-	_check(t_plant == 6 and int(stage.get("_cursor")) == 2 and bool(stage.get("paused")),
-		"still 3 holds box_03_plant.png (the lead foot lands) at authored tick 6")
-	var t_contact: int = stage.call("still_at", 3)
-	_check(t_contact == 9 and int(stage.get("_cursor")) == 3,
-		"still 4 holds box_04_contact.png (palm contact) at authored tick 9")
+	var t_plant: int = stage.call("still_at", 4)
+	_check(t_plant == 6 and int(stage.get("_cursor")) == 4 and bool(stage.get("paused")),
+		"still 5 holds box_03_plant.png (the lead foot lands) at authored tick 6")
+	var t_contact: int = stage.call("still_at", 5)
+	_check(t_contact == 9 and int(stage.get("_cursor")) == 5,
+		"still 6 holds box_04_contact.png (palm contact) at authored tick 9")
+	var t_settle: int = stage.call("still_at", 2)
+	_check(t_settle == 2 and int(stage.get("_cursor")) == 2,
+		"still 3 holds the full-lean knee lift on authored tick 2")
 	stage.call("still_at", 0)
 	_check(int(stage.get("tick")) == 0 and String(stage.call("_status_line")).contains("box_01_knee_lift.png"),
 		"still 1 returns to the knee lift at tick 0 (%s)" % stage.call("_status_line"))
@@ -906,7 +979,7 @@ func _check_controls(stage) -> void:
 	_check(bool(stage.get("paused")), "pause holds the loop")
 	var before := int(stage.get("_cursor"))
 	stage.call("step_frame", 1)
-	_check(int(stage.get("_cursor")) == (before + 1) % 5,
+	_check(int(stage.get("_cursor")) == (mini(before, 6) + 1) % 7,
 		"next steps exactly one DRAWING (the rest beat is not a press of its own)")
 	stage.call("step_frame", -1)
 	_check(int(stage.get("_cursor")) == before, "previous steps back one drawing")
@@ -915,8 +988,8 @@ func _check_controls(stage) -> void:
 	stage.call("step_frame", 1)
 	var starts: PackedInt32Array = stage.get("_start_ticks")
 	_check(int(stage.get("tick")) == starts[int(stage.get("_cursor"))]
-		and int(stage.get("tick")) == 3,
-		"a stepped drawing reports its authored start tick (%d)" % int(stage.get("tick")))
+		and int(stage.get("tick")) == 1,
+		"a stepped drawing reports its authored start tick (%d) — here the 50 %% lean" % int(stage.get("tick")))
 	stage.call("toggle_pause")
 	_check(not bool(stage.get("paused")), "pause resumes the loop")
 	stage.call("toggle_ghost")
@@ -1176,8 +1249,8 @@ func _check_night_mockup(stage) -> void:
 	await process_frame
 	var hud = stage.get("hud")
 	_check(bool(stage.get("paused")) and int(stage.get("_cursor")) == int(stage.get("shot_frame")),
-		"the shot holds the BOX PLANT frame (timeline index %d)" % int(stage.get("shot_frame")))
-	_check(int(stage.get("shot_frame")) == 3 and int(stage.get("tick")) == 9,
+		"the shot holds the palm-contact frame (timeline index %d)" % int(stage.get("shot_frame")))
+	_check(int(stage.get("shot_frame")) == 5 and int(stage.get("tick")) == 9,
 		"shot_frame resolves to box_04_contact.png at authored tick 9 (index %d, tick %d) — "
 			% [stage.get("shot_frame"), stage.get("tick")]
 		+ "the first frame whose LEAD sole is on the sand")
@@ -1379,7 +1452,7 @@ func _check_night_painted_light(stage) -> void:
 	var sprite := stage.get("sprite") as Sprite3D
 	var originals: Array = stage.get("_textures")
 	var graded: Array = stage.get("_textures_night")
-	# Six timeline entries (the rest beat re-uses the follow-through), five distinct drawings.
+	# Eight timeline entries (the rest beat re-uses the follow-through), seven distinct drawings.
 	_check(graded.size() == originals.size() and graded.size() >= 5,
 		"every BOX entry has a graded copy to swap to (%d/%d)"
 			% [graded.size(), originals.size()])
@@ -1445,7 +1518,7 @@ func _check_night_painted_light(stage) -> void:
 	var files: PackedStringArray = PackedStringArray()
 	var worst_pivot := 0.0
 	var silhouette_ok := true
-	for i in mini(5, originals.size()):
+	for i in mini(7, originals.size()):
 		var record: Dictionary = {}
 		for entry in manifest.get("frames", []):
 			if str(entry.get("file", "")).begins_with(String(originals[i].resource_path).get_file()):
@@ -1477,7 +1550,7 @@ func _check_night_painted_light(stage) -> void:
 
 	# What the grade is FOR, measured on the delivered pair of the contact frame: broad highlights
 	# down, the burgundy jacket held, the shadows cooler, and a warm edge up at the crown.
-	var contact := 3
+	var contact := 5
 	var m := _night_grade_metrics((originals[contact] as Texture2D).get_image(),
 		(graded[contact] as Texture2D).get_image())
 	var hi_ratio := float(m["highlight_after"]) / maxf(float(m["highlight_before"]), 0.001)

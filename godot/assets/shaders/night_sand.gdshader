@@ -37,6 +37,23 @@ uniform float wet_start_z = -9.8;
 uniform float wet_end_z = -12.5;
 // Exposure compensation for the emitted wet band, so it lands on the painting's colour on screen.
 uniform float wet_gain = 1.07;
+// NIGHT MOCKUP SEAM (2026-11-29): the `night_mockup` profile hangs the Night plate on its own
+// plane, so the playable floor's FAR EDGE meets the plate at a known screen row. `seam_colour`
+// is the plate's own colour sampled at that row, and the last `seam_start_z`…`seam_end_z`
+// metres of floor converge onto it, so the join has no luminance step. `seam_strength` is 0.0
+// for every other preset and for the production Night pass — this changes nothing until the
+// profile is on.
+uniform vec3 seam_colour : source_color = vec3(0.498, 0.690, 0.757);
+uniform float seam_strength = 0.0;
+uniform float seam_start_z = -10.9;
+uniform float seam_end_z = -12.5;
+// NIGHT MOCKUP FOREGROUND (2026-11-29): the approved composition's sand darkens and warms as it
+// comes toward the lens. This is the same idea in world Z, gated by `near_strength` so only the
+// mockup profile draws it: 0.0 everywhere else, including the production Night pass.
+uniform vec3 near_colour : source_color = vec3(0.52, 0.33, 0.24);
+uniform float near_strength = 0.0;
+uniform float near_start_z = -7.0;
+uniform float near_end_z = 0.8;
 
 varying float world_z;
 
@@ -47,8 +64,13 @@ void vertex() {
 void fragment() {
 	float g = mix(grain_min, grain_max, texture(grain, UV * grain_scale).r);
 	float wet = 1.0 - smoothstep(wet_end_z, wet_start_z, world_z);
-	ALBEDO = dry_albedo * g * (1.0 - wet);
-	EMISSION = dry_glow * g * (1.0 - wet) + wet_colour * wet * wet_gain;
+	float seam = smoothstep(seam_start_z, seam_end_z, world_z) * seam_strength;
+	vec3 warm = dry_glow * g * (1.0 - wet);
+	vec3 cool = wet_colour * wet * wet_gain;
+	float near = smoothstep(near_start_z, near_end_z, world_z) * near_strength;
+	vec3 lit = mix(warm + cool, near_colour * (0.80 + 0.20 * g), near);
+	ALBEDO = dry_albedo * g * (1.0 - wet) * (1.0 - seam);
+	EMISSION = mix(lit, seam_colour, seam);
 	ROUGHNESS = 1.0;
 	// No specular lobe: on a large flat floor it only reflects the blue key, which is what had
 	// the sand reading as pale cyan water.

@@ -101,6 +101,7 @@ func _run() -> void:
 	_check_box(stage)
 	await _check_night(stage)
 	await _check_stage_pass(stage)
+	await _check_night_mockup(stage)
 	await _check_camera(stage)
 	_check_gates(stage)
 	await _check_speaker_walls(stage)
@@ -765,6 +766,316 @@ func _check_capture(stage) -> void:
 				% [img.get_width() if img else 0, img.get_height() if img else 0])
 	_check(FileAccess.file_exists("user://sprite_stage_contact.png"),
 		"strip saved to user://sprite_stage_contact.png")
+
+
+# =========================================================================
+# Night composition mockup (owner's approved Night shot, 2026-11-29)
+# =========================================================================
+
+## The `night_mockup` StageLayout profile: OFF at boot, placed by projection against the
+## reference painting's own measured boxes, lit by four lights, and reversible.
+##
+## Every number here comes from the live node or the delivered files — the solver's output is
+## compared to the painting's targets, the props' own seated AABBs are compared to the solved
+## heights, the plate's pixels are sampled for the seam, and the plate's horizon row is checked
+## against the reference's. What it cannot prove is the RENDERED look (there is no GPU here).
+func _check_night_mockup(stage) -> void:
+	print("\n-- night composition mockup (profile %s) --" % StageLayout.PROFILE_NIGHT_MOCKUP)
+	var layout: Dictionary = stage.call("night_mockup_layout")
+	var root: Node3D = stage.get("night_mockup_root")
+	_check(root != null, "the mockup set is built once at boot (its own root node)")
+	# OFF by default: nothing of it draws, the painted quad and the 2D walls are still the stage.
+	var sky: Node3D = stage.get("arena").get_node_or_null("SkyBackdrop")
+	_check(not bool(stage.get("night_mockup_on")) and not bool(stage.call("night_mockup_visible")),
+		"the profile is OFF at boot (production layout on screen)")
+	_check(root != null and not root.visible and sky != null and sky.visible,
+		"OFF draws no mockup prop and keeps the arena's painted backdrop")
+	_check(stage.get("speaker_walls") != null and (stage.get("speaker_walls") as Node3D).visible,
+		"OFF keeps the 2D stand-in walls exactly as they were")
+
+	# The production layout is untouched by the profile: the shared solver returns the identical
+	# dictionary before and after a full on/off cycle, and the gates/camera never move.
+	var booth_size := Vector3(0.947, 0.659, 0.630)
+	var speaker_size := Vector3(1.682, 1.899, 0.575)
+	var before := str(StageLayout.compute(booth_size, speaker_size))
+	var walls_before := str(stage.call("wall_layout"))
+	var px_before: float = (stage.get("sprite") as Sprite3D).pixel_size
+	var durations_before := str(stage.get("_durations"))
+	var pivots_before := str(stage.get("_pivots"))
+
+	_check(not layout.is_empty(), "the set was solved from the delivered AABBs")
+	if layout.is_empty():
+		return
+	_check(String(layout["profile"]) == String(StageLayout.PROFILE_NIGHT_MOCKUP),
+		"the layout names its own profile (%s), not the production one" % layout["profile"])
+
+	# ---- target vs projected --------------------------------------------------------------
+	var tol := float(StageLayout.NIGHT_TARGET_TOLERANCE)
+	var stack_box := StageLayout.NIGHT_STACK_BOX
+	var rack_box := StageLayout.NIGHT_RACK_BOX
+	print("    target vs projected (frame fractions; tolerance %.2f)" % tol)
+	print("      %-18s %-8s %-8s %-8s" % ["key point", "target", "projected", "error"])
+	var rows := [
+		["ground line", float(StageLayout.NIGHT_GROUND_ROW), float(layout["stack_base_row"])],
+		["stack top", float(stack_box.y), float(layout["stack_top_row"])],
+		["stack left", float(stack_box.x), float(layout["stack_left_col"])],
+		["stack right", float(stack_box.z), float(layout["stack_right_col"])],
+		["rack top", float(rack_box.y), float(layout["rack_top_row"])],
+		["rack base", float(rack_box.w), float(layout["rack_base_row"])],
+		["rack centre", (float(rack_box.x) + float(rack_box.z)) * 0.5,
+			(float(layout["rack_left_col"]) + float(layout["rack_right_col"])) * 0.5],
+		["rack left", float(rack_box.x), float(layout["rack_left_col"])],
+		["rack right", float(rack_box.z), float(layout["rack_right_col"])],
+	]
+	for row in rows:
+		print("      %-18s %-8.4f %-8.4f %-8.4f" % [row[0], row[1], row[2], absf(float(row[2]) - float(row[1]))])
+	_check(absf(float(layout["stack_base_row"]) - float(StageLayout.NIGHT_GROUND_ROW)) <= 0.005,
+		"the shared ground line lands on the painting's 0.713 (%.4f)" % layout["stack_base_row"])
+	_check(absf(float(layout["rack_base_row"]) - float(layout["stack_base_row"])) <= 0.001,
+		"the racks and the stacks stand on ONE ground line (%.4f / %.4f)"
+			% [layout["stack_base_row"], layout["rack_base_row"]])
+	var stack_ok := absf(float(layout["stack_top_row"]) - float(stack_box.y)) <= tol \
+		and absf(float(layout["stack_left_col"]) - float(stack_box.x)) <= tol \
+		and absf(float(layout["stack_right_col"]) - float(stack_box.z)) <= tol
+	_check(stack_ok, "both stacks project inside the painting's box +/-%.0f %% (top %.3f, x %.3f…%.3f)"
+		% [tol * 100.0, layout["stack_top_row"], layout["stack_left_col"], layout["stack_right_col"]])
+	_check(absf(float(layout["rack_top_row"]) - float(rack_box.y)) <= tol,
+		"the rack's top line lands on the painting's 0.505 (%.4f)" % layout["rack_top_row"])
+	# The rack's WIDTH cannot hit its painted box at the same ground line: the delivered GLB is
+	# 2.085:1 and the painted rack is 2.413:1, so one of the two must give. The height (the
+	# skyline the shot reads) is what is matched. This check asserts the placement is the BEST
+	# available compromise for the delivered aspect, not that the impossible was achieved.
+	var rack_w_err := absf(float(layout["rack_left_col"]) - float(rack_box.x))
+	var rack_h_px := (float(rack_box.w) - float(rack_box.y)) * VIEW.y
+	var best_w_err := (float(layout["rack_painted_aspect"]) - float(layout["rack_aspect_m"])) \
+		* rack_h_px / VIEW.x * 0.5
+	_check(rack_w_err <= best_w_err + 0.002,
+		"the rack is as wide as its delivered 2.085:1 AABB allows at the painted height "
+		+ "(width error %.3f, best %.3f; painted rack is %.3f:1)"
+			% [rack_w_err, best_w_err, layout["rack_painted_aspect"]])
+	_check(absf((float(layout["rack_left_col"]) + float(layout["rack_right_col"])) * 0.5 - 0.5) <= tol,
+		"the rack is centred on the yard (x %.4f…%.4f)" % [layout["rack_left_col"], layout["rack_right_col"]])
+	_check(float(layout["clear_strip_m"]) >= StageLayout.NIGHT_CLEAR_STRIP_M,
+		"open sand strip in front of the fighters is %.2f m (>= %.1f m)"
+			% [layout["clear_strip_m"], StageLayout.NIGHT_CLEAR_STRIP_M])
+	_check(float(layout["stack_scale"]) <= StageLayout.NIGHT_PERSPECTIVE_SCALE_MAX \
+		and float(layout["rack_scale"]) <= StageLayout.NIGHT_PERSPECTIVE_SCALE_MAX,
+		"perspective scale stays under the %.1fx cap (stack %.3f, rack %.3f)"
+			% [StageLayout.NIGHT_PERSPECTIVE_SCALE_MAX, layout["stack_scale"], layout["rack_scale"]])
+	_check(is_equal_approx(float(layout["stack_yaw_deg"]), StageLayout.NIGHT_STACK_YAW_DEG)
+		and is_equal_approx(StageLayout.mirror_into_empty_rasta_slot(StageLayout.NIGHT_STACK_YAW_DEG),
+			-StageLayout.NIGHT_STACK_YAW_DEG),
+		"stacks use the inward three-quarter yaw and its mirror (rotation, never -scale)")
+	_check(is_equal_approx(float(layout["ground_z"]), float(layout["stack_z"]))
+		and is_equal_approx(float(layout["rack_z"]), float(layout["stack_z"])),
+		"one depth for the whole set (z %.3f)" % layout["ground_z"])
+
+	# ---- the delivered props, seated -------------------------------------------------------
+	var left: PropLoader = stage.get("night_mockup_stack_left")
+	var right: PropLoader = stage.get("night_mockup_stack_right")
+	var rack: PropLoader = stage.get("night_mockup_rack")
+	_check(left != null and not left.is_empty() and right != null and not right.is_empty(),
+		"both 3D Jamaican towers load from the delivered jamaican_speaker.glb")
+	_check(rack != null and not rack.is_empty(),
+		"the centre is the delivered amp-and-turntable rack (dj_rack.glb), not the thatched booth")
+	if left == null or rack == null:
+		return
+	print("    delivered AABBs: stack %s, rack %s" % [left.measured_aabb.size, rack.measured_aabb.size])
+	_check(absf(left.seated_height() - float(layout["stack_height_m"])) <= 0.01,
+		"each tower is seated to the solved world height (%.3f m)" % layout["stack_height_m"])
+	_check(absf(rack.seated_height() - float(layout["rack_height_m"])) <= 0.01,
+		"the rack is seated to the solved world height (%.3f m)" % layout["rack_height_m"])
+	var bottoms := [left.seated_bottom(), right.seated_bottom(), rack.seated_bottom()]
+	var on_sand := true
+	for b in bottoms:
+		if absf(float(b)) > 0.002:
+			on_sand = false
+	_check(on_sand, "every cabinet's lowest vertex is on y 0 (bottoms %s)" % str(bottoms))
+	_check(absf(left.position.x - float(layout["stack_x"])) <= 0.001
+		and absf(right.position.x + float(layout["stack_x"])) <= 0.001
+		and absf(rack.position.x - float(layout["rack_x"])) <= 0.001,
+		"the slots stand where the solver put them (x ∓%.3f, rack %.3f)"
+			% [layout["stack_x"], layout["rack_x"]])
+	_check(left.position.z == rack.position.z and right.position.z == rack.position.z,
+		"the three cabinets share the solved z (%.3f)" % left.position.z)
+
+	# ---- ON: what the shot shows -----------------------------------------------------------
+	stage.call("set_night_mockup", true)
+	await process_frame
+	_check(bool(stage.call("night_mockup_visible")) and root.visible,
+		"profile ON draws the 3D towers and the rack")
+	_check(not (stage.get("speaker_walls") as Node3D).visible,
+		"profile ON stands the 2D stand-in walls down (the 3D set replaces them)")
+	_check(not sky.visible, "profile ON replaces the arena's painted quad with the plate")
+	var plate: MeshInstance3D = stage.get("night_mockup_plate")
+	_check(plate != null and plate.visible, "the Night plate draws on its own plane")
+	var plate_mat: StandardMaterial3D = null
+	if plate != null:
+		plate_mat = plate.material_override as StandardMaterial3D
+	_check(plate_mat != null and plate_mat.albedo_texture != null
+		and plate_mat.albedo_texture.resource_path.ends_with("stage_night.jpg")
+		and plate_mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED and plate_mat.disable_fog,
+		"the plate is the delivered clean Night painting, unshaded and fog-free (%s)"
+			% (plate_mat.albedo_texture.resource_path if plate_mat != null else "none"))
+
+	# Coverage: the plate must be bigger than the view at its plane, with the lean/accent margin.
+	var placement: Dictionary = stage.call("night_plate_placement")
+	var depth := CAM_Z - BACKDROP_Z
+	var visible_h := 2.0 * tan(deg_to_rad(CAM_FOV * 0.5)) * depth
+	var visible_w := visible_h * 16.0 / 9.0
+	var lean_shift := tan(deg_to_rad(5.7)) * depth
+	_check(float(placement["size"].y) >= visible_h and float(placement["size"].x) * 0.5 >= visible_w * 0.5 + lean_shift,
+		"the plate overscans the view with the yaw margin (%.2f x %.2f m vs %.2f x %.2f m visible)"
+			% [placement["size"].x, placement["size"].y, visible_w, visible_h])
+	var horizon_row := float(placement["centre_row"]) + (0.5 - 0.5) * float(placement["zoom"])
+	_check(absf(horizon_row - float(StageLayout.NIGHT_HORIZON_ROW)) <= 0.005,
+		"the plate's sea line lands on the reference's horizon row 0.460 (%.4f)" % horizon_row)
+	var crown_row := float(stage.call("night_plate_crown_headroom"))
+	print("    NOTE  plate palm-crown headroom %.1f %% — the delivered stand-in crops its own %s"
+		% [crown_row * 100.0, "crowns at its top edge, so the reference's 8 % headroom needs stage_night_alone.png"])
+	_check(crown_row <= 0.0,
+		"the measured crown headroom is 0 (%.3f): the stand-in plate's own top edge crops the palms"
+			% crown_row)
+
+	# ---- seam -------------------------------------------------------------------------------
+	var seam_row: float = stage.call("night_seam_row")
+	var far_edge := StageLayout.project_fraction(Vector3(0.0, 0.0, FLOOR_FAR_Z))
+	_check(absf(seam_row - far_edge.y) <= 0.001,
+		"the seam row is the playable floor's far edge (%.4f of the frame)" % seam_row)
+	var plate_row := float(stage.call("night_plate_row_at", seam_row))
+	_check(plate_row > 0.0 and plate_row < 1.0,
+		"the floor's far edge meets the plate inside its own canvas (row %.3f)" % plate_row)
+	var seam_colour: Color = stage.get_script().get_script_constant_map()["NIGHT_MOCKUP_SEAM_COLOUR"]
+	var plate_img: Image = plate_mat.albedo_texture.get_image() if plate_mat != null else null
+	if plate_img != null and not plate_img.is_empty():
+		var y := clampi(int(round(plate_row * plate_img.get_height())), 0, plate_img.get_height() - 1)
+		var total := 0.0
+		var count := 0
+		for x in range(int(plate_img.get_width() * 0.2), int(plate_img.get_width() * 0.8)):
+			total += plate_img.get_pixel(x, y).get_luminance()
+			count += 1
+		var sampled := total / maxf(float(count), 1.0)
+		var step := absf(seam_colour.get_luminance() - sampled) / maxf(sampled, 0.001)
+		print("    seam colour %s (lum %.3f) vs plate row %d (lum %.3f) -> %.1f %% step"
+			% [seam_colour.to_html(false), seam_colour.get_luminance(), y, sampled, step * 100.0])
+		_check(step <= 0.08, "the seam luminance step is %.1f %% (target <= 8 %%)" % [step * 100.0])
+		var material := stage.get("_night_sand_material") as ShaderMaterial
+		_check(material != null and is_equal_approx(float(material.get_shader_parameter("seam_strength")), 1.0),
+			"the sand shader converges its far edge onto the plate colour while the profile is ON")
+
+	# ---- light rig --------------------------------------------------------------------------
+	var moon: DirectionalLight3D = stage.get("night_mockup_moon")
+	var omnis: Array = stage.get("night_mockup_omnis")
+	_check(moon != null and moon.visible and moon.shadow_enabled and moon.light_energy > 0.0,
+		"a low cool moon key with real shadows (%s at %.2f)" % [moon.light_color.to_html(false), moon.light_energy])
+	_check(omnis.size() == 3 and omnis[0].visible and not omnis[0].shadow_enabled,
+		"three warm string-light omnis, shadowless (%d)" % omnis.size())
+	var worst_lights := 0
+	for slot in [left, right, rack]:
+		worst_lights = maxi(worst_lights, int(stage.call("night_mockup_lights_on_mesh", slot.position)))
+	_check(worst_lights <= 4, "every cabinet sees at most %d lights (cap 4)" % worst_lights)
+	_check(int(stage.get("arena").call("stage_spot_count")) == 0,
+		"no coloured Night beam is on: the shots use the moon and the string-light omnis only")
+	var fighters_before := int(Arena3D.LAYER_FIGHTERS)
+	_check((moon.light_cull_mask & fighters_before) != 0 and (omnis[0].light_cull_mask & fighters_before) == 0,
+		"the moon reaches the sand (cast shadows land) and the omnis do not (no warm dots under the fighters)")
+
+	# ---- the shot ---------------------------------------------------------------------------
+	stage.call("shot_night_mockup")
+	await process_frame
+	var hud = stage.get("hud")
+	_check(bool(stage.get("paused")) and int(stage.get("_cursor")) == int(stage.get("shot_frame")),
+		"the shot holds the BOX PLANT frame (timeline index %d)" % int(stage.get("shot_frame")))
+	_check(int(stage.get("shot_frame")) == 2 and int(stage.get("tick")) == 6,
+		"shot_frame resolves to box_03_plant.png at authored tick 6 (index %d, tick %d)"
+			% [stage.get("shot_frame"), stage.get("tick")])
+	_check(hud != null and not bool(hud.get("hud_visible")) and bool(hud.get("capture_clean")),
+		"the shot hides the HUD and its restore button (no UI over the composition)")
+	_check(String(stage.call("_status_line")).contains("night_mockup"),
+		"the status line names the profile it drew (%s)" % stage.call("_status_line"))
+
+	# ---- the URL gate -----------------------------------------------------------------------
+	_check(stage.call("should_boot_night_shot", "?sprite=1&shot=night_mockup"),
+		"?sprite=1&shot=night_mockup boots the shot directly")
+	_check(not stage.call("should_boot_night_shot", "?sprite=1"),
+		"?sprite=1 alone still boots the normal preview")
+	_check(not stage.call("should_boot_night_shot", "?shot=night"),
+		"a near-miss value cannot switch the shot on")
+	_check(not stage.call("should_boot_night_shot", ""), "an empty query boots the normal preview")
+
+	# ---- OFF again: everything back ---------------------------------------------------------
+	stage.call("set_night_mockup", false)
+	await process_frame
+	_check(not root.visible and not plate.visible and sky.visible,
+		"profile OFF puts the painted quad back and draws none of the set")
+	_check((stage.get("speaker_walls") as Node3D).visible,
+		"profile OFF restores the 2D stand-in walls")
+	var material_off := stage.get("_night_sand_material") as ShaderMaterial
+	_check(material_off != null and is_equal_approx(float(material_off.get_shader_parameter("seam_strength")), 0.0),
+		"profile OFF switches the sand seam blend off")
+	_check(str(StageLayout.compute(booth_size, speaker_size)) == before,
+		"the production StageLayout placement is byte-identical before and after the profile")
+	_check(str(stage.call("wall_layout")) == walls_before,
+		"the 2D wall placement is unchanged by the profile")
+	_check(is_equal_approx((stage.get("sprite") as Sprite3D).pixel_size, px_before)
+		and str(stage.get("_durations")) == durations_before
+		and str(stage.get("_pivots")) == pivots_before,
+		"Feedback's on-screen size and the authored BOX tick timing are untouched by the profile")
+
+	# ---- export lists -----------------------------------------------------------------------
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	var web_block := _preset_block(presets, "Web")
+	var preview_block := _preset_block(presets, "Web Preview")
+	_check(web_block.contains("assets/reference/*"),
+		"the production Web preset excludes the placement reference (assets/reference/*)")
+	_check(web_block.contains("assets/models/props/dj_rack.glb")
+		and web_block.contains("assets/models/props/dj_rack*.png"),
+		"the production Web preset excludes the rack model AND its extracted textures")
+	_check(not preview_block.contains("dj_rack"),
+		"the Web Preview preset keeps the rack (the shot needs it)")
+	_check(preview_block.contains("assets/reference/*"),
+		"the Web Preview preset excludes the placement reference too")
+	_check(not web_block.contains("include_filter=\"assets/reference")
+		and not preview_block.contains("include_filter=\"assets/reference"),
+		"stage_night.png is excluded, never added back through an include filter")
+
+	# ---- no per-frame allocations -----------------------------------------------------------
+	var source := FileAccess.get_file_as_string("res://scripts/sprite_test/SpriteStageTest.gd")
+	var start := source.find("func _process(")
+	var end := source.find("\nfunc ", start + 1)
+	var body := source.substr(start, end - start) if start >= 0 and end > start else ""
+	_check(body != "" and not body.contains("new(") and not body.contains("instantiate(")
+		and not body.contains(".load(") and not body.contains("MeshInstance3D.new"),
+		"the per-frame path allocates nothing (no new/instantiate/load in _process)")
+
+	# Hand the scene back the way the rest of the suite expects to find it: boot frame, paused,
+	# HUD shown (and not in capture-clean). The shot above left all four in the capture state.
+	if hud != null:
+		hud.set_capture_clean(false)
+		hud.set_hud_visible(true)
+	stage.call("set_night_mockup", false)
+	stage.set("paused", true)
+	stage.set("_cursor", 0)
+	stage.set("_frame_age", 0.0)
+	stage.set("tick", 0)
+	stage.call("_set_frame", 0, true)
+	if hud != null:
+		hud.set_hud_visible(true)
+	await process_frame
+
+
+## One preset's own text block of `export_presets.cfg`, from its `[preset.N]` header to the next
+## preset (or the end). The empty string when the preset name is absent.
+func _preset_block(presets: String, preset_name: String) -> String:
+	var needle := "name=\"%s\"" % preset_name
+	var at := presets.find(needle)
+	if at < 0:
+		return ""
+	var block_start := presets.rfind("[preset.", at)
+	var next := presets.find("\n[preset.", at)
+	if block_start < 0:
+		block_start = at
+	return presets.substr(block_start, (next if next > 0 else presets.length()) - block_start)
 
 
 # =========================================================================

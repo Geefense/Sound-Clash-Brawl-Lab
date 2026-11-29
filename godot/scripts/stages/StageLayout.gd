@@ -208,6 +208,177 @@ static func apparent_height(world_height: float, z: float,
 	return world_height / maxf(cam_z - z, 0.01)
 
 
+## ============================================================================================
+## NIGHT MOCKUP PROFILE (owner's approved Night composition, 2026-11-29)
+## ============================================================================================
+## A SECOND, separate layout: the owner's approved Night stage painting (`stage_night.png`,
+## placement reference only) puts two Jamaican sound-system stacks in the midground either side
+## of a 3D DJ rack, with the painted Night beach behind them. It is NOT the production set:
+## `night_mockup` is opt-in, OFF by default, and leaves every production number above exactly
+## as it was (the production profile is `PROFILE_PRODUCTION`).
+##
+## Every target below is a fraction of the reference painting's own 1672 x 941 canvas, measured
+## off the file — not eyeballed percentages:
+##   horizon (sea line) row 0.460
+##   shared ground line (stack and rack bases) 0.713
+##   left stack box x 0.093…0.323, y 0.265…0.713 (the right one mirrors it)
+##   rack box x 0.355…0.658, y 0.505…0.713
+##   open sand 0.713…1.000
+## The solver below does NOT accept a hand-typed metre value: it inverts the neutral fight
+## camera so the PROJECTED extents of the delivered props land on those fractions.
+const PROFILE_PRODUCTION := &"production"
+const PROFILE_NIGHT_MOCKUP := &"night_mockup"
+const NIGHT_REF_SIZE := Vector2(1672.0, 941.0)
+const NIGHT_HORIZON_ROW := 0.460
+const NIGHT_GROUND_ROW := 0.713
+## x0, y0, x1, y1 in frame fractions.
+const NIGHT_STACK_BOX := Vector4(0.093, 0.265, 0.323, 0.713)
+const NIGHT_RACK_BOX := Vector4(0.355, 0.505, 0.658, 0.713)
+## Inward-facing three-quarter yaw for the stacks, degrees: the delivered front flag stays
+## readable on both and the OUTER cabinet side shows, exactly as the painting reads. The second
+## stack is the SAME delivered model turned by the mirrored yaw into the empty `rasta_speaker`
+## slot (see `mirror_into_empty_rasta_slot`) — a rotation, never a negative scale.
+const NIGHT_STACK_YAW_DEG := 32.0
+## The rack is frontal with a couple of degrees of life, not a side-on three-quarter.
+const NIGHT_RACK_YAW_DEG := 3.0
+## The brief's cap on the perspective scale of either prop.
+const NIGHT_PERSPECTIVE_SCALE_MAX := 1.6
+## The clean sand strip the set must leave in front of the fighters, metres.
+const NIGHT_CLEAR_STRIP_M := 2.5
+## How far off target a projected key point may land, as a fraction of the frame (+/-3 %).
+const NIGHT_TARGET_TOLERANCE := 0.03
+
+
+## The measured reference targets, as data, so the scene, the solver and the headless check
+## all read the SAME numbers.
+static func night_mockup_targets() -> Dictionary:
+	return {
+		"horizon_row": NIGHT_HORIZON_ROW,
+		"ground_row": NIGHT_GROUND_ROW,
+		"stack_box": NIGHT_STACK_BOX,
+		"rack_box": NIGHT_RACK_BOX,
+		"stack_yaw_deg": NIGHT_STACK_YAW_DEG,
+		"rack_yaw_deg": NIGHT_RACK_YAW_DEG,
+		"tolerance": NIGHT_TARGET_TOLERANCE,
+		"reference": NIGHT_REF_SIZE,
+	}
+
+
+## The mirrored yaw for the right stack. `rasta_speaker` is the arena's empty slot (production
+## keeps it empty), so the Night mockup mounts the same delivered `jamaican_speaker.glb` there
+## turned by −yaw: the pair reads symmetric without ever mirroring the mesh.
+static func mirror_into_empty_rasta_slot(yaw_deg: float) -> float:
+	return -yaw_deg
+
+
+## Where a world point projects, as a fraction of the frame (0,0 top-left), for a level camera
+## at `cam_y` looking down −Z from `cam_z`. Pure math: no node, no viewport.
+static func project_fraction(point: Vector3, view: Vector2 = NEUTRAL_VIEW,
+		cam_z: float = NEUTRAL_CAMERA_Z, cam_y: float = CAMERA_Y) -> Vector2:
+	var depth := maxf(cam_z - point.z, 0.01)
+	var half := half_extent_at(depth, aspect_of(view))
+	return Vector2(0.5 + point.x / (2.0 * half.x), 0.5 - (point.y - cam_y) / (2.0 * half.y))
+
+
+## Inverse of the vertical half of `project_fraction`: the world z whose ground point (y 0)
+## projects onto `row`. This is what pins the shared ground line.
+static func ground_depth_for(row: float, cam_z: float = NEUTRAL_CAMERA_Z,
+		cam_y: float = CAMERA_Y) -> float:
+	var drop := row - 0.5
+	if drop <= 0.0001:
+		return cam_z - 0.01
+	var dz := cam_y / (2.0 * tan(deg_to_rad(FOV_DEG * 0.5)) * drop)
+	return cam_z - dz
+
+
+## The whole Night mockup placement, solved by projection. `stack_size` and `rack_size` are the
+## delivered AABBs in metres (measured after import, at scale 1); the returned scales are the
+## uniform sizes that put their PROJECTED boxes on the reference painting's boxes.
+##
+## The ground line fixes one depth for the whole set, so both props stand on the same sand line
+## as the painting. Stack scale comes from the target height; with the 32 deg inward yaw the
+## delivered speaker's projected width then matches the painting's stack width as well (the
+## painting's 0.91 width/height ratio is this prop's own ratio at that yaw). The rack's
+## delivered aspect is wider than its painted box (2.08 vs 2.59), so its height is what is
+## matched and the width residual is reported, not hidden.
+static func night_mockup_solve(stack_size: Vector3, rack_size: Vector3,
+		view: Vector2 = NEUTRAL_VIEW, cam_z: float = NEUTRAL_CAMERA_Z,
+		cam_y: float = CAMERA_Y) -> Dictionary:
+	var ground_z := ground_depth_for(NIGHT_GROUND_ROW, cam_z, cam_y)
+	var dz := cam_z - ground_z
+	var half := half_extent_at(dz, aspect_of(view))
+	# px per metre at the set's depth, and the frame's own size in px.
+	var px_per_m := view.y / (2.0 * half.y)
+	var stack_h_m := (NIGHT_STACK_BOX.w - NIGHT_STACK_BOX.y) * view.y / px_per_m
+	var stack_s := stack_h_m / maxf(stack_size.y, 0.001)
+	var rack_h_m := (NIGHT_RACK_BOX.w - NIGHT_RACK_BOX.y) * view.y / px_per_m
+	var rack_s := rack_h_m / maxf(rack_size.y, 0.001)
+	# Projected width of the yawed stack: its own front face plus the turned side face.
+	var stack_yaw := deg_to_rad(NIGHT_STACK_YAW_DEG)
+	var stack_w_m := stack_s * (stack_size.x * cos(stack_yaw) + stack_size.z * sin(stack_yaw))
+	var stack_cx := (NIGHT_STACK_BOX.x + NIGHT_STACK_BOX.z) * 0.5
+	var stack_x := (stack_cx - 0.5) * 2.0 * half.x
+	var rack_cx := (NIGHT_RACK_BOX.x + NIGHT_RACK_BOX.z) * 0.5
+	var rack_x := (rack_cx - 0.5) * 2.0 * half.x
+	var rack_w_m := rack_size.x * rack_s
+	# Projected key points, computed from the same math the renderer uses.
+	var stack_half_w := stack_w_m * 0.5
+	var stack_base := project_fraction(Vector3(stack_x, 0.0, ground_z), view, cam_z, cam_y)
+	var stack_top := project_fraction(Vector3(stack_x, stack_h_m, ground_z), view, cam_z, cam_y)
+	var stack_left := project_fraction(Vector3(stack_x - stack_half_w, 0.0, ground_z), view, cam_z, cam_y)
+	var stack_right := project_fraction(Vector3(stack_x + stack_half_w, 0.0, ground_z), view, cam_z, cam_y)
+	var rack_half_w := rack_w_m * 0.5
+	var rack_base := project_fraction(Vector3(rack_x, 0.0, ground_z), view, cam_z, cam_y)
+	var rack_top := project_fraction(Vector3(rack_x, rack_h_m, ground_z), view, cam_z, cam_y)
+	var rack_left := project_fraction(Vector3(rack_x - rack_half_w, 0.0, ground_z), view, cam_z, cam_y)
+	var rack_right := project_fraction(Vector3(rack_x + rack_half_w, 0.0, ground_z), view, cam_z, cam_y)
+	# Clear sand between the fighters' plane and the NEAREST face of the set. The yawed stack's
+	# near face is the rotated footprint's front vertex, not its unrotated front.
+	var stack_near_z := ground_z + 0.5 * (stack_size.x * stack_s * sin(stack_yaw) \
+		+ stack_size.z * stack_s * cos(stack_yaw))
+	var rack_near_z := ground_z + rack_size.z * rack_s * 0.5
+	var near_z := maxf(stack_near_z, rack_near_z)
+	return {
+		"profile": PROFILE_NIGHT_MOCKUP,
+		"ground_z": ground_z,
+		"ground_row": NIGHT_GROUND_ROW,
+		"stack_x": stack_x,
+		"stack_z": ground_z,
+		"stack_scale": stack_s,
+		"stack_yaw_deg": NIGHT_STACK_YAW_DEG,
+		"stack_height_m": stack_h_m,
+		"stack_width_m": stack_w_m,
+		"rack_x": rack_x,
+		"rack_z": ground_z,
+		"rack_scale": rack_s,
+		"rack_yaw_deg": NIGHT_RACK_YAW_DEG,
+		"rack_height_m": rack_h_m,
+		"rack_width_m": rack_w_m,
+		"perspective_scale_max": NIGHT_PERSPECTIVE_SCALE_MAX,
+		"clear_strip_m": -near_z,
+		"clear_strip_ok": -near_z >= NIGHT_CLEAR_STRIP_M,
+		"stack_base_row": stack_base.y,
+		"stack_top_row": stack_top.y,
+		"stack_left_col": stack_left.x,
+		"stack_right_col": stack_right.x,
+		"rack_base_row": rack_base.y,
+		"rack_top_row": rack_top.y,
+		"rack_left_col": rack_left.x,
+		"rack_right_col": rack_right.x,
+		"stack_base_error": absf(stack_base.y - NIGHT_GROUND_ROW),
+		"stack_top_error": absf(stack_top.y - NIGHT_STACK_BOX.y),
+		"stack_left_error": absf(stack_left.x - NIGHT_STACK_BOX.x),
+		"stack_right_error": absf(stack_right.x - NIGHT_STACK_BOX.z),
+		"rack_base_error": absf(rack_base.y - NIGHT_GROUND_ROW),
+		"rack_top_error": absf(rack_top.y - NIGHT_RACK_BOX.y),
+		"rack_left_error": absf(rack_left.x - NIGHT_RACK_BOX.x),
+		"rack_right_error": absf(rack_right.x - NIGHT_RACK_BOX.z),
+		"rack_aspect_m": rack_size.x / maxf(rack_size.y, 0.001),
+		"rack_painted_aspect": ((NIGHT_RACK_BOX.z - NIGHT_RACK_BOX.x) * view.x) \
+			/ ((NIGHT_RACK_BOX.w - NIGHT_RACK_BOX.y) * view.y),
+	}
+
+
 ## The DJ stand for a measured deck AABB and the direction its artwork faces: feet on the
 ## floor, `DJ_GAP` behind the deck's BACK face (i.e. opposite `front`), `DJ_X_FRACTION` of its
 ## width a side. `centre` and `size` are the deck's AABB in the booth's local space and

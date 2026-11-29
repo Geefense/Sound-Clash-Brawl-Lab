@@ -9502,3 +9502,163 @@ nodes).
   repository and `PREVIEW_DEPLOY_TOKEN`); Chromebook / iPhone touch and real-device capture; and the
   owner's look decision on the grain amplitude, the 24 % deck marker and whether the walls want a
   contact shadow or night tint (still unshaded cards, unchanged from PART S).
+
+## PART N — Night composition mockup, `night_mockup` (2026-11-29)
+
+Owner brief: compose the **approved Night shot** — two Jamaican sound-system stacks either side of
+the DJ rack, on the painted Night beach — as a **separate StageLayout profile** that is **OFF by
+default**, so the production layout, the production export and the existing suites are untouched
+until the owner approves. It supersedes the earlier booth/tower-behind-the-booth placement brief.
+
+| Item | Value |
+| --- | --- |
+| Profile id | `StageLayout.PROFILE_NIGHT_MOCKUP` = `"night_mockup"` (production stays `PROFILE_PRODUCTION`) |
+| Switch | key **M** in `?sprite=1`; boot state OFF |
+| Shot URL | `?sprite=1&shot=night_mockup` → profile ON, BOX PLANT held, HUD off |
+| Shot frame | timeline index **2**, `box_03_plant.png`, authored **tick 6** (`shot_frame` export override) |
+| Reference (placement only) | `godot/assets/reference/stage_night.png` — never game art, excluded from BOTH presets |
+| Plate (drawn) | `godot/assets/stages/stage_night.jpg` — see the asset gap below |
+| Stacks | 2 × `assets/models/props/jamaican_speaker.glb` (slot + empty `rasta_speaker` slot, mirrored yaw) |
+| Rack | `assets/models/props/dj_rack.glb`, SHA-256 `4877117e05f9d12b4b0cb6794d15b0c1ce1317fce81e7deada63aa4fd66a0b4e` — the amp-and-turntable rack, recovered from `2ffc4ce` where it was replaced by the thatched hut. The thatched `dj_booth.glb` is NOT used here. |
+
+### N1. Placement, solved by projection (not by eye)
+
+Neutral fight camera (fov 30°, 16:9, at y 1.0 / z 4.10). The painting's own measured boxes are the
+targets; `StageLayout.night_mockup_solve()` inverts the camera so the delivered props' **projected**
+boxes land on them. One depth for the whole set because the painting shows one ground line.
+
+| Key point | Target (frame) | Projected | Error |
+| --- | --- | --- | --- |
+| ground line | 0.713 | 0.7130 | 0.0000 |
+| stack top | 0.265 | 0.2650 | 0.0000 |
+| stack left / right | 0.093 / 0.323 | 0.0931 / 0.3229 | 0.0001 |
+| rack top | 0.505 | 0.5050 | 0.0000 |
+| rack base | 0.713 | 0.7130 | 0.0000 |
+| rack centre | 0.5065 | 0.5065 | 0.0000 |
+| rack left / right | 0.355 / 0.658 | 0.3846 / 0.6284 | 0.0296 *(see N2)* |
+
+* Ground row 0.713 → **z −4.661** for every cabinet.
+* Stacks: **x ∓2.437 m, z −4.661 m, yaw ±32° inward, uniform scale 1.108** (2.103 m tall,
+  1.916 m projected width). The delivered speaker's own 0.886 width/height ratio becomes the
+  painting's 0.912 at 32°, which is why both axes land together.
+* Rack: **x 0.054 m, z −4.661 m, yaw 3° (+180° front turn for a −Z authored model), scale 1.074**
+  (0.977 m tall, 2.034 m wide).
+* Perspective scale: stack 1.108, rack 1.074 — both under the brief's **1.6×** cap.
+* Clear sand strip to the nearest cabinet face: **3.90 m** (brief: ≥ 2.5 m). No prop is inside the
+  fighters' play volume; nothing new occludes the camera→fighter rays (the props sit behind z −3.8).
+* Second stack: the same `jamaican_speaker.glb` mounted in the empty `rasta_speaker` slot turned by
+  the mirrored yaw (`StageLayout.mirror_into_empty_rasta_slot`) — a rotation, never a negative scale.
+
+### N2. The one target that cannot be met, and why
+
+The delivered rack is **2.085 : 1** wide-to-tall (1.893 × 0.908 m). The painted rack box
+(0.303 × 0.208 of the frame at 16:9) is **2.590 : 1**. Both cannot be matched at one ground line:
+matching the painted height leaves the rack **0.030 of frame width short per side** (76 px total),
+matching the painted width would make it 24 % too tall and cover the horizon. The height (the
+skyline the shot reads) is what is matched; the width residual is asserted in the suite as the best
+attainable value for the delivered AABB rather than passed off as a target hit. A wider rack export
+would close it with no code change.
+
+### N3. Backdrop plate
+
+* The plate is drawn on its own unshaded `ShaderMaterial`-free `StandardMaterial3D` (albedo texture,
+  `disable_fog`, no shadow) on a quad of **22.10 × 12.33 m at (0, 1.409, −15)**. It overscans the
+  18.196 × 10.235 m visible window at that plane, leaving 1.952 m a side — more than the
+  `tan(5.7°) × 19.1 m` = 1.907 m the lean/accent yaw ceiling swings into view, so no plane edge can
+  show. The arena's painted quad and the 2D stand-in walls stand down while the profile is on.
+* The plate's sea line is placed on the reference's horizon row **0.460** (measured exact).
+* **Seam:** the playable floor's far edge projects to row **0.6124**; the plate row that lands there
+  is **0.627**, sampled at sRGB **(127,176,193)**. The sand shader converges its last 1.6 m
+  (`seam_start_z −10.9` → `seam_end_z −12.5`) onto that colour: **measured luminance step 0.8 %**
+  (brief: ≤ 8 %).
+* Environment: linear tonemap, glow off, a 0.92 saturation / 1.03 contrast grade while the profile
+  is on, restored exactly from captured values when it is off.
+* **Compression:** kept **lossless**. A simulated single-pass BC1/S3TC (what `VRAM compressed` would
+  do to this 1376×768 plate) measures **37.79 dB PSNR** on the dark sky band and collapses the red
+  channel from **252 to 93 distinct levels** — visible banding on exactly the gradient the owner
+  looks at — for **194 KB** saved (688 KB VRAM+mips vs 882 KB source) on a 69.6 MB pack. Not worth it;
+  the plate imports as delivered and is not downscaled.
+
+### N4. Night look
+
+* Muted grade on the delivered albedo (multiplier 0.88/0.86/0.82 on the speaker and rack materials)
+  — no texture is repainted, cropped or resampled.
+* One low cool moon key (`99b3ff`, 0.55, shadows ON) aimed down and toward the backdrop so the
+  cabinets' shadows fall **away** from the fight strip, plus **three** warm shadowless omnis (0.62,
+  range 2.2 m) under the painted string lights at the two stack tops and over the rack. The set is
+  on its own render layer (`NIGHT_MOCKUP_LAYER = 4`), so the arena's sun / fill / rim never touch it
+  and **every cabinet sees at most 2 lights** (cap 4). Coloured Night beams: **0** spots.
+* The moon's cull mask reaches the sand (so cast shadows land) and the omnis' does not (so no warm
+  dots appear under the fighters); the fighter's own contact-shadow region is therefore unchanged.
+* Soft contact ellipses (the existing procedural radial-gradient `contact_shadow` shader, profile
+  only) sit under each cabinet where it meets the sand.
+* Sand: the existing `night_sand.gdshader` gained a profile-gated (`near_strength`, `seam_strength`)
+  warm foreground gradient and the seam blend. Both are 0.0 for the production Night pass, so the
+  earlier Night-approval frame is untouched.
+
+### N5. ASSET GAP — `stage_night_alone.png` never arrived
+
+The brief names `stage_night_alone.png` as the clean beach backdrop and the game backdrop. It is
+**not in the repository** (`git ls-files | grep -i stage_night` finds only the reference PNG and the
+existing `stage_night.jpg`), so the profile draws the project's existing clean, prop-free Night
+painting, `assets/stages/stage_night.jpg`, and every plate number above is measured off that file.
+Consequences, all measured and asserted rather than hidden:
+
+* **Palm crown headroom is 0 %, not 8 %.** The stand-in painting is itself cropped at its own top
+  edge (its topmost foliage is row 0.000), and at this framing its crown row lands **−14.3 %** above
+  the frame. The reference's full-palm composition needs the missing plate.
+* The plate's moon, string-light layout and sea band are its own, so the sky is not the reference's.
+* The seam colour is the stand-in's shoreline, not `stage_night.png`'s.
+
+Dropping `stage_night_alone.png` in at `godot/assets/stages/` and changing `NIGHT_MOCKUP_PLATE_TEX`
+(one line) is the whole swap; `PLATE_SRC_HORIZON` / `PLATE_SRC_SHORE` / `PLATE_SRC_CROWN` would need
+re-measuring.
+
+### N6. Suites, exports, packs
+
+* `headless_roster_check` **505 / 0** · `live_match_check` **676 / 0** · `facing_audit` **310 / 0** ·
+  `animation_feel_audit` **444 / 0** · `sprite_stage_check` **222 / 0** (was 162; the +60 cover the
+  profile's off state, the projection targets, the rack-aspect residual, the clear strip, the scale
+  cap, the mirrored yaw, the plate's coverage/horizon/crown, the seam luminance step, the light
+  counts, the shot state, the URL gate, the full off-restore, the production hash and the export
+  filters).
+* Export filters: `assets/reference/*` is excluded from **both** presets (the reference is never
+  game art); `assets/models/props/dj_rack.glb` **and its extracted `dj_rack*.png` textures** are
+  excluded from the **production** preset and kept in **Web Preview**, so the production build
+  carries no mockup asset.
+* Pack delta, measured by exporting both presets:
+  * **Web Preview** `index.pck` **69,575,996 B**, against the previously shipped 56,436,308 B =
+    **+13.14 MB**, which is the 12.29 MB rack GLB plus its imported resources.
+  * **Production (Web)** `index.pck` **51,648,176 B**. Adding the rack-texture exclusion after a
+    first production export removed **12,985,696 B** from it, so the mockup's model and textures
+    are genuinely out of the production build, not just named in the filter.
+* Feedback is untouched: same `PITCHER_PIXEL_SIZE` per frame, same 9 / 4 / 18 ticks, same 0.55× /
+  1.00× rates, same loop. The suite asserts all of it across a full profile on/off cycle.
+
+### N7. Stills (committed, ≤ 2 MB total = 1.11 MB)
+
+`godot/qa/night_shot.png` (1280×720), `godot/qa/night_side_by_side.png`
+(reference over shot), `godot/qa/night_shot_guides.png` (target lines and boxes over the shot).
+Captured from the exported Web Preview build in the Cloud browser at a 1280×720 canvas (the browser
+screenshot is taken at 1.25× device scale and downscaled once), not from a software-GL harness.
+
+### N8. Progress (night shot)
+
+1. **Baseline** — `preview/sprite-test` at `24f29d8` (owner's `stage_night.png` upload), five suites
+   green at 505 / 676 / 310 / 444 / 162, `--import` clean.
+2. **Measured the reference** instead of using the fallback percentages: horizon 0.460, ground 0.713,
+   left stack 0.093–0.323 × 0.265–0.713, rack 0.355–0.658 × 0.505–0.713, moon (0.625, 0.095), open
+   sand from 0.713. The fallback numbers were within ~2 % except the rack width (0.303 vs 0.28).
+3. **Recovered the rack GLB** from git history (`4877117e…`), verified its AABB, built the profile
+   solver, and got the stack box to 0.0001 of the painting.
+4. **First render** exposed three things: the shot still showed the "SHOW HUD [O]" restore button,
+   the plate clipped its own palm crowns, and the sand read pale. Fixed the first with a
+   capture-clean HUD flag; measured and logged the second; added the warm foreground gradient for
+   the third and re-captured.
+5. **Not fixed / not verified** — see N5 and the list below.
+
+**Not visually verified:** a second look at the same still on Chromebook / iPhone hardware; the
+GitHub Actions preview deployment (`PREVIEW_DEPLOY_TOKEN` setup is still the owner's); whether the
+moon-cast shadows on the sand read as soft enough at the fighters' feet in motion (the still shows
+them only at the cabinets); and the owner's eye on the mute level (0.88 albedo multiplier) and on
+the 0.46 horizon choice, which is the painting's own line pushed down by the plate's 1.204 zoom.

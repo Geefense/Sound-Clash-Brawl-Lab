@@ -325,6 +325,20 @@ func _seat_model(node: Node3D) -> void:
 		seat_offset_applied = seat_offset_y(measured_aabb, s)
 
 
+## Re-run the measure-then-place pass at the CURRENT `target_height_m` / `target_longest_m`.
+## The Night mockup profile needs this: it only learns the delivered size after the first seat,
+## solves the placement from it, and then asks the same slot for the solved height. One pass,
+## one uniform scale, nothing cached from the first placement.
+func seat_now() -> void:
+	if not is_instance_valid(model):
+		return
+	model.scale = Vector3.ONE
+	model.position = Vector3.ZERO
+	seat_scale_applied = 1.0
+	seat_offset_applied = 0.0
+	_seat_model(model)
+
+
 ## Metres per slot-local unit, taken from the scale the slot inherits from its ancestors. A
 ## hand prop hangs off a Mixamo rig that `CharacterModelSlots.fit_height()` has already scaled
 ## (a centimetre export lands near 0.01), so a measurement in slot-local units is not a

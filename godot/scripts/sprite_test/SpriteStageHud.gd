@@ -345,10 +345,26 @@ func _set_button(id: String, text: String, key_hint: String) -> void:
 ## entire screen footprint. This collapses the panel and the meter to one restore button; the
 ## button or O brings everything back. Playback and the gates are untouched.
 func toggle_hud() -> void:
-	hud_visible = not hud_visible
+	set_hud_visible(not hud_visible)
+
+
+## Set the HUD rather than toggle it: the Night shot hides it, and a toggle would flip it back
+## on if the shot is requested twice.
+func set_hud_visible(on: bool) -> void:
+	hud_visible = on
 	_apply_hud_visible()
 	if stage != null:
 		stage.call("_refresh_hud")
+
+
+## A shot has to be pixel-free of the preview's own UI, including the restore button the O
+## toggle leaves behind. `capture_clean` says so; it never changes what O does.
+var capture_clean: bool = false
+
+
+func set_capture_clean(on: bool) -> void:
+	capture_clean = on
+	_apply_hud_visible()
 
 
 func _apply_hud_visible() -> void:
@@ -359,7 +375,7 @@ func _apply_hud_visible() -> void:
 	if _vu_caption != null:
 		_vu_caption.visible = hud_visible
 	if _restore != null:
-		_restore.visible = not hud_visible
+		_restore.visible = not hud_visible and not capture_clean
 
 
 ## Live readout: animation, frame index, tick, camera/shadow, speed, loop length.

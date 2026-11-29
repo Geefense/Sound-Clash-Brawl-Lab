@@ -153,6 +153,61 @@ const NIGHT_ELLIPSE_GAIN := 1.35
 const NIGHT_ELLIPSE_Z := 0.02
 const LEGACY_ELLIPSE_Z := 0.12
 
+## ---- Night composition mockup: the OWNER'S APPROVED SHOT (2026-11-29) --------------------
+## A second, opt-in StageLayout profile (`StageLayout.PROFILE_NIGHT_MOCKUP`, key M, OFF at
+## boot). It replaces the pair of 2D stand-in walls with the two delivered 3D Jamaican towers
+## and the delivered amp-and-turntable rack, stands them on the reference painting's own ground
+## line by PROJECTION (see `StageLayout.night_mockup_solve`), hangs the Night plate on its own
+## plane and lights the set for the shot. Nothing here runs while `night_mockup_on` is false,
+## so the production layout, the production export and every existing Night/Sunset/Afternoon
+## frame stay exactly as they were.
+##
+## The plate: `stage_night.jpg` is the clean, prop-free Night painting this project already
+## ships — it is what stands in for the `stage_night_alone.png` delivery named in the brief,
+## which has NOT arrived. `stage_night.png` (the approved composition) is a PLACEMENT
+## REFERENCE only: it is never drawn as game art and is excluded from both exports.
+const NIGHT_MOCKUP_PLATE_TEX := preload("res://assets/stages/stage_night.jpg")
+## One static preload per delivered prop, so the exporter carries both files even though
+## `PropLoader` opens them by path.
+const NIGHT_MOCKUP_STACK_PACKED := preload("res://assets/models/props/jamaican_speaker.glb")
+const NIGHT_MOCKUP_RACK_PACKED := preload("res://assets/models/props/dj_rack.glb")
+const NIGHT_MOCKUP_SHADOW_SHADER := preload("res://assets/shaders/contact_shadow.gdshader")
+## The dedicated render layer the mockup props and their lights use. Nothing in the shared
+## arena sits on it, so the set sees exactly the four lights below (moon + up to three warm
+## omnis) and never the arena's own sun / fill / coloured rim.
+const NIGHT_MOCKUP_LAYER := 4
+## Plate width in metres at the backdrop plane. The plate must cover the fight camera's whole
+## view with margin at the lean/accent yaw extremes: 22.10 m against the 18.196 m visible width
+## leaves 1.952 m a side, which covers `tan(5.7 deg) x 19.1 m` = 1.907 m. Data, not a guess.
+const NIGHT_MOCKUP_PLATE_W := 22.10
+## Rows measured off the delivered plate (fractions of its own 1376 x 768 canvas): the sea
+## line, the wet-sand shoreline and the topmost drawn palm foliage.
+const PLATE_SRC_HORIZON := 0.500
+const PLATE_SRC_SHORE := 0.678
+const PLATE_SRC_CROWN := 0.000
+## The plate's own colour at the row where the playable floor's far edge meets it (sampled
+## from the delivered file at the resolved seam row, sRGB 127,176,193). The sand shader
+## converges the floor's far edge onto this, so the join has no luminance step.
+const NIGHT_MOCKUP_SEAM_COLOUR := Color(0.498, 0.690, 0.757)
+const NIGHT_MOCKUP_SEAM_START_Z := -10.9
+## The approved composition's foreground sand (sRGB 133,84,61): the playable floor darkens and
+## warms toward the lens instead of staying one flat pale card.
+const NIGHT_MOCKUP_NEAR_SAND := Color(0.52, 0.33, 0.24)
+## A low cool moon key with real shadows, aimed so the cabinets' shadows fall away from the
+## fight strip (down and toward the backdrop, never across the sand in front of the fighters).
+const NIGHT_MOCKUP_MOON_COLOUR := Color(0.60, 0.70, 1.0)
+const NIGHT_MOCKUP_MOON_ENERGY := 0.55
+const NIGHT_MOCKUP_MOON_ROTATION := Vector3(-58.0, 24.0, 0.0)
+## Warm string-light omnis under the plate's painted bulbs: low energy, short range, no shadows.
+## The range is what keeps the four-lights-per-mesh cap: each cabinet only reaches its OWN omni.
+const NIGHT_MOCKUP_OMNI_COLOUR := Color(1.0, 0.72, 0.38)
+const NIGHT_MOCKUP_OMNI_ENERGY := 0.62
+const NIGHT_MOCKUP_OMNI_RANGE := 2.2
+## Muted night grade applied to the delivered albedo, never repainting it.
+const NIGHT_MOCKUP_ALBEDO_TINT := Color(0.88, 0.86, 0.82)
+const NIGHT_MOCKUP_ENV_SATURATION := 0.92
+const NIGHT_MOCKUP_ENV_CONTRAST := 1.03
+
 ## QA stills (1…6): the authored tick each loop entry starts on, so a captured still can name
 ## its frame and tick instead of guessing. 3 startup poses x 3 ticks, 4 active, 18 recovery,
 ## then the half-beat rest at the end of the 31-tick BOX.
@@ -284,6 +339,23 @@ var _mound_material: StandardMaterial3D = null
 var _mounds: Array[MeshInstance3D] = []
 var _night_pass_on: bool = false
 
+## Night composition mockup (key M, OFF at boot). `shot_frame` is the BOX PLANT frame: the
+## first frame after the windup whose lead sole is on the sand and before the oversized hand
+## grows (timeline index 2 = `box_03_plant.png`, authored tick 6). Export override for the shot.
+var night_mockup_on: bool = false
+@export var shot_frame: int = 2
+var night_mockup_root: Node3D = null
+var night_mockup_plate: MeshInstance3D = null
+var night_mockup_stack_left: PropLoader = null
+var night_mockup_stack_right: PropLoader = null
+var night_mockup_rack: PropLoader = null
+var night_mockup_moon: DirectionalLight3D = null
+var night_mockup_omnis: Array[OmniLight3D] = []
+var night_mockup_contacts: Array[MeshInstance3D] = []
+var _night_mockup_layout: Dictionary = {}
+var _plate_placement: Dictionary = {}
+var _env_base: Dictionary = {}
+
 var stage_mode: StageMode = StageMode.BEACH
 var booth_on: bool = false
 var speakers_on: bool = false
@@ -347,6 +419,7 @@ func _ready() -> void:
 	_build_actor()
 	_build_shadow()
 	_build_camera()
+	_build_night_mockup()
 	_build_hud()
 	_set_frame(0, true)
 	_apply_stage_mode()
@@ -356,6 +429,10 @@ func _ready() -> void:
 	_apply_presentation()
 	if hud != null:
 		hud.refresh()
+	# `?sprite=1&shot=night_mockup` loads the approved shot directly: profile ON, BOX PLANT held,
+	# HUD off. A desktop run or any other query boots the normal preview.
+	if should_boot_night_shot(_web_search_query()):
+		shot_night_mockup()
 
 
 # ---------------------------------------------------------------- construction
@@ -665,9 +742,10 @@ func _refresh_hud_throttled() -> void:
 ## without opening a console.
 func _status_line() -> String:
 	var speed := _current_speed()
-	return "%s · %s · tick %d · %s · %s · %s · speed %.2f m/s · loop %.2f s%s" % [
+	return "%s · %s · tick %d · %s · %s · %s · speed %.2f m/s · loop %.2f s%s%s" % [
 		_shown_label, _file_labels[_cursor], tick, _camera_label(), _shadow_label(),
 		_rate_label(), speed, loop_seconds, " · PAUSED" if paused else "",
+		" · night_mockup" if night_mockup_on else "",
 	]
 
 
@@ -722,7 +800,8 @@ func toggle_speaker_walls() -> void:
 func _apply_speaker_walls() -> void:
 	_apply_wall_layout()
 	if speaker_walls != null:
-		speaker_walls.visible = speaker_walls_on
+		# The mockup profile draws the delivered 3D towers instead; the 2D stand-ins step aside.
+		speaker_walls.visible = speaker_walls_on and not night_mockup_on
 
 
 ## True when the gate draws the mounted 2D walls (the headless check reads this).
@@ -1091,6 +1170,7 @@ func _apply_night_pass() -> void:
 	_apply_wall_layout()
 	_apply_sand()
 	_apply_ellipse()
+	_apply_night_mockup()
 
 
 ## The shared preset's own palette value, read back from Arena3D so leaving Night restores what
@@ -1199,6 +1279,370 @@ func _shadow_label() -> String:
 			return "shadow ellipse"
 
 
+# ---------------------------------------------------------------------------------------------
+# Night composition mockup (owner's approved Night shot, 2026-11-29)
+# ---------------------------------------------------------------------------------------------
+## Builds the opt-in set ONCE, at boot, and leaves it invisible. The two stacks are the delivered
+## `jamaican_speaker.glb` (the left one in its own slot, the right one the SAME file mounted in
+## the arena's empty `rasta_speaker` slot through the mirrored yaw — a rotation, never a
+## negative scale) and the centre is the delivered amp-and-turntable rack
+## (`dj_rack.glb`, SHA-256 4877117e…), never the thatched booth. Five PropLoader slots in the
+## shared arena keep their contract; these are preview-only slots of their own.
+func _build_night_mockup() -> void:
+	night_mockup_root = Node3D.new()
+	night_mockup_root.name = "NightMockup"
+	night_mockup_root.visible = false
+	add_child(night_mockup_root)
+
+	# Delivered scale first: the solver needs the real measured AABBs, so the props are seated
+	# at 1.0 and re-seated to the solved height in `_place_night_mockup`.
+	night_mockup_stack_left = _make_mockup_prop("MockupStackLeft",
+		"res://assets/models/props/jamaican_speaker.glb", &"+z",
+		StageLayout.NIGHT_STACK_YAW_DEG)
+	night_mockup_stack_right = _make_mockup_prop("MockupStackRight",
+		"res://assets/models/props/jamaican_speaker.glb", &"+z",
+		StageLayout.mirror_into_empty_rasta_slot(StageLayout.NIGHT_STACK_YAW_DEG))
+	# The rack build is authored on −Z (the slot it replaced needed the opposite 180°), so the
+	# slot turns it to meet the stage instead of re-exporting it.
+	night_mockup_rack = _make_mockup_prop("MockupRack",
+		"res://assets/models/props/dj_rack.glb", &"-z", StageLayout.NIGHT_RACK_YAW_DEG)
+
+	_plate_placement = night_plate_placement()
+	night_mockup_plate = MeshInstance3D.new()
+	night_mockup_plate.name = "MockupPlate"
+	var quad := QuadMesh.new()
+	quad.size = _plate_placement["size"]
+	night_mockup_plate.mesh = quad
+	var plate := StandardMaterial3D.new()
+	plate.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plate.albedo_texture = NIGHT_MOCKUP_PLATE_TEX
+	plate.albedo_color = Color.WHITE
+	plate.disable_fog = true
+	plate.cull_mode = BaseMaterial3D.CULL_DISABLED
+	plate.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	night_mockup_plate.material_override = plate
+	night_mockup_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	night_mockup_plate.position = _plate_placement["centre"]
+	night_mockup_plate.visible = false
+	add_child(night_mockup_plate)
+
+	# The moon key: shadows ON, and its cull mask reaches the sand so the cabinets cast a real
+	# shadow onto it. The omnis do NOT reach the sand, which is what keeps the fighters' own
+	# contact-shadow region exactly as it was.
+	night_mockup_moon = DirectionalLight3D.new()
+	night_mockup_moon.name = "MockupMoon"
+	night_mockup_moon.light_color = NIGHT_MOCKUP_MOON_COLOUR
+	night_mockup_moon.light_energy = NIGHT_MOCKUP_MOON_ENERGY
+	night_mockup_moon.rotation_degrees = NIGHT_MOCKUP_MOON_ROTATION
+	night_mockup_moon.shadow_enabled = true
+	night_mockup_moon.directional_shadow_max_distance = 30.0
+	night_mockup_moon.light_cull_mask = NIGHT_MOCKUP_LAYER | Arena3D.LAYER_FIGHTERS
+	night_mockup_moon.visible = false
+	add_child(night_mockup_moon)
+
+	# Warm string-light glow: one short-range shadowless omni per cabinet, under the plate's own
+	# painted bulbs near the stack tops and over the rack.
+	for spec in [["MockupGlowLeft", Vector3.ZERO], ["MockupGlowRight", Vector3.ZERO],
+			["MockupGlowRack", Vector3.ZERO]]:
+		var omni := OmniLight3D.new()
+		omni.name = String(spec[0])
+		omni.light_color = NIGHT_MOCKUP_OMNI_COLOUR
+		omni.light_energy = NIGHT_MOCKUP_OMNI_ENERGY
+		omni.omni_range = NIGHT_MOCKUP_OMNI_RANGE
+		omni.shadow_enabled = false
+		omni.light_cull_mask = NIGHT_MOCKUP_LAYER
+		omni.visible = false
+		add_child(omni)
+		night_mockup_omnis.append(omni)
+
+	_env_base = _capture_environment_base()
+	_place_night_mockup(false)
+
+
+## One delivered prop in its own preview-only slot, at the delivered scale (the solved seat is
+## applied later, once both AABBs are known).
+func _make_mockup_prop(node_name: String, path: String, front: StringName, yaw: float) -> PropLoader:
+	var slot := PropLoader.new()
+	slot.name = node_name
+	slot.model_path = path
+	slot.native_material = true
+	slot.double_sided = true
+	slot.auto_ground_y = true
+	slot.front_axis = front
+	slot.yaw_degrees = yaw
+	night_mockup_root.add_child(slot)
+	_style_mockup_prop(slot)
+	return slot
+
+
+## The set wears the delivered albedo, multiplied by a muted night grade — never repainted —
+## and it casts into the shadow map (the production slots deliberately do not).
+func _style_mockup_prop(slot: PropLoader) -> void:
+	for child in slot.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi == null:
+			continue
+		mi.layers = NIGHT_MOCKUP_LAYER
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for material in slot.native_materials:
+		material.albedo_color = NIGHT_MOCKUP_ALBEDO_TINT
+
+
+## Where the plate hangs, derived from its own pixel size and the reference's horizon row.
+## `zoom` is how many frame heights the whole plate covers: >1 means it overscans the view, which
+## is what leaves a margin at the camera's yaw extremes.
+func night_plate_placement() -> Dictionary:
+	var art := Vector2(float(NIGHT_MOCKUP_PLATE_TEX.get_width()),
+		float(NIGHT_MOCKUP_PLATE_TEX.get_height()))
+	var size := Vector2(NIGHT_MOCKUP_PLATE_W, NIGHT_MOCKUP_PLATE_W * art.y / maxf(art.x, 1.0))
+	var depth := FIGHT_DISTANCE - NIGHT_BACKDROP_Z
+	var visible_h := 2.0 * tan(deg_to_rad(FIGHT_FOV * 0.5)) * depth
+	var zoom := size.y / visible_h
+	# Put the plate's own sea line on the reference painting's sea line (row 0.460).
+	var centre_row := StageLayout.NIGHT_HORIZON_ROW + (PLATE_SRC_HORIZON - 0.5) * zoom
+	var centre_y := FIGHT_HEIGHT + (0.5 - centre_row) * visible_h
+	return {
+		"size": size,
+		"centre": Vector3(0.0, centre_y, NIGHT_BACKDROP_Z),
+		"zoom": zoom,
+		"centre_row": centre_row,
+		"visible_h": visible_h,
+		"art": art,
+	}
+
+
+## The plate source row that lands on a screen row, for the seam sample and the plate checks.
+func night_plate_row_at(screen_row: float) -> float:
+	if _plate_placement.is_empty():
+		return 0.5
+	return 0.5 + (screen_row - float(_plate_placement["centre_row"])) / maxf(float(_plate_placement["zoom"]), 0.0001)
+
+
+## The screen row where the playable floor's far edge meets the backdrop plane.
+func night_seam_row() -> float:
+	return StageLayout.project_fraction(Vector3(0.0, 0.0, FLOOR_FAR_Z)).y
+
+
+## How much clear frame the plate leaves above the topmost painted palm foliage at this
+## placement. Negative means the plate's own top edge crops the crown.
+func night_plate_crown_headroom() -> float:
+	if _plate_placement.is_empty():
+		return 0.0
+	var row := float(_plate_placement["centre_row"]) \
+		+ (PLATE_SRC_CROWN - 0.5) * float(_plate_placement["zoom"])
+	return row
+
+
+func _capture_environment_base() -> Dictionary:
+	var env := _mockup_environment()
+	if env == null:
+		return {}
+	return {
+		"tonemap": env.tonemap_mode,
+		"adjust": env.adjustment_enabled,
+		"brightness": env.adjustment_brightness,
+		"contrast": env.adjustment_contrast,
+		"saturation": env.adjustment_saturation,
+		"glow": env.glow_enabled,
+	}
+
+
+func _mockup_environment() -> Environment:
+	if arena == null or arena.world_env == null:
+		return null
+	return arena.world_env.environment
+
+
+## Without the profile the environment is written back EXACTLY as captured, so Night, Sunset and
+## Afternoon keep the grade they shipped with.
+func _apply_mockup_environment(on: bool) -> void:
+	var env := _mockup_environment()
+	if env == null or _env_base.is_empty():
+		return
+	if not on:
+		env.tonemap_mode = int(_env_base["tonemap"])
+		env.adjustment_enabled = bool(_env_base["adjust"])
+		env.adjustment_brightness = float(_env_base["brightness"])
+		env.adjustment_contrast = float(_env_base["contrast"])
+		env.adjustment_saturation = float(_env_base["saturation"])
+		env.glow_enabled = bool(_env_base["glow"])
+		return
+	# Linear tonemap + no glow: the plate is delivered art and must not be washed out.
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.glow_enabled = false
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 1.0
+	env.adjustment_contrast = NIGHT_MOCKUP_ENV_CONTRAST
+	env.adjustment_saturation = NIGHT_MOCKUP_ENV_SATURATION
+
+
+func toggle_night_mockup() -> void:
+	set_night_mockup(not night_mockup_on)
+
+
+func set_night_mockup(on: bool) -> void:
+	night_mockup_on = on
+	_apply_night_mockup()
+	_apply_speaker_walls()
+	_refresh_hud()
+
+
+## True when the profile is on AND its set is actually in the tree and drawing.
+func night_mockup_visible() -> bool:
+	return night_mockup_on and night_mockup_root != null and night_mockup_root.visible
+
+
+## The solved placement the scene actually applied, for the HUD and the headless check.
+func night_mockup_layout() -> Dictionary:
+	return _night_mockup_layout
+
+
+## OFF in every frame that is not the mockup profile: the set, the plate, the lights and the
+## environment grade all go back to exactly what the shared arena built.
+func _apply_night_mockup() -> void:
+	var on := night_mockup_on and stage_mode == StageMode.BEACH
+	if night_mockup_root != null:
+		night_mockup_root.visible = on
+	if night_mockup_plate != null:
+		night_mockup_plate.visible = on
+	if night_mockup_moon != null:
+		night_mockup_moon.visible = on
+	for omni in night_mockup_omnis:
+		omni.visible = on
+	for contact in night_mockup_contacts:
+		contact.visible = on
+	var sky := arena.get_node_or_null("SkyBackdrop") as Node3D
+	if sky != null and stage_mode == StageMode.BEACH:
+		sky.visible = not on
+	if speaker_walls != null and on:
+		speaker_walls.visible = false
+	_apply_mockup_environment(on)
+	if _night_sand_material != null:
+		_night_sand_material.set_shader_parameter("seam_colour", NIGHT_MOCKUP_SEAM_COLOUR)
+		_night_sand_material.set_shader_parameter("seam_strength", 1.0 if on else 0.0)
+		_night_sand_material.set_shader_parameter("seam_start_z", NIGHT_MOCKUP_SEAM_START_Z)
+		_night_sand_material.set_shader_parameter("seam_end_z", FLOOR_FAR_Z)
+		# Warm, dark open sand toward the lens, exactly as the approved composition reads.
+		_night_sand_material.set_shader_parameter("near_colour", NIGHT_MOCKUP_NEAR_SAND)
+		_night_sand_material.set_shader_parameter("near_strength", 1.0 if on else 0.0)
+
+
+## Seat and stand the set on the reference's ground line by projection. Pure data in, node
+## writes out; runs once at build and again whenever the profile is switched on.
+func _place_night_mockup(on: bool) -> void:
+	if night_mockup_stack_left == null or night_mockup_rack == null:
+		return
+	var stack_size: Vector3 = night_mockup_stack_left.measured_aabb.size
+	var rack_size: Vector3 = night_mockup_rack.measured_aabb.size
+	if stack_size.y <= 0.001 or rack_size.y <= 0.001:
+		return
+	var layout := StageLayout.night_mockup_solve(stack_size, rack_size)
+	_night_mockup_layout = layout
+	# Seat at the solved world height (PropLoader measures the model again and applies one
+	# uniform scale), then stand the slot on the shared ground line.
+	night_mockup_stack_left.target_height_m = float(layout["stack_height_m"])
+	night_mockup_stack_left.seat_now()
+	night_mockup_stack_right.target_height_m = float(layout["stack_height_m"])
+	night_mockup_stack_right.seat_now()
+	night_mockup_rack.target_height_m = float(layout["rack_height_m"])
+	night_mockup_rack.seat_now()
+	var z := float(layout["ground_z"])
+	var x := float(layout["stack_x"])
+	night_mockup_stack_left.position = Vector3(x, 0.0, z)
+	night_mockup_stack_right.position = Vector3(-x, 0.0, z)
+	night_mockup_rack.position = Vector3(float(layout["rack_x"]), 0.0, z)
+	# Contact ellipses where the cabinets meet the sand (profile-only, labelled): a real moon
+	# shadow says where the light goes, this says where the cabinet touches.
+	_build_mockup_contacts(layout)
+	# Warm glow under the painted bulbs: stack tops and over the rack.
+	if night_mockup_omnis.size() == 3:
+		var stack_top := float(layout["stack_height_m"]) * 0.90
+		night_mockup_omnis[0].position = Vector3(x, stack_top, z + 0.15)
+		night_mockup_omnis[1].position = Vector3(-x, stack_top, z + 0.15)
+		night_mockup_omnis[2].position = Vector3(0.0, float(layout["rack_height_m"]) * 1.35, z + 0.10)
+	if on:
+		_apply_night_mockup()
+
+
+func _build_mockup_contacts(layout: Dictionary) -> void:
+	for contact in night_mockup_contacts:
+		if is_instance_valid(contact):
+			contact.queue_free()
+	night_mockup_contacts.clear()
+	var stack_w := float(layout["stack_width_m"])
+	var rack_w := float(layout["rack_width_m"])
+	var z := float(layout["ground_z"])
+	var x := float(layout["stack_x"])
+	for spec in [[Vector3(x, 0.0, z), stack_w * 0.78], [Vector3(-x, 0.0, z), stack_w * 0.78],
+			[Vector3(float(layout["rack_x"]), 0.0, z), rack_w * 0.92]]:
+		var mi := MeshInstance3D.new()
+		mi.name = "MockupContact"
+		var quad := QuadMesh.new()
+		quad.size = Vector2(1.0, 1.0)
+		mi.mesh = quad
+		var mat := ShaderMaterial.new()
+		mat.shader = NIGHT_MOCKUP_SHADOW_SHADER
+		mat.set_shader_parameter("shadow_colour", Color(0.09, 0.07, 0.05, 1.0))
+		mat.set_shader_parameter("softness", 0.92)
+		mat.set_shader_parameter("opacity", 0.46)
+		mi.material_override = mat
+		mi.rotation.x = -PI * 0.5
+		mi.scale = Vector3(float(spec[1]), float(spec[1]) * 0.42, 1.0)
+		mi.position = (spec[0] as Vector3) + Vector3(0.0, 0.007, 0.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.layers = NIGHT_MOCKUP_LAYER
+		mi.visible = night_mockup_on
+		add_child(mi)
+		night_mockup_contacts.append(mi)
+
+
+## The most lights any one mockup mesh can see: the moon plus every omni whose range reaches
+## it. The set is on its own layer, so the arena's sun / fill / rim never touch it.
+func night_mockup_lights_on_mesh(point: Vector3) -> int:
+	var n := 1 if night_mockup_moon != null else 0
+	for omni in night_mockup_omnis:
+		if omni.position.distance_to(point) <= omni.omni_range:
+			n += 1
+	return n
+
+
+## The approved shot: profile ON, the BOX PLANT frame held, HUD off. Used by the
+## `?sprite=1&shot=night_mockup` URL parameter and by the QA capture.
+func shot_night_mockup() -> void:
+	set_night_mockup(true)
+	still_at(shot_frame)
+	if hud != null:
+		# Clean capture: the panel AND the restore button the O toggle would leave behind.
+		hud.set_hud_visible(false)
+		hud.set_capture_clean(true)
+	_refresh_hud()
+
+
+func _web_search_query() -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var raw = JavaScriptBridge.eval("window.location.search", true)
+	if raw == null:
+		return ""
+	return String(raw)
+
+
+## `?shot=night_mockup` — the second preview-only URL gate. Same strict parse as the sprite
+## gate: only the exact value counts, so a stray parameter cannot switch the shot on.
+static func should_boot_night_shot(search_query: String) -> bool:
+	var query := search_query.strip_edges()
+	if query.begins_with("?"):
+		query = query.substr(1)
+	if query == "":
+		return false
+	for pair in query.split("&", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() == 2 and parts[0].uri_decode() == "shot" \
+			and parts[1].uri_decode() == StageLayout.PROFILE_NIGHT_MOCKUP:
+			return true
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
@@ -1227,6 +1671,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_H: toggle_ghost()
 		KEY_O: toggle_hud()
 		KEY_P: capture_sheet()
+		KEY_M: toggle_night_mockup()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 			still_at(int(key.keycode - KEY_1))
 		KEY_LEFT: step_frame(-1)

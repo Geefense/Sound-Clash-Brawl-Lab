@@ -29,6 +29,13 @@ extends Node3D
 ## `_apply_night_pass`), so Afternoon and Sunset keep the exact geometry, materials and pixels
 ## the shared `Arena3D` gives them, and nothing in the match is touched.
 ##
+## NIGHT LIGHTING PASS ON FEEDBACK (2026-11-29): inside `night_painted` only, the five BOX frames
+## are drawn from the graded copies in `assets/sprites/legacy_feedback/night_grade/` — the same
+## drawings with the broad highlights brought down, the burgundy jacket held, cooler shadows and a
+## warm string-light edge on the hat and shoulders. N (or `&fighter_light=0`) puts the delivery
+## PNGs back on the same frame; every other preset never swaps. See the constants below and
+## `tools/bake_night_fighter_grade.py`, which bakes the set and records it in `grade.json`.
+##
 ## Diagnostics (stage/camera/shadow/lighting/footwork/presentation filters, frame stepping,
 ## ghost, contact-sheet capture, sand/backdrop gates, deck footprint, still frames) hang off the
 ## same object; nothing here is referenced by the match.
@@ -230,6 +237,64 @@ const NIGHT_MOCKUP_ALBEDO_TINT := Color(0.88, 0.86, 0.82)
 const NIGHT_MOCKUP_ENV_SATURATION := 0.92
 const NIGHT_MOCKUP_ENV_CONTRAST := 1.03
 
+## ---- Night lighting pass on Feedback (PART R, 2026-11-29) --------------------------------
+## The painted backdrop is lit all the way across, so the delivered sprite's broad highlights —
+## the open BOX palm, the face under the hat, the tan Clarks — sat on the same value as the
+## painting's lit sand and stopped reading. This is a grade over the SAME five drawings, not new
+## art: `tools/bake_night_fighter_grade.py` bakes one graded copy of each frame (alpha channel
+## copied byte for byte, so the silhouette is identical) and the preview swaps to that set while
+## `night_painted` draws, swapping straight back for every other preset. Reversible by
+## construction, and no material override at all — the delivery sprite's own material keeps
+## drawing it.
+##
+## The copies are a swap, not a repaint: same canvas, same alpha, same sole row, same per-frame
+## pixel scale. `night_grade/grade.json` records the parameters and the pivot each frame was baked
+## with, and `tools/sprite_stage_check.gd` re-measures the delivered pixels against it.
+##
+##   * broad highlights down — a luma knee that scales the brightest ~5 % of the figure by up to
+##     30 %, multiplicatively, so the palm keeps its shape and the BOX still reads;
+##   * the red jacket stays readable — that knee is attenuated by red dominance, so burgundy
+##     costs ~6 % where tan costs ~27 %;
+##   * cooler shadows — a R-down / B-up per-channel gain weighted to the darks, which cools the
+##     burgundy instead of greying it;
+##   * a warm string-light edge — a silhouette-only mix toward a warm colour, weighted by WORLD
+##     HEIGHT (0.94 → 1.14 m) so it lands on the hat and shoulders in every pose, including the
+##     landscape contact canvas whose figure sits in a completely different UV band.
+const NIGHT_GRADE_DIR := "res://assets/sprites/legacy_feedback/night_grade/"
+const TEX_BOX_KNEE_LIFT_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift.png")
+const TEX_BOX_STRIDE_OUT_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/box_02_stride_out.png")
+const TEX_BOX_PLANT_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/box_03_plant.png")
+const TEX_BOX_CONTACT_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png")
+const TEX_BOX_FOLLOWTHROUGH_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/box_05_followthrough.png")
+## One table like `FRAME_TEXTURES`: a graded copy is never preloaded without its entry, and a
+## missing entry falls back to the original frame (the check asserts all five are real).
+const NIGHT_GRADE_TEXTURES := {
+	"box_01_knee_lift.png": TEX_BOX_KNEE_LIFT_NIGHT,
+	"box_02_stride_out.png": TEX_BOX_STRIDE_OUT_NIGHT,
+	"box_03_plant.png": TEX_BOX_PLANT_NIGHT,
+	"box_04_contact.png": TEX_BOX_CONTACT_NIGHT,
+	"box_05_followthrough.png": TEX_BOX_FOLLOWTHROUGH_NIGHT,
+}
+const NIGHT_FIGHTER_HIGHLIGHT_AMOUNT := 0.30
+const NIGHT_FIGHTER_HIGHLIGHT_START := 0.58
+const NIGHT_FIGHTER_HIGHLIGHT_FULL := 0.92
+const NIGHT_FIGHTER_RED_PROTECT := 0.82
+## (R, G, B) gains in the shadows. R below 1 and B above 1 is the cooling; the red channel stays
+## the dominant one, which is what keeps the jacket reading as burgundy rather than grey.
+const NIGHT_FIGHTER_SHADOW_GAIN := Vector3(0.82, 0.94, 1.16)
+const NIGHT_FIGHTER_SHADOW_START := 0.14
+const NIGHT_FIGHTER_SHADOW_END := 0.46
+const NIGHT_FIGHTER_RIM_COLOUR := Color(1.0, 0.72, 0.42)
+const NIGHT_FIGHTER_RIM_AMOUNT := 0.52
+## The rim's thickness in METRES, not texels: the loop mixes a 1024×1536 pitcher canvas with the
+## 1536×1024 contact canvas at 2.47× the canvas scale, so a fixed texel band would draw a warm
+## edge three times thicker on the wind-up than on the contact frame.
+const NIGHT_FIGHTER_RIM_WORLD_M := 0.008
+## Full weight above the shoulders, gone by the waist. Feedback is 1.542 m tall, so this is the
+## hat and shoulder line on every pose rather than a UV guess.
+const NIGHT_FIGHTER_RIM_BOTTOM_M := 0.94
+const NIGHT_FIGHTER_RIM_TOP_M := 1.14
+
 ## QA stills (1…6): the authored tick each loop entry starts on, so a captured still can name
 ## its frame and tick instead of guessing. 3 startup poses x 3 ticks, 4 active, 18 recovery,
 ## then the half-beat rest at the end of the 31-tick BOX.
@@ -369,6 +434,9 @@ var _night_pass_on: bool = false
 var night_mockup_on: bool = false
 ## The comparison profile. Exclusive with `night_mockup_on`: both draw a backdrop and only one can.
 var night_painted_on: bool = false
+## The lighting pass is on by default: it only ever draws inside `night_painted`, and N turns it
+## off for an A/B on the same frame.
+var night_fighter_light_on: bool = true
 @export var shot_frame: int = 3
 var night_mockup_root: Node3D = null
 var night_mockup_plate: MeshInstance3D = null
@@ -410,6 +478,9 @@ var loop_seconds: float = 0.0
 var root_x: float = 0.0
 
 var _textures: Array[Texture2D] = []
+## The Night-graded copies, index for index with `_textures`. Swapped in only while
+## `night_fighter_light_active()`, so the delivery art is what every other state draws.
+var _textures_night: Array[Texture2D] = []
 var _durations: PackedFloat32Array = PackedFloat32Array()
 var _walk_flags: PackedByteArray = PackedByteArray()
 var _pivots: Array[Vector2] = []
@@ -462,6 +533,10 @@ func _ready() -> void:
 			shot_night_mockup()
 		StageLayout.PROFILE_NIGHT_PAINTED:
 			shot_night_painted()
+	# `&fighter_light=0` on the same URL holds the identical frame with the grade off, which is the
+	# "before" half of the A/B. Nothing else changes with it.
+	if fighter_light_query(_web_search_query()) == &"off":
+		set_night_fighter_light(false)
 
 
 # ---------------------------------------------------------------- construction
@@ -486,6 +561,7 @@ func _build_timeline() -> void:
 			if ok:
 				loaded_pngs += 1
 		_textures.append(tex)
+		_textures_night.append(NIGHT_GRADE_TEXTURES.get(file, tex) as Texture2D)
 		_durations.append(float(spec["hold"]))
 		_walk_flags.append(1 if spec["walk"] else 0)
 		_pivots.append(spec["pivot"])
@@ -736,7 +812,11 @@ func _process(delta: float) -> void:
 func _set_frame(index: int, force: bool) -> void:
 	if sprite == null:
 		return
+	# The Night grade is a texture swap, not a material: the same quad, the same anchor and the
+	# same pixel scale, only the graded copy of the drawing instead of the delivery PNG.
 	var tex := _textures[index]
+	if night_fighter_light_active() and _textures_night.size() == _textures.size():
+		tex = _textures_night[index]
 	if not force and sprite.texture == tex:
 		_shown_label = _labels[index]
 		return
@@ -771,10 +851,14 @@ func _refresh_hud_throttled() -> void:
 ## without opening a console.
 func _status_line() -> String:
 	var speed := _current_speed()
+	var profile_note := ""
+	if night_mockup_on:
+		profile_note = " · night_mockup"
+	elif night_painted_on:
+		profile_note = " · night_painted · fighter light %s" % ["on" if night_fighter_light_on else "off"]
 	return "%s · %s · tick %d · %s · %s · %s · speed %.2f m/s · loop %.2f s%s%s" % [
 		_shown_label, _file_labels[_cursor], tick, _camera_label(), _shadow_label(),
-		_rate_label(), speed, loop_seconds, " · PAUSED" if paused else "",
-		" · night_mockup" if night_mockup_on else (" · night_painted" if night_painted_on else ""),
+		_rate_label(), speed, loop_seconds, " · PAUSED" if paused else "", profile_note,
 	]
 
 
@@ -1005,6 +1089,8 @@ func _apply_stage_mode() -> void:
 	_apply_backdrop()
 	_apply_sand()
 	_apply_night_pass()
+	# The painted profile is beach + Night only, so leaving the beach also removes the grade.
+	_apply_presentation()
 
 
 func _apply_lighting() -> void:
@@ -1014,8 +1100,7 @@ func _apply_lighting() -> void:
 	_apply_backdrop()
 	_apply_sand()
 	_apply_night_pass()
-	if tint_mode == TintMode.PRESET:
-		_apply_presentation()
+	_apply_presentation()
 
 
 ## One variable: the illustrated quad (and with it the painted sky) on or off. Flat keeps the
@@ -1041,10 +1126,17 @@ func _apply_backdrop() -> void:
 func _apply_presentation() -> void:
 	if sprite == null:
 		return
+	var tint := _presentation_tint()
+	sprite.modulate = tint
+	ghost.modulate = Color(tint.r, tint.g, tint.b, 0.3)
+	_apply_night_fighter_light()
+
+
+## The one colour the sprite is asked to wear: white for "the art as authored", otherwise the
+## preset's key and ambient folded together and normalised so the brightest channel stays at 1.0.
+func _presentation_tint() -> Color:
 	if tint_mode == TintMode.UNSHADED:
-		sprite.modulate = Color.WHITE
-		ghost.modulate = Color(1, 1, 1, 0.3)
-		return
+		return Color.WHITE
 	var key := Color.WHITE
 	var ambient := Color(0.5, 0.5, 0.5)
 	if arena != null and arena.sun != null:
@@ -1056,8 +1148,7 @@ func _apply_presentation() -> void:
 	var peak := maxf(tint.r, maxf(tint.g, tint.b))
 	if peak > 0.001:
 		tint = Color(tint.r / peak, tint.g / peak, tint.b / peak, 1.0)
-	sprite.modulate = tint
-	ghost.modulate = Color(tint.r, tint.g, tint.b, 0.3)
+	return tint
 
 
 func _apply_camera_mode() -> void:
@@ -1544,6 +1635,7 @@ func set_night_mockup(on: bool) -> void:
 	_apply_night_mockup()
 	_apply_sand()
 	_apply_speaker_walls()
+	_apply_presentation()
 	_refresh_hud()
 
 
@@ -1561,7 +1653,66 @@ func set_night_painted(on: bool) -> void:
 	_apply_night_mockup()
 	_apply_sand()
 	_apply_speaker_walls()
+	# Binds or removes Feedback's own Night grade in the same write.
+	_apply_presentation()
 	_refresh_hud()
+
+
+## True only while the grade is actually drawing: the painted profile, Night, on the beach, and
+## not switched off with N. Every other state renders the delivered art untouched.
+func night_fighter_light_active() -> bool:
+	return night_painted_active() and night_fighter_light_on
+
+
+## The graded set the preview swaps to, for the headless check.
+func night_grade_textures() -> Dictionary:
+	return NIGHT_GRADE_TEXTURES
+
+
+## True when the sprite is currently drawing a graded copy rather than the delivery PNG.
+func night_grade_drawn() -> bool:
+	return sprite != null and sprite.texture != null \
+		and sprite.texture.resource_path.begins_with(NIGHT_GRADE_DIR)
+
+
+func set_night_fighter_light(on: bool) -> void:
+	night_fighter_light_on = on
+	_apply_presentation()
+	_refresh_hud()
+
+
+func toggle_night_fighter_light() -> void:
+	set_night_fighter_light(not night_fighter_light_on)
+
+
+## The grade the baked copies were made with, as data. `night_grade/grade.json` records the same
+## table, so the headless check can prove the shipped PNGs were baked with these numbers instead
+## of trusting a comment.
+func night_fighter_light_params() -> Dictionary:
+	return {
+		"highlight_amount": NIGHT_FIGHTER_HIGHLIGHT_AMOUNT,
+		"highlight_start": NIGHT_FIGHTER_HIGHLIGHT_START,
+		"highlight_full": NIGHT_FIGHTER_HIGHLIGHT_FULL,
+		"highlight_red_protect": NIGHT_FIGHTER_RED_PROTECT,
+		"shadow_gain": NIGHT_FIGHTER_SHADOW_GAIN,
+		"shadow_start": NIGHT_FIGHTER_SHADOW_START,
+		"shadow_end": NIGHT_FIGHTER_SHADOW_END,
+		"rim_colour": NIGHT_FIGHTER_RIM_COLOUR,
+		"rim_amount": NIGHT_FIGHTER_RIM_AMOUNT,
+		"rim_world_m": NIGHT_FIGHTER_RIM_WORLD_M,
+		"rim_bottom_m": NIGHT_FIGHTER_RIM_BOTTOM_M,
+		"rim_top_m": NIGHT_FIGHTER_RIM_TOP_M,
+	}
+
+
+## Swap the sprite to the graded copy of the frame it is showing, or back to the delivery PNG.
+## Nothing else is touched: no material override, no scale, no anchor, no modulate — the undo is
+## the other texture from the same table, which is why N can flick between the two states.
+func _apply_night_fighter_light() -> void:
+	if sprite == null or _textures.is_empty() or _textures_night.size() != _textures.size():
+		return
+	var index := clampi(_cursor, 0, _textures.size() - 1)
+	sprite.texture = _textures_night[index] if night_fighter_light_active() else _textures[index]
 
 
 ## True when the profile is on AND its set is actually in the tree and drawing.
@@ -1750,6 +1901,26 @@ static func should_boot_night_shot(search_query: String) -> bool:
 	return night_shot_kind(search_query) != &""
 
 
+## `?sprite=1&shot=night_painted&fighter_light=0` — the before/after gate. `0` turns the grade
+## off, `1` states it explicitly on, anything else (including a near miss) leaves the boot default.
+static func fighter_light_query(search_query: String) -> StringName:
+	var query := search_query.strip_edges()
+	if query.begins_with("?"):
+		query = query.substr(1)
+	if query == "":
+		return &""
+	for pair in query.split("&", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() != 2 or parts[0].uri_decode() != "fighter_light":
+			continue
+		var value := parts[1].uri_decode()
+		if value == "0":
+			return &"off"
+		if value == "1":
+			return &"on"
+	return &""
+
+
 ## Which shot the query asks for: `?sprite=1&shot=night_mockup` or `?sprite=1&shot=night_painted`.
 ## Anything else (including a near miss) returns an empty name and boots the normal preview.
 static func night_shot_kind(search_query: String) -> StringName:
@@ -1800,6 +1971,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_P: capture_sheet()
 		KEY_M: toggle_night_mockup()
 		KEY_B: toggle_night_painted()
+		# N is the grade's own A/B: same frame, same frame number, only the light pass changes.
+		KEY_N: toggle_night_fighter_light()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 			still_at(int(key.keycode - KEY_1))
 		KEY_LEFT: step_frame(-1)

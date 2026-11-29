@@ -1,0 +1,189 @@
+{
+  "tool": "tools/bake_night_fighter_grade.py",
+  "note": "Night-only grade of the delivered BOX frames; the sources are untouched.",
+  "params": {
+    "highlight_amount": 0.3,
+    "highlight_start": 0.58,
+    "highlight_full": 0.92,
+    "highlight_red_protect": 0.82,
+    "shadow_gain": [
+      0.82,
+      0.94,
+      1.16
+    ],
+    "shadow_start": 0.14,
+    "shadow_end": 0.46,
+    "rim_colour": [
+      1.0,
+      0.72,
+      0.42
+    ],
+    "rim_amount": 0.52,
+    "rim_world_m": 0.008,
+    "rim_bottom_m": 0.94,
+    "rim_top_m": 1.14,
+    "alpha_cut": 0.22
+  },
+  "frames": [
+    {
+      "file": "box_01_knee_lift.png",
+      "source_sha256": "66503f8e41cfef8853ea89c2e9d23c55a23c2c0e56f22f5ee898cc9e4f832efc",
+      "baked_sha256": "7075383193cf26d97403e4f6cc35881027d20a2918ea63ad40ebf322b2d9606e",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "pivot": [
+        424.0,
+        1406.0
+      ],
+      "pixel_size": 0.0012807308970099668,
+      "metrics": {
+        "highlight_px": 14499,
+        "highlight_luma": [
+          0.8624,
+          0.6452
+        ],
+        "red_px": 140389,
+        "red_luma": [
+          0.3098,
+          0.3147
+        ],
+        "shadow_b_over_r": [
+          0.5721,
+          0.73
+        ],
+        "highlight_drop_pct": 25.18,
+        "red_drop_pct": -1.6
+      }
+    },
+    {
+      "file": "box_02_stride_out.png",
+      "source_sha256": "649dc9571a5907e0f4881eed98e60ad2fe3a3cc188cf0885a706c968863f48ad",
+      "baked_sha256": "6a2081a5f41a751803458218ba13dd410845495f3cc118178786a70c8f294cd7",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "pivot": [
+        220.0,
+        1351.0
+      ],
+      "pixel_size": 0.0012807308970099668,
+      "metrics": {
+        "highlight_px": 15509,
+        "highlight_luma": [
+          0.8645,
+          0.6513
+        ],
+        "red_px": 141630,
+        "red_luma": [
+          0.3048,
+          0.305
+        ],
+        "shadow_b_over_r": [
+          0.5714,
+          0.747
+        ],
+        "highlight_drop_pct": 24.66,
+        "red_drop_pct": -0.04
+      }
+    },
+    {
+      "file": "box_03_plant.png",
+      "source_sha256": "822c9cb19b412b369164c994fedea410d7b416ca2a671dd21bb93c776a52325d",
+      "baked_sha256": "171d450eff9ac00877ae3f9e71451435ab4a378a8b7640cb2cdfb8ff3f0e4335",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "pivot": [
+        218.5,
+        1356.0
+      ],
+      "pixel_size": 0.0012807308970099668,
+      "metrics": {
+        "highlight_px": 16388,
+        "highlight_luma": [
+          0.8553,
+          0.6478
+        ],
+        "red_px": 144201,
+        "red_luma": [
+          0.342,
+          0.3432
+        ],
+        "shadow_b_over_r": [
+          0.5533,
+          0.7225
+        ],
+        "highlight_drop_pct": 24.25,
+        "red_drop_pct": -0.32
+      }
+    },
+    {
+      "file": "box_04_contact.png",
+      "source_sha256": "40fd81c2efec60b918a8db253fb2dd52e96b0dd74ed7d10c73dbf522d28e95f2",
+      "baked_sha256": "f0e2cdf1a3c6167a1053fd92e0b528df29fd38240045754904a3deb30daad9f3",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "pivot": [
+        901.0,
+        898.0
+      ],
+      "pixel_size": 0.0031598360655737704,
+      "metrics": {
+        "highlight_px": 5589,
+        "highlight_luma": [
+          0.8345,
+          0.66
+        ],
+        "red_px": 68250,
+        "red_luma": [
+          0.4075,
+          0.404
+        ],
+        "shadow_b_over_r": [
+          0.3891,
+          0.5202
+        ],
+        "highlight_drop_pct": 20.91,
+        "red_drop_pct": 0.85
+      }
+    },
+    {
+      "file": "box_05_followthrough.png",
+      "source_sha256": "83345247bad8d195e96cda35ef916f58174bd34f352708b47eb2fda66c0c31b3",
+      "baked_sha256": "bc09cba23e149dfdce885cb12f9dec13579ff9b1cacccda1343c57862793ca69",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "pivot": [
+        912.0,
+        900.0
+      ],
+      "pixel_size": 0.0031598360655737704,
+      "metrics": {
+        "highlight_px": 3802,
+        "highlight_luma": [
+          0.8391,
+          0.6482
+        ],
+        "red_px": 29800,
+        "red_luma": [
+          0.3367,
+          0.3294
+        ],
+        "shadow_b_over_r": [
+          0.4939,
+          0.6532
+        ],
+        "highlight_drop_pct": 22.75,
+        "red_drop_pct": 2.15
+      }
+    }
+  ]
+}

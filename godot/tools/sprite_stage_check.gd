@@ -16,8 +16,14 @@ extends SceneTree
 ## scale or a hand-typed height fails here instead of shipping as a stack floating over the
 ## sand.
 ##
-## There is no GPU in this environment, so this proves state and geometry, never pixels. The
-## rendered look still needs a human check on Chromebook / iPhone.
+## NIGHT LIGHTING PASS ON FEEDBACK (2026-11-29): the graded copies are a texture swap, so this
+## suite measures the DELIVERED pixels of the pair (how far the broad highlights come down, that
+## the burgundy jacket holds, that the shadows cool, that the crown silhouette warms), compares
+## every pair's alpha footprint, checks the bake's provenance against `night_grade/grade.json`, and
+## asserts that N, the profile and the light preset all hand the delivery PNG straight back.
+##
+## There is no GPU in this environment, so this proves state, geometry and image data, never the
+## rendered frame. The rendered look still needs a human check on Chromebook / iPhone.
 ##
 ## Exit code is non-zero when any assertion fails. Excluded from both Web exports (`tools/*`).
 
@@ -103,6 +109,7 @@ func _run() -> void:
 	await _check_stage_pass(stage)
 	await _check_night_mockup(stage)
 	await _check_night_painted(stage)
+	await _check_night_painted_light(stage)
 	await _check_camera(stage)
 	_check_gates(stage)
 	await _check_speaker_walls(stage)
@@ -1181,6 +1188,254 @@ func _check_night_painted(stage) -> void:
 		"OFF puts the playable floor and the arena's painted quad back")
 	_check(plate_mat != null and plate_mat.albedo_texture.resource_path.ends_with("stage_night_alone.png"),
 		"OFF hands the plate node back to the 3D mockup's own backdrop")
+
+
+# =========================================================================
+# Night lighting pass on Feedback (PART R, 2026-11-29)
+# =========================================================================
+
+## The grade is a reversible sprite material, so the check is about BINDING and NUMBERS, never
+## pixels (no GPU here): the material is on only inside the painted profile, every uniform is the
+## value the scene declares, the warm edge is a world height and world thickness on ALL FIVE
+## canvases, and switching the profile or N off restores the untouched sprite.
+## The grade is a reversible texture swap, so the check is about WHICH texture is drawn and what
+## the shipped pixels actually measure — never that some tail number was restated. Every number
+## below is measured off the delivered PNG pair, and `night_grade/grade.json` is read to prove the
+## copies were baked from the same sole row and pixel scale the scene places them with.
+func _check_night_painted_light(stage) -> void:
+	print("\n-- night lighting pass on Feedback --")
+	var guard := 0
+	while int(stage.get("light_mode")) != 2 and guard < 4:
+		stage.call("cycle_light")
+		guard += 1
+	var sprite := stage.get("sprite") as Sprite3D
+	var originals: Array = stage.get("_textures")
+	var graded: Array = stage.get("_textures_night")
+	# Six timeline entries (the rest beat re-uses the follow-through), five distinct drawings.
+	_check(graded.size() == originals.size() and graded.size() >= 5,
+		"every BOX entry has a graded copy to swap to (%d/%d)"
+			% [graded.size(), originals.size()])
+
+	# A graded copy is the same canvas as its source, never a re-crop: that is what lets the swap
+	# keep the anchor, the pixel scale and the sole row the scene already uses.
+	var same_canvas := true
+	var missing: PackedStringArray = PackedStringArray()
+	for i in mini(graded.size(), originals.size()):
+		var g := graded[i] as Texture2D
+		var o := originals[i] as Texture2D
+		if g == null or g is PlaceholderTexture2D or o == null:
+			missing.append(str(i))
+			continue
+		if g.get_width() != o.get_width() or g.get_height() != o.get_height():
+			same_canvas = false
+	_check(missing.is_empty() and same_canvas,
+		"every graded PNG loads at its source's own size%s"
+			% ("" if missing.is_empty() else " (missing %s)" % ", ".join(missing)))
+
+	stage.call("set_night_fighter_light", true)
+	stage.call("set_night_painted", true)
+	await process_frame
+	_check(bool(stage.call("night_painted_active")), "the suite is in the painted Night profile")
+	_check(bool(stage.call("night_grade_drawn")),
+		"the painted profile draws the graded copy (%s)" % sprite.texture.resource_path)
+
+	# The shipped set was baked with the scene's own parameters and pivots.
+	var manifest: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://assets/sprites/legacy_feedback/night_grade/grade.json"))
+	_check(not manifest.is_empty() and manifest.has("frames"),
+		"night_grade/grade.json records how the set was baked")
+	var params: Dictionary = stage.call("night_fighter_light_params")
+	var drift: PackedStringArray = PackedStringArray()
+	if not manifest.is_empty() and manifest.has("params"):
+		var baked: Dictionary = manifest["params"]
+		for key in params:
+			if not baked.has(key):
+				drift.append("%s missing" % key)
+				continue
+			var a = baked[key]
+			var b = params[key]
+			var same := false
+			if typeof(a) == TYPE_ARRAY and typeof(b) in [TYPE_VECTOR3, TYPE_COLOR]:
+				var arr: Array = a
+				same = arr.size() == 3 and absf(float(arr[0]) - float(b[0])) < 0.00001 \
+					and absf(float(arr[1]) - float(b[1])) < 0.00001 \
+					and absf(float(arr[2]) - float(b[2])) < 0.00001
+			elif typeof(a) == TYPE_FLOAT and typeof(b) == TYPE_FLOAT:
+				same = absf(float(a) - float(b)) < 0.00001
+			else:
+				same = typeof(a) == typeof(b) and a == b
+			if not same:
+				drift.append("%s %s≠%s" % [key, a, b])
+	_check(manifest.has("params") and drift.is_empty(),
+		"the baked set matches the grade the scene declares%s"
+			% ("" if drift.is_empty() else " (%s)" % ", ".join(drift)))
+
+	# Per frame: the swap is exact, the silhouette is untouched, and the bake used this frame's
+	# own sole row — which is what keeps the warm edge on the hat in all five poses.
+	var pivots: Array = stage.get("_pivots")
+	var sizes: PackedFloat32Array = stage.get("_pixel_sizes")
+	var files: PackedStringArray = PackedStringArray()
+	var worst_pivot := 0.0
+	var silhouette_ok := true
+	for i in mini(5, originals.size()):
+		var record: Dictionary = {}
+		for entry in manifest.get("frames", []):
+			if str(entry.get("file", "")).begins_with(String(originals[i].resource_path).get_file()):
+				record = entry
+		stage.call("still_at", i)
+		await process_frame
+		var drawn := sprite.texture.resource_path.get_file()
+		if not sprite.texture.resource_path.begins_with(
+				"res://assets/sprites/legacy_feedback/night_grade/"):
+			silhouette_ok = false
+		files.append(drawn)
+		var src_box := _alpha_bbox((originals[i] as Texture2D).get_image(), 0.22)
+		var out_box := _alpha_bbox((graded[i] as Texture2D).get_image(), 0.22)
+		if src_box != out_box:
+			silhouette_ok = false
+		if record.is_empty():
+			worst_pivot = 999.0
+			continue
+		var baked_pivot: Array = record.get("pivot", [])
+		if baked_pivot.size() == 2:
+			worst_pivot = maxf(worst_pivot, absf(float(baked_pivot[1]) - float(pivots[i].y)))
+		var baked_px := float(record.get("pixel_size", 0.0))
+		if absf(baked_px - float(sizes[i])) > 0.0000001:
+			worst_pivot = maxf(worst_pivot, 1.0)
+	_check(silhouette_ok,
+		"every pose draws its graded copy and keeps the source's exact alpha footprint")
+	_check(worst_pivot < 0.001,
+		"each copy was baked with this frame's own sole row and pixel scale (worst %.4f)" % worst_pivot)
+
+	# What the grade is FOR, measured on the delivered pair of the contact frame: broad highlights
+	# down, the burgundy jacket held, the shadows cooler, and a warm edge up at the crown.
+	var contact := 3
+	var m := _night_grade_metrics((originals[contact] as Texture2D).get_image(),
+		(graded[contact] as Texture2D).get_image())
+	var hi_ratio := float(m["highlight_after"]) / maxf(float(m["highlight_before"]), 0.001)
+	var red_ratio := float(m["red_after"]) / maxf(float(m["red_before"]), 0.001)
+	_check(m["highlight_px"] > 500 and hi_ratio > 0.68 and hi_ratio < 0.90,
+		"the palm/face/Clarks highlights come down %.1f %% on box_04_contact (%d px)"
+			% [(1.0 - hi_ratio) * 100.0, m["highlight_px"]])
+	_check(m["red_px"] > 500 and absf(red_ratio - 1.0) < 0.06,
+		"the red jacket keeps its value while they do (%.1f %% of the original)"
+			% [red_ratio * 100.0])
+	_check(float(m["shadow_after"]) > float(m["shadow_before"]) + 0.06,
+		"the shadows cool toward blue (b/r %.3f → %.3f)" % [m["shadow_before"], m["shadow_after"]])
+	_check(float(m["rim_after"]) > float(m["rim_before"]) + 0.02,
+		"the string-light edge warms the crown silhouette (r−b %.3f → %.3f)"
+			% [m["rim_before"], m["rim_after"]])
+
+	# Reversibility: N hands back the delivery PNG, and so does leaving the profile or Night.
+	var px_before := sprite.pixel_size
+	var pos_before := sprite.position
+	stage.call("set_night_fighter_light", false)
+	await process_frame
+	_check(not bool(stage.call("night_grade_drawn"))
+		and not sprite.texture.resource_path.contains("night_grade/"),
+		"N hands the sprite back to the delivery PNG (%s)" % sprite.texture.resource_path.get_file())
+	_check(sprite.pixel_size == px_before and sprite.position == pos_before,
+		"the grade never moved or scaled the sprite — only which PNG it draws")
+	stage.call("set_night_fighter_light", true)
+	await process_frame
+	_check(bool(stage.call("night_grade_drawn")), "N again re-draws the graded copy")
+
+	stage.call("set_night_painted", false)
+	await process_frame
+	_check(not bool(stage.call("night_grade_drawn")),
+		"leaving the painted profile removes the grade with it")
+	stage.call("set_night_painted", true)
+	var guard2 := 0
+	while int(stage.get("light_mode")) == 2 and guard2 < 4:
+		stage.call("cycle_light")
+		guard2 += 1
+	await process_frame
+	_check(not bool(stage.call("night_grade_drawn")),
+		"and so does leaving Night: the grade is Night-only")
+	while int(stage.get("light_mode")) != 2:
+		stage.call("cycle_light")
+	stage.call("set_night_painted", false)
+	stage.call("still_at", 0)
+	await process_frame
+
+	# The before/after gate.
+	_check(String(stage.call("fighter_light_query", "?sprite=1&shot=night_painted&fighter_light=0")) == "off",
+		"&fighter_light=0 asks for the same frame with the grade off")
+	_check(String(stage.call("fighter_light_query", "?sprite=1&shot=night_painted&fighter_light=1")) == "on",
+		"&fighter_light=1 states it on")
+	_check(String(stage.call("fighter_light_query", "?sprite=1&shot=night_painted")) == ""
+		and String(stage.call("fighter_light_query", "?fighter_light=2")) == "",
+		"no parameter, or a near miss, keeps the boot default")
+
+
+## Before/after measurements over one frame pair, on the same masks in both images. Sampled every
+## other pixel: this is a statistical claim about the delivered art (how much the broad highlights
+## moved, how much the jacket did), not a per-pixel diff.
+func _night_grade_metrics(a: Image, b: Image) -> Dictionary:
+	var w := mini(a.get_width(), b.get_width())
+	var h := mini(a.get_height(), b.get_height())
+	var hi_before := 0.0
+	var hi_after := 0.0
+	var hi_n := 0
+	var red_before := 0.0
+	var red_after := 0.0
+	var red_n := 0
+	var dark_before := 0.0
+	var dark_after := 0.0
+	var dark_n := 0
+	for y in range(0, h, 2):
+		for x in range(0, w, 2):
+			var ca := a.get_pixel(x, y)
+			if ca.a < 0.5:
+				continue
+			var cb := b.get_pixel(x, y)
+			var la := 0.2126 * ca.r + 0.7152 * ca.g + 0.0722 * ca.b
+			var lb := 0.2126 * cb.r + 0.7152 * cb.g + 0.0722 * cb.b
+			if la > 0.72:
+				hi_before += la
+				hi_after += lb
+				hi_n += 1
+			if ca.r - maxf(ca.g, ca.b) > 0.12:
+				red_before += la
+				red_after += lb
+				red_n += 1
+			if la < 0.30:
+				dark_before += ca.b / maxf(ca.r, 0.001)
+				dark_after += cb.b / maxf(cb.r, 0.001)
+				dark_n += 1
+	var box := _alpha_bbox(a, 0.5)
+	var rim_before := 0.0
+	var rim_after := 0.0
+	var rim_n := 0
+	if box.size.y > 0:
+		var band_end := mini(box.position.y + int(box.size.y * 0.07), h - 1)
+		for y in range(maxi(box.position.y, 1), band_end):
+			for x in range(maxi(box.position.x, 1), mini(box.position.x + box.size.x, w - 1)):
+				if a.get_pixel(x, y).a < 0.5:
+					continue
+				# silhouette only: a transparent 4-neighbour inside the band
+				if a.get_pixel(x - 1, y).a >= 0.5 and a.get_pixel(x + 1, y).a >= 0.5 \
+						and a.get_pixel(x, y - 1).a >= 0.5 and a.get_pixel(x, y + 1).a >= 0.5:
+					continue
+				var ca := a.get_pixel(x, y)
+				var cb := b.get_pixel(x, y)
+				rim_before += ca.r - ca.b
+				rim_after += cb.r - cb.b
+				rim_n += 1
+	return {
+		"highlight_before": hi_before / maxf(float(hi_n), 1.0),
+		"highlight_after": hi_after / maxf(float(hi_n), 1.0),
+		"highlight_px": hi_n,
+		"red_before": red_before / maxf(float(red_n), 1.0),
+		"red_after": red_after / maxf(float(red_n), 1.0),
+		"red_px": red_n,
+		"shadow_before": dark_before / maxf(float(dark_n), 1.0),
+		"shadow_after": dark_after / maxf(float(dark_n), 1.0),
+		"shadow_px": dark_n,
+		"rim_before": rim_before / maxf(float(rim_n), 1.0),
+		"rim_after": rim_after / maxf(float(rim_n), 1.0),
+		"rim_px": rim_n,
+	}
 
 
 func _preset_block(presets: String, preset_name: String) -> String:

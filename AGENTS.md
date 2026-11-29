@@ -9826,3 +9826,98 @@ key and the environment grade. The stage runs no hit FX, so there is nothing to 
 3. Wired the exclusivity, the sand/wall gates, key B, the URL gate and the status line.
 4. Moved `assets/reference/` into the Web Preview export; asserted the production exclusion stays.
 5. Added 20 checks, exported both presets, captured `?sprite=1&shot=night_painted`, wrote the stills.
+
+---
+
+## PART R — Night lighting pass on Feedback (2026-11-29)
+
+Owner: *"do a lighting pass on Feedback only in night_painted. Bring down the broad highlights on his
+palm, face, and Clarks. Keep the red jacket readable, with cooler shadows and a subtle warm edge on
+the hat and shoulders from the string lights. Keep enough light on the palm for the BOX to read at
+fight distance."* Scope was the comparison shot only; the painted set is untouched, nothing is
+separated, and the match, the other presets and the delivery PNGs are unchanged.
+
+### R1. What was built
+
+A Night-only **sprite grade of the same five drawings**, shipped as one graded copy per frame in
+`assets/sprites/legacy_feedback/night_grade/`, and swapped in by the preview only while
+`night_painted` draws. Reversible by construction: key **N** (or `&fighter_light=0` on the shot URL)
+puts the delivery PNG back on the identical frame, and every other preset/state never swaps at all.
+
+* `tools/bake_night_fighter_grade.py` — the bake (numpy/Pillow). Writes the five PNGs plus
+  `night_grade/grade.json` (parameters, each frame's own pivot row and pixel scale, source and
+  output SHA-256, before/after measurements). `--check` re-bakes in memory and fails if the shipped
+  set no longer matches the code or if a source PNG changed.
+* `SpriteStageTest.gd` — `NIGHT_GRADE_TEXTURES` preloads the set next to `FRAME_TEXTURES`;
+  `_set_frame()` picks the graded copy while `night_fighter_light_active()`; `_apply_night_fighter_light()`
+  is the whole swap. No material override, no modulate change, no scale/anchor change.
+
+### R2. Why baked copies and not a shader
+
+The shader was written first (`night_fighter_light.gdshader`, spatial, unshaded, eight alpha-ring
+taps) and removed after measuring it in the actual Web build: with a `ShaderMaterial` as
+`Sprite3D.material_override` the whole frame renders as the clear colour — a uniform grey canvas,
+no Godot error in the console, and it never recovers (30 s+, cold and warm cache). A one-line
+passthrough with the same render modes reproduced it, and a `StandardMaterial3D` override on the
+same node rendered normally, so the failure is the custom spatial shader on this sprite in the
+gl_compatibility/WebGL2 backend, not the grade maths. Baked copies need no shader at all and render
+exactly like the delivery art, so that is what shipped. If a shader is ever wanted here, it has to
+be re-tested on the web target first — the headless suite cannot see this class of failure.
+
+### R3. The grade, and what it measures
+
+Same four ideas, in this order, in sRGB: cooler shadows (per-channel R-down/B-up gain weighted to
+the darks), broad highlights down (luma knee 0.58→0.92, −30 % at the top), the knee attenuated by red
+dominance so burgundy keeps its value, and a silhouette-only warm edge weighted by **world height**
+(0.94 m → 1.14 m above each frame's own sole row; the rim's thickness is 8 mm in world space, so it
+is not three times thicker on the 1536×1024 contact canvas than on the 1024×1536 wind-ups).
+
+Measured by the bake, per frame (highlights = pixels above 0.72 luma on the framed figure):
+
+| frame | canvas | highlights | red jacket | shadow b/r |
+| --- | --- | --- | --- | --- |
+| `box_01_knee_lift` | 1024×1536 | −25.2 % | +1.6 % | 0.572 → 0.730 |
+| `box_02_stride_out` | 1024×1536 | −24.7 % | +0.0 % | 0.571 → 0.747 |
+| `box_03_plant` | 1024×1536 | −24.2 % | +0.3 % | 0.553 → 0.723 |
+| `box_04_contact` | 1536×1024 | −20.9 % | −0.8 % | 0.389 → 0.520 |
+| `box_05_followthrough` | 1536×1024 | −22.8 % | −2.1 % | 0.494 → 0.653 |
+
+The alpha channel is copied byte for byte, so the silhouette, the sole row and the per-frame pixel
+scale are identical to the delivery art (the suite compares the alpha bbox of every pair). On the
+rendered contact shot the fighter region moves on 13.2 % of its pixels, highlights 0.822 → 0.703
+(−14.4 %), the red pixels 0.414 → 0.414 (−0.1 %); the crown silhouette's mean r−b goes 0.039 → 0.314,
+which is the string-light edge.
+
+### R4. What did not change
+
+Feedback's `pixel_size`, anchors, the 9/4/18-tick BOX timing, the fight camera, the painted plate,
+the sand and the light rig. The grade is Night + painted + beach only: leaving the profile, cycling
+the light off Night, or pressing N all hand the delivery PNG straight back (asserted).
+
+### R5. Exports
+
+* **Web Preview** `index.pck` **76,885,328 B** (73,021,012 before; +3.86 MB = the graded set).
+* **Production** `51,649,840 B` (+512 B of script/uid metadata): `assets/sprites/legacy_feedback/*`
+  and `tools/*` are already excluded, so no graded PNG and no bake tool ships.
+
+### R6. Evidence
+
+* `sprite_stage_check` **267 / 0** (was 247; +20 for this pass), other suites unchanged — roster 505,
+  live 676, facing all pass, feel 444. `tools/bake_night_fighter_grade.py --check` → 5 frames, OK.
+* Stills: `godot/qa/night_painted_light_before_after.png` (frame 3, tick 9, before/after at 1280×720
+  plus a 1:1 detail of palm/face/Clarks/shadow side),
+  `godot/qa/night_painted_light_loop_1x.png` (all five poses at 1.00×, HUD hidden),
+  `godot/qa/night_painted_light_loop_1x.gif` (the same six timeline entries at the authored 1.00×
+  holds — a pose flipbook, not a real-time capture: the cloud browser only manages ~1 frame/s).
+* Not verified: the look beyond these captures (no GPU in the suite, and the browser here is a
+  software WebGL), other aspect ratios, and motion at 1.00× in a real browser.
+
+### R7. Progress (lighting pass)
+
+1. Wrote the shader pass, ran the suites green, exported, then found the Web build blank.
+2. Bisected it to any `ShaderMaterial` on the Sprite3D (passthrough reproduced, StandardMaterial3D
+   did not) and removed the shader.
+3. Re-built the grade as an offline bake with provenance (`grade.json`) and a texture swap.
+4. Added 20 checks that measure the shipped pixels (highlight drop, jacket held, cooler shadows,
+   warm edge) and assert the swap's reversibility.
+5. Exported both presets, captured the before/after and the five 1.00× poses, wrote the stills.

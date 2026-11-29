@@ -52,9 +52,18 @@ const NIGHT_ART_H := 768.0
 const SHORE_ROW := 0.66
 const BACKDROP_Z := -15.0
 const FLOOR_FAR_Z := -12.5
-const CAM_Z := 4.10
+## PART S: the preview's wider fight lens (4.56 m), and the match camera it deliberately leaves
+## alone (4.10 m). Everything below that says "the camera" means the preview's.
+const CAM_Z := 4.56
+const MATCH_CAM_Z := 4.10
+const MATCH_CAM_FOV := 30.0
 const CAM_Y := 1.0
 const CAM_FOV := 30.0
+## The live 3D Feedback's own height, and how high the real match's jump lifts it.
+const CROWN_M := 1.542
+## Measured by `tools/diag_jump.gd` on the shipped match: p1 launched with `jump_velocity` -1000 px/s
+## under 2800 px/s² rises 187.1 px, and the match counts 140 px to the metre.
+const JUMP_RISE_M := 1.336
 const VIEW := Vector2(1280.0, 720.0)
 ## The reserved DJ-deck footprint between the stacks.
 const DECK_WIDTH_M := 3.2
@@ -110,6 +119,7 @@ func _run() -> void:
 	await _check_night_mockup(stage)
 	await _check_night_painted(stage)
 	await _check_night_painted_light(stage)
+	await _check_wide_framing(stage)
 	await _check_camera(stage)
 	_check_gates(stage)
 	await _check_speaker_walls(stage)
@@ -661,8 +671,9 @@ func _check_camera(stage) -> void:
 	_check(spread <= TOLERANCE_PX,
 		"fight / long / ortho keep the same fighter framing (%.1f / %.1f / %.1f px)"
 			% [heights[0], heights[1], heights[2]])
-	_check(camera.fov == 30.0 and is_equal_approx(camera.position.z, 4.10),
-		"default lens is the match fight camera (fov 30°, 4.10 m)")
+	_check(is_equal_approx(camera.fov, CAM_FOV) and is_equal_approx(camera.position.z, CAM_Z),
+		"default lens is the fight camera (fov %.0f°, %.2f m — PART S pulled it back from %.2f m)"
+			% [CAM_FOV, CAM_Z, MATCH_CAM_Z])
 	# The actor is drawn only if the camera actually sees it: feet, mid-body and crown all project
 	# inside the viewport and test inside the camera frustum.
 	var view: Rect2 = stage.get_viewport().get_visible_rect()
@@ -951,7 +962,7 @@ func _check_night_mockup(stage) -> void:
 
 	# ---- seam -------------------------------------------------------------------------------
 	var seam_row: float = stage.call("night_seam_row")
-	var far_edge := StageLayout.project_fraction(Vector3(0.0, 0.0, FLOOR_FAR_Z))
+	var far_edge := StageLayout.project_fraction(Vector3(0.0, 0.0, FLOOR_FAR_Z), StageLayout.NEUTRAL_VIEW, CAM_Z)
 	_check(absf(seam_row - far_edge.y) <= 0.001,
 		"the seam row is the playable floor's far edge (%.4f of the frame)" % seam_row)
 	var plate_row := float(stage.call("night_plate_row_at", seam_row))
@@ -983,7 +994,7 @@ func _check_night_mockup(stage) -> void:
 		_check(material != null
 			and absf(float(material.get_shader_parameter("plate_seam_v")) - plate_row) <= 0.002
 			and absf(float(material.get_shader_parameter("plate_u_per_m"))
-				- 1.0 / float(stage.get_script().get_script_constant_map()["NIGHT_MOCKUP_PLATE_W"])) <= 0.0005,
+				- 1.0 / float(stage.call("night_mockup_plate_width"))) <= 0.0005,
 			"the join samples the plate's own row %.3f across its full width" % plate_row)
 
 	# ---- light rig --------------------------------------------------------------------------
@@ -1124,9 +1135,9 @@ func _check_night_painted(stage) -> void:
 	await process_frame
 	_check(bool(stage.call("night_painted_visible")), "profile ON draws the painted backdrop")
 	_check(plate_mat != null and plate_mat.albedo_texture != null
-		and plate_mat.albedo_texture.resource_path.ends_with("stage_night.png")
+		and plate_mat.albedo_texture.resource_path.ends_with("stage_night_painted_booth95.png")
 		and plate_mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED,
-		"the plate is the owner's approved painting (%s)"
+		"the plate is the owner's painting with the rack re-scaled to 95 %% (%s)"
 			% (plate_mat.albedo_texture.resource_path if plate_mat != null else "none"))
 
 	# 1:1 fit: the painting is drawn exactly on the visible window, so its sea line and its painted
@@ -1459,6 +1470,203 @@ func _preset_block(presets: String, preset_name: String) -> String:
 ## validated against the art instead of being restated: a replaced PNG, a wrong scale or a
 ## hand-typed height fails here. This proves layout and state, never pixels — the brown/green
 ## look still needs the browser check.
+## PART S: the wider fight framing, the 5 % painted rack, and the `&play=1` gate. The three things the
+## owner judges by eye — how much smaller the fighter reads, that the painting still fills the frame,
+## and what a jump has left above it — are pinned here as numbers instead of impressions.
+func _check_wide_framing(stage) -> void:
+	print("\n-- PART S: wider fight framing, 95 %% painted rack, &play=1 --")
+	stage.call("shot_night_painted")
+	var camera: Camera3D = stage.get("camera")
+	var fight_depth := CAM_Z
+	var fight_h := 2.0 * tan(deg_to_rad(CAM_FOV * 0.5)) * fight_depth
+	var match_h := 2.0 * tan(deg_to_rad(MATCH_CAM_FOV * 0.5)) * MATCH_CAM_Z
+	var px := CROWN_M * VIEW.y / fight_h
+	var px_before := CROWN_M * VIEW.y / match_h
+	var measured := absf(camera.unproject_position(Vector3(0.0, 0.0, 0.0)).y
+		- camera.unproject_position(Vector3(0.0, CROWN_M, 0.0)).y)
+	_check(absf(measured - px) <= 0.6,
+		"the fighter is %.1f px tall at %.2f m — %.1f px at the match's %.2f m" % [measured, CAM_Z, px_before, MATCH_CAM_Z])
+	_check(absf(measured / px_before - 0.90) <= 0.01,
+		"that is %.1f %% smaller on screen, the ~10 %% the owner asked for" % [(1.0 - measured / px_before) * 100.0])
+	var arena_consts: Dictionary = stage.get("arena").get_script().get_script_constant_map()
+	_check(is_equal_approx(float(arena_consts["CAMERA_DISTANCE"]), MATCH_CAM_Z)
+		and is_equal_approx(float(arena_consts["CAMERA_FOV"]), MATCH_CAM_FOV),
+		"only the preview's dolly moved: `Arena3D` still builds the match at %.2f m / %.0f°, so the art scale, the hitboxes and the BOX timing are untouched"
+			% [arena_consts["CAMERA_DISTANCE"], arena_consts["CAMERA_FOV"]])
+
+	# ---- the painting still fills the frame, at exactly the size the owner approved ----
+	var place: Dictionary = stage.call("night_painted_placement")
+	var plate_depth := CAM_Z - BACKDROP_Z
+	var plate_h := 2.0 * tan(deg_to_rad(CAM_FOV * 0.5)) * plate_depth
+	var plate_w := plate_h * 16.0 / 9.0
+	_check(absf(float(place["zoom"]) - 1.0) <= 0.002 and float(place["size"].x) + 0.001 >= plate_w,
+		"the painting is refitted to the wider window (%.3f m wide for %.3f x %.3f m visible, zoom %.4f), so the backdrop still fills the frame edge to edge"
+			% [place["size"].x, plate_w, plate_h, place["zoom"]])
+	var plate_mesh: MeshInstance3D = stage.get("night_mockup_plate")
+	var plate_tex: Texture2D = (plate_mesh.material_override as StandardMaterial3D).albedo_texture
+	var scale_px := VIEW.x / float(plate_tex.get_width())
+	_check(absf(scale_px - VIEW.x / 1672.0) <= 0.0001,
+		"one plate pixel still covers %.4f screen pixels, so the painting and both stacks draw at exactly the size the owner approved" % scale_px)
+
+	# ---- jump headroom, with the HUD visible ----
+	var top_m := CAM_Y + tan(deg_to_rad(CAM_FOV * 0.5)) * fight_depth
+	var top_before := CAM_Y + tan(deg_to_rad(MATCH_CAM_FOV * 0.5)) * MATCH_CAM_Z
+	_check(top_m - CROWN_M >= 0.65,
+		"the frame's top edge over the fighter is %.2f m, %.2f m above the crown (was %.2f m at 4.10 m)"
+			% [top_m, top_m - CROWN_M, top_before - CROWN_M])
+	var apex_crown := CROWN_M + JUMP_RISE_M
+	var apex_row := 0.5 - (apex_crown - CAM_Y) / fight_h
+	_check(apex_row < 0.0,
+		"a full jump is still taller than the frame: the match's measured %.2f m rise puts the crown at %.2f m, %.0f px above the top edge — holding it would need %.1f m of dolly, which the match camera does and this fixed shot does not"
+			% [JUMP_RISE_M, apex_crown, -apex_row * VIEW.y, (apex_crown - CAM_Y) / tan(deg_to_rad(CAM_FOV * 0.5))])
+	var hud = stage.get("hud")
+	var hud_right := 0.0
+	if hud != null:
+		hud.call("set_hud_visible", true)
+		hud.call("set_capture_clean", false)
+		await process_frame
+		# The widest top-left panel (the root Control spans the viewport and is not a panel).
+		for layer_child in hud.get_children():
+			for n in layer_child.get_children():
+				var c := n as Control
+				if c == null or not c.visible or c.size.x >= VIEW.x * 0.6 or c.position.y >= 200.0:
+					continue
+				hud_right = maxf(hud_right, c.position.x + c.size.x)
+	_check(hud_right > 0.0 and hud_right < VIEW.x * 0.5 - 90.0,
+		"with the HUD visible the panel ends at %.0f px, %.0f px clear of the fighter's centre column, so the jump is never behind it"
+			% [hud_right, VIEW.x * 0.5 - hud_right])
+	if hud != null:
+		# Back to the boot HUD: the wall, VU and capture checks below all drive these two flags.
+		hud.call("set_hud_visible", true)
+		hud.call("set_capture_clean", false)
+
+	# ---- the painted rack: 5 % smaller, same ground line, stacks untouched ----
+	var src_path := String(stage.get_script().get_script_constant_map()["NIGHT_PAINTED_PLATE_SRC"])
+	var src := Image.load_from_file(ProjectSettings.globalize_path(src_path))
+	var baked := Image.load_from_file(ProjectSettings.globalize_path(plate_tex.resource_path))
+	_check(src != null and baked != null and not src.is_empty() and not baked.is_empty()
+		and src.get_size() == baked.get_size() and baked.get_width() == 1672,
+		"the rack plate is the painting's own 1672 x 941 canvas (%dx%d vs %dx%d)"
+			% [baked.get_width() if baked else 0, baked.get_height() if baked else 0,
+				src.get_width() if src else 0, src.get_height() if src else 0])
+	if src == null or baked == null or src.is_empty() or baked.is_empty():
+		stage.call("still_at", 0)
+		return
+	src.convert(Image.FORMAT_RGB8)
+	baked.convert(Image.FORMAT_RGB8)
+	var box: Rect2i = stage.get_script().get_script_constant_map()["NIGHT_PAINTED_BOOTH_BOX"]
+	var a := src.get_data()
+	var b := baked.get_data()
+	var w := src.get_width()
+	var differ := 0
+	var compared := 0
+	for y in range(0, src.get_height(), 3):
+		for x in range(0, w, 3):
+			if box.has_point(Vector2i(x, y)):
+				continue
+			compared += 1
+			var i := (y * w + x) * 3
+			if a[i] != b[i] or a[i + 1] != b[i + 1] or a[i + 2] != b[i + 2]:
+				differ += 1
+	_check(differ == 0,
+		"outside the rack's box the two plates are pixel-identical (%d of %d sampled pixels differ): both stacks, the palms and the surf are the owner's own"
+			% [differ, compared])
+	var src_box := _rack_box(src, box)
+	var out_box := _rack_box(baked, box)
+	_check(absf(float(out_box.size.x) / float(src_box.size.x) - 0.95) <= 0.02
+		and absf(float(out_box.size.y) / float(src_box.size.y) - 0.95) <= 0.02,
+		"the painted rack is %.0f x %.0f px, %.1f %% of the owner's %.0f x %.0f px"
+			% [out_box.size.x, out_box.size.y, 100.0 * out_box.size.x / src_box.size.x,
+				src_box.size.x, src_box.size.y])
+	_check(absi(out_box.end.y - src_box.end.y) <= 2
+		and absf((out_box.position.x + out_box.size.x * 0.5) - (src_box.position.x + src_box.size.x * 0.5)) <= 2.0,
+		"it shrank about its own base: the ground row stays at %d px (rack base %d) and the centre line at %.0f"
+			% [out_box.end.y, src_box.end.y, out_box.position.x + out_box.size.x * 0.5])
+	var w_before := float(src_box.size.x) * scale_px
+	var w_after := float(out_box.size.x) * scale_px
+	_check(absf(w_after / w_before - 0.95) <= 0.02,
+		"on screen the rack goes %.0f px -> %.0f px wide, so the stacks read 5 %% bigger beside it" % [w_before, w_after])
+	var manifest_file := FileAccess.open("res://assets/stages/stage_night_painted_booth95.json", FileAccess.READ)
+	var manifest = JSON.parse_string(manifest_file.get_as_text()) if manifest_file != null else null
+	_check(manifest is Dictionary and is_equal_approx(float(manifest["scale"]), 0.95)
+		and (manifest["problems"] as Array).is_empty(),
+		"the recomposite's manifest records the 95 %% scale and no open problems (tools/paint_booth_scale.py)")
+
+	# ---- the owner's link: the loop runs on load, at 1.00× ----
+	_check(bool(stage.get_script().play_query("?sprite=1&shot=night_painted&play=1"))
+		and not bool(stage.get_script().play_query("?sprite=1&shot=night_painted&play=0"))
+		and not bool(stage.get_script().play_query("?sprite=1&shot=night_painted&play")),
+		"`&play=1` is the only value that starts playback (0 and a bare `play` keep the held shot)")
+	stage.call("shot_night_painted_playing")
+	_check(not bool(stage.get("paused")) and not bool(stage.get("review_speed"))
+		and is_equal_approx(float(stage.call("playback_rate")), 1.0),
+		"the link boots playing the full match at %.2f× (paused %s)" % [stage.call("playback_rate"), stage.get("paused")])
+	_check(int(stage.get("_cursor")) == int(stage.get("shot_frame")),
+		"and it starts on the same BOX frame (cursor %d) the still holds" % stage.get("_cursor"))
+	# Leave the stage exactly as the rest of the suite expects it: painted profile OFF (the wall, VU
+	# and capture checks below drive the 3D set and the HUD), review rate, frame 0, held.
+	stage.call("set_night_painted", false)
+	if hud != null:
+		hud.call("set_hud_visible", true)
+		hud.call("set_capture_clean", false)
+	stage.set("review_speed", true)
+	stage.call("still_at", 0)
+	stage.set("paused", true)
+
+
+## True for the painted rack's own pixels: neutral grey against warm sand and blue sea.
+func _is_rack_pixel(c: Color) -> bool:
+	var hi := maxf(c.r, maxf(c.g, c.b))
+	var lo := minf(c.r, minf(c.g, c.b))
+	var sat := 0.0 if hi <= 0.0001 else (hi - lo) / hi
+	return sat < 0.30 and 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b < 0.72
+
+
+## The painted rack's bounding box inside `box`, measured the way the tool measures it: a ROW that
+## is ≥45 % rack is a rack row (the cabinet block is solid, the sand's cast shadow is not), and the
+## side edges come from the body's own rows — the base's shadow rows are skipped, so the width is
+## the rack's, not its shadow's.
+func _rack_box(img: Image, box: Rect2i) -> Rect2i:
+	var w := box.size.x
+	var h := box.size.y
+	var rows := PackedInt32Array()
+	rows.resize(h)
+	var cols := PackedInt32Array()
+	cols.resize(w)
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			if _is_rack_pixel(img.get_pixel(x, y)):
+				rows[y - box.position.y] += 1
+				cols[x - box.position.x] += 1
+	var top := -1
+	var bottom := -1
+	for i in h:
+		if rows[i] >= w * 0.45:
+			if top < 0:
+				top = i
+			bottom = i
+	if top < 0:
+		return Rect2i()
+	# The body's own rows: clear of the top's turntables and of the base's shadow.
+	var body_from := top + int(h * 0.12)
+	var body_to := mini(bottom, top + int(h * 0.70))
+	var body_rows := maxi(body_to - body_from, 1)
+	var left := -1
+	var right := -1
+	for i in w:
+		var count := 0
+		for y in range(box.position.y + body_from, box.position.y + body_to):
+			if _is_rack_pixel(img.get_pixel(box.position.x + i, y)):
+				count += 1
+		if count >= body_rows * 0.55:
+			if left < 0:
+				left = i
+			right = i
+	if left < 0:
+		return Rect2i()
+	return Rect2i(box.position.x + left, box.position.y + top, right - left + 1, bottom - top + 1)
+
+
 func _check_speaker_walls(stage) -> void:
 	print("\n-- mounted 2D Jamaican speaker walls --")
 	var tex: Texture2D = stage.call("speaker_wall_texture")

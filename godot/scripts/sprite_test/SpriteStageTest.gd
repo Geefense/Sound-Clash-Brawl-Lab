@@ -133,14 +133,26 @@ const NIGHT_SHORE_ROW := 0.66
 ## z −3.5, so it reaches z −12.5). The painted shoreline must land where this edge crosses the
 ## backdrop plane, or the beach has a grey band between the layers.
 const FLOOR_FAR_Z := -12.5
-## The fight camera's visible width at the backdrop's plane, 16:9: 2*tan(15°)*19.1*16/9.
-const NIGHT_BACKDROP_WIDTH := 18.20
-const NIGHT_BACKDROP_HEIGHT := NIGHT_BACKDROP_WIDTH * NIGHT_ART_H / NIGHT_ART_W
 ## World y where the floor's far edge meets the backdrop plane: the ray through (y 0, z −12.5)
 ## continues to z −15 at y −0.1506. The painted shoreline is seated here.
 const NIGHT_SHORE_Y := FIGHT_HEIGHT \
 	- (FIGHT_DISTANCE - NIGHT_BACKDROP_Z) / (FIGHT_DISTANCE - FLOOR_FAR_Z) * FIGHT_HEIGHT
-const NIGHT_BACKDROP_CENTRE_Y := NIGHT_SHORE_Y + (NIGHT_SHORE_ROW - 0.5) * NIGHT_BACKDROP_HEIGHT
+## The painted sky quad's size and centre, DERIVED from the fight camera: the visible width at the
+## backdrop's plane, 2*tan(fov/2)*(distance − z)*16/9, plus the 4 mm the margin needs. Frozen at
+## 18.20 m it covered the 4.10 m lens exactly and left a 2.4 % clear strip down both edges once the
+## lens pulled back to 4.56 m — and this quad is the whole painted sky in every mode except the two
+## painted comparison profiles. The height follows the 1376×768 art, so nothing is stretched, and the
+## centre keeps the painted shoreline on the floor seam.
+func night_backdrop_width() -> float:
+	return night_painted_plate_width() + 0.004
+
+
+func night_backdrop_height() -> float:
+	return night_backdrop_width() * NIGHT_ART_H / NIGHT_ART_W
+
+
+func night_backdrop_centre_y() -> float:
+	return NIGHT_SHORE_Y + (NIGHT_SHORE_ROW - 0.5) * night_backdrop_height()
 
 ## Night sand: a darker warm tan base (the cool colour stays in the lighting), a seamless grain,
 ## and a wet band that matches the painting at the waterline. See `night_sand.gdshader`.
@@ -183,13 +195,12 @@ const NIGHT_MOCKUP_SHADOW_SHADER := preload("res://assets/shaders/contact_shadow
 ## arena sits on it, so the set sees exactly the four lights below (moon + up to three warm
 ## omnis) and never the arena's own sun / fill / coloured rim.
 const NIGHT_MOCKUP_LAYER := 4
-## Plate width in metres at the backdrop plane. The shot camera (`StageCamera`) is built here
-## with `rotation = ZERO` and only ever slides in x with the actor, so the plate has to cover
-## the 18.196 m visible width and nothing more: 18.40 m leaves 0.10 m a side, and — unlike the
-## previous 22.10 m stand-in — no vertical crop of the painting, which is what the palm crowns
-## needed. The 5.7 deg lean that sized the old plate belongs to the arena's match camera, and
-## this stage freezes that camera.
-const NIGHT_MOCKUP_PLATE_W := 18.40
+## The plate's margin over the visible window, in metres a side. The shot camera (`StageCamera`) is
+## built here with `rotation = ZERO` and only ever slides in x with the actor, so the plate has to
+## cover the visible width and nothing more — 0.11 m a side buys the antialiased edge without any
+## vertical crop of the painting, which is what the palm crowns needed. The 5.7 deg lean that sized
+## the old 22.10 m stand-in belongs to the arena's match camera, and this stage freezes that camera.
+const NIGHT_MOCKUP_PLATE_MARGIN_M := 0.22
 ## Rows measured off the delivered plate (fractions of its own 1672 x 941 canvas): the sea
 ## line, the wet-sand shoreline and the topmost drawn palm foliage (the right-hand palm).
 const PLATE_SRC_HORIZON := 0.474
@@ -197,22 +208,36 @@ const PLATE_SRC_SHORE := 0.625
 const PLATE_SRC_CROWN := 0.057
 ## The comparison profile (`night_painted`, key B) hangs the OWNER'S approved composition as the
 ## whole illustrated backdrop — its painted stacks and rack included — and stands the 3D set down
-## so nothing doubles. The file is the same `assets/reference/stage_night.png` the mockup uses as a
-## placement reference; nothing in it is repainted, cropped or resampled.
-const NIGHT_PAINTED_PLATE_TEX := preload("res://assets/reference/stage_night.png")
+## so nothing doubles. PART S re-scaled the painted rack by 5 % on a COPY of that painting
+## (`tools/paint_booth_scale.py`); the owner's own file is never written to, and every pixel outside
+## the rack's box — both stacks, the palms, the surf, the sand — is carried through bit for bit, so
+## the stacks keep their size relative to the beach.
+const NIGHT_PAINTED_PLATE_TEX := preload("res://assets/stages/stage_night_painted_booth95.png")
+## The owner's painting the rack was lifted from, and the recomposite's own numbers. `BOX` is the
+## only region the tool may touch (pixels of the 1672 x 941 canvas); `PIVOT_ROW` is the row it scaled
+## about, so the rack's base stays on the same line of the beach.
+const NIGHT_PAINTED_PLATE_SRC := "res://assets/reference/stage_night.png"
+const NIGHT_PAINTED_BOOTH_SCALE := 0.95
+const NIGHT_PAINTED_BOOTH_BOX := Rect2i(596, 466, 482, 210)
+const NIGHT_PAINTED_BOOTH_PIVOT_ROW := 675
 ## Rows measured off that painting: its sea line and its painted ground line (the bases of the
 ## painted cabinets, where Feedback's soles land).
 const NIGHT_PAINTED_SRC_HORIZON := 0.460
 const NIGHT_PAINTED_SRC_GROUND := 0.713
-## 1:1 with the fight camera's visible window at the backdrop plane (18.196 m). At 1:1 the
-## painting's sea line and its painted ground line both land on the rows the camera projects,
-## because it was drawn against this camera — so the painted cabinets and the fighter share a floor.
-const NIGHT_PAINTED_PLATE_W := 18.196
-## The plate's own colour at the row where the playable floor's far edge meets it: sampled from
-## `stage_night_alone.png` at row 0.625, sRGB 100,83,97 — the wet sand in the palms' shadow.
-## The sand shader converges its far edge onto this, so the join has no luminance step, and
-## keeps fading out of it over the next 6.5 m so there is no hard shoreline band either.
-const NIGHT_MOCKUP_SEAM_COLOUR := Color(0.392, 0.326, 0.380)
+## The painted plate is drawn 1:1 with the fight camera's visible window at the backdrop plane, which
+## is why its sea line and its painted ground line land on the rows the camera projects — the
+## painting was drawn against this framing, so the painted cabinets and the fighter share a floor.
+## The width is DERIVED from the camera, never frozen: PART S pulled the fight lens from 4.10 m to
+## 4.56 m, and a frozen 18.196 m would then have left 2.1 % of clear colour down both edges. At the
+## PART S camera it is 18.634 m, and one plate pixel still covers 0.7655 screen pixels — so the
+## whole painting, both stacks included, draws at exactly the size the owner approved.
+## The plate's own colour where the playable floor's far edge meets it: sampled from
+## `stage_night_alone.png` at row 0.622, sRGB 105,93,111 — the wet sand in the palms' shadow. The
+## row follows the camera (PART S widened the lens, which drops the far edge from row 0.598 to
+## 0.609), so this is re-sampled rather than restated. The sand shader converges its far edge onto
+## this, so the join has no luminance step, and keeps fading out of it over the next 6.5 m so there
+## is no hard shoreline band either.
+const NIGHT_MOCKUP_SEAM_COLOUR := Color(0.412, 0.365, 0.435)
 const NIGHT_MOCKUP_SEAM_START_Z := -6.0
 ## The delivered painting's own sunlit sand at rows 0.70-0.72 (sRGB 166,95,58 / 200,113,57):
 ## the playable floor picks the same warmth up at the seam and carries it to the lens, so the
@@ -355,13 +380,17 @@ const AUTHORED_SPEED := 1.623
 const MEASURED_SPEED := 1.623
 
 const FIGHT_FOV := 30.0
-const FIGHT_DISTANCE := 4.10
+## PART S: the owner's wider test framing — 4.56 m instead of the MATCH camera's 4.10 m. The lens is
+## pulled back 11.2 %, so the fighter reads 10 % smaller across the frame (505 px -> 454 px) while
+## the art scale, the hitboxes and the BOX timing all stay exactly as they are. `Arena3D` still
+## builds the match at 4.10 m; this is the preview's experiment, and key C still shows long/ortho.
+const FIGHT_DISTANCE := 4.56
 const FIGHT_HEIGHT := 1.0
 ## Long lens: the same vertical framing at 16°, so the fighter keeps its screen height.
 const LONG_FOV := 16.0
-const LONG_DISTANCE := 7.8206
+const LONG_DISTANCE := 8.6938
 ## Orthographic: `size` = the same visible height at the fight plane.
-const ORTHO_SIZE := 2.1971
+const ORTHO_SIZE := 2.4437
 
 const WALK_WRAP_M := 3.0
 ## The ghost frame's depth behind the live one, in metres.
@@ -532,7 +561,11 @@ func _ready() -> void:
 		StageLayout.PROFILE_NIGHT_MOCKUP:
 			shot_night_mockup()
 		StageLayout.PROFILE_NIGHT_PAINTED:
-			shot_night_painted()
+			# `&play=1` plays the loop instead of holding the contact frame.
+			if play_query(_web_search_query()):
+				shot_night_painted_playing()
+			else:
+				shot_night_painted()
 	# `&fighter_light=0` on the same URL holds the identical frame with the grade off, which is the
 	# "before" half of the A/B. Nothing else changes with it.
 	if fighter_light_query(_web_search_query()) == &"off":
@@ -1213,7 +1246,7 @@ func _build_night_pass() -> void:
 		_backdrop_mesh_base = _backdrop_node.mesh
 		_backdrop_pos_base = _backdrop_node.position
 		_night_backdrop_mesh = QuadMesh.new()
-		_night_backdrop_mesh.size = Vector2(NIGHT_BACKDROP_WIDTH, NIGHT_BACKDROP_HEIGHT)
+		_night_backdrop_mesh.size = Vector2(night_backdrop_width(), night_backdrop_height())
 	_floor_node = arena.get_node_or_null("SandFloor") as MeshInstance3D
 	if _floor_node != null:
 		_sand_base_material = _floor_node.material_override
@@ -1273,7 +1306,7 @@ func _apply_night_pass() -> void:
 	var night := light_mode == 2 and stage_mode == StageMode.BEACH
 	if _backdrop_node != null and _night_backdrop_mesh != null:
 		_backdrop_node.mesh = _night_backdrop_mesh if night else _backdrop_mesh_base
-		_backdrop_node.position = Vector3(0.0, NIGHT_BACKDROP_CENTRE_Y, NIGHT_BACKDROP_Z) \
+		_backdrop_node.position = Vector3(0.0, night_backdrop_centre_y(), NIGHT_BACKDROP_Z) \
 			if night else _backdrop_pos_base
 	if _floor_node != null and _night_sand_material != null:
 		_floor_node.material_override = _night_sand_material if night else _sand_base_material
@@ -1516,12 +1549,23 @@ func _style_mockup_prop(slot: PropLoader) -> void:
 ## `zoom` is how many frame heights the whole plate covers: >1 means it overscans the view, which
 ## is what leaves a margin at the camera's yaw extremes.
 func night_plate_placement() -> Dictionary:
-	return _plate_placement_for(NIGHT_MOCKUP_PLATE_TEX, NIGHT_MOCKUP_PLATE_W, PLATE_SRC_HORIZON)
+	return _plate_placement_for(NIGHT_MOCKUP_PLATE_TEX, night_mockup_plate_width(), PLATE_SRC_HORIZON)
+
+
+## The mockup plate's width: the visible window plus its 0.11 m a side. Derived for the same reason
+## as the painted one — the plate must follow the camera, or a wider lens leaves a bare border.
+func night_mockup_plate_width() -> float:
+	return night_painted_plate_width() + NIGHT_MOCKUP_PLATE_MARGIN_M
+
+
+## The painted plate's width in metres at the backdrop plane — the derivation in the comment above.
+func night_painted_plate_width() -> float:
+	return 2.0 * tan(deg_to_rad(FIGHT_FOV * 0.5)) * (FIGHT_DISTANCE - NIGHT_BACKDROP_Z) * 16.0 / 9.0
 
 
 ## The comparison profile's plate: the approved painting at 1:1 with the visible window.
 func night_painted_placement() -> Dictionary:
-	return _plate_placement_for(NIGHT_PAINTED_PLATE_TEX, NIGHT_PAINTED_PLATE_W,
+	return _plate_placement_for(NIGHT_PAINTED_PLATE_TEX, night_painted_plate_width(),
 		NIGHT_PAINTED_SRC_HORIZON)
 
 
@@ -1567,7 +1611,8 @@ func night_plate_row_at(screen_row: float) -> float:
 
 ## The screen row where the playable floor's far edge meets the backdrop plane.
 func night_seam_row() -> float:
-	return StageLayout.project_fraction(Vector3(0.0, 0.0, FLOOR_FAR_Z)).y
+	return StageLayout.project_fraction(Vector3(0.0, 0.0, FLOOR_FAR_Z),
+		StageLayout.NEUTRAL_VIEW, FIGHT_DISTANCE).y
 
 
 ## How much clear frame the plate leaves above the topmost painted palm foliage at this
@@ -1773,7 +1818,7 @@ func _apply_night_mockup() -> void:
 		# the middle, and a flat colour left a pale band there.
 		_night_sand_material.set_shader_parameter("plate_tex", NIGHT_MOCKUP_PLATE_TEX)
 		_night_sand_material.set_shader_parameter("plate_u_center", 0.5)
-		_night_sand_material.set_shader_parameter("plate_u_per_m", 1.0 / NIGHT_MOCKUP_PLATE_W)
+		_night_sand_material.set_shader_parameter("plate_u_per_m", 1.0 / night_mockup_plate_width())
 		_night_sand_material.set_shader_parameter("plate_cam_x", camera.position.x if camera != null else 0.0)
 		_night_sand_material.set_shader_parameter("plate_seam_v", night_plate_row_at(night_seam_row()))
 		_night_sand_material.set_shader_parameter("plate_gain", 1.0)
@@ -1886,6 +1931,16 @@ func shot_night_painted() -> void:
 	_refresh_hud()
 
 
+## The owner's preview link: the same painted shot, but the loop RUNS from the same BOX frame at true
+## match speed (1.00×) instead of holding it. Nothing else changes — same profile, same framing, same
+## HUD-free capture — so a `&play=1` run and a held still differ only in time.
+func shot_night_painted_playing() -> void:
+	shot_night_painted()
+	paused = false
+	review_speed = false
+	_refresh_hud()
+
+
 func _web_search_query() -> String:
 	if not OS.has_feature("web"):
 		return ""
@@ -1919,6 +1974,22 @@ static func fighter_light_query(search_query: String) -> StringName:
 		if value == "1":
 			return &"on"
 	return &""
+
+
+## `?sprite=1&shot=night_painted&play=1` — plays instead of holding. Same strict parse as the other
+## gates: only the exact value counts, so `play=0` or a near miss keeps the still.
+static func play_query(search_query: String) -> bool:
+	var query := search_query.strip_edges()
+	if query.begins_with("?"):
+		query = query.substr(1)
+	if query == "":
+		return false
+	for pair in query.split("&", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() != 2 or parts[0].uri_decode() != "play":
+			continue
+		return parts[1].uri_decode() == "1"
+	return false
 
 
 ## Which shot the query asks for: `?sprite=1&shot=night_mockup` or `?sprite=1&shot=night_painted`.

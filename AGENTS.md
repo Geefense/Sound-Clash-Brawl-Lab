@@ -9921,3 +9921,120 @@ the light off Night, or pressing N all hand the delivery PNG straight back (asse
 4. Added 20 checks that measure the shipped pixels (highlight drop, jacket held, cooler shadows,
    warm edge) and assert the swap's reversibility.
 5. Exported both presets, captured the before/after and the five 1.00× poses, wrote the stills.
+
+
+## PART S — WIDER FIGHT LENS, 95 % PAINTED RACK & A PLAYING PREVIEW LINK (2026-11-29, `preview/sprite-test`)
+
+Owner request, executed autonomously: on the current painted Night preview, try a slightly wider
+fight camera so the fighters read about 10 % smaller; check jump headroom with the HUD visible and
+keep the painting filling the frame; leave the fighter art scale, the hitboxes and the BOX timing
+alone; make the painted DJ booth about 5 % smaller on the same ground line so the two Jamaican
+stacks feel bigger, keeping both stacks at their current size relative to the beach and using the
+painted booth art; and hand back a link that plays the full pitcher BOX loop at 1.00× on load, with
+a before-and-after still of the same BOX frame. Baseline: `1f86d3f` (PART R) on
+`preview/sprite-test`. This part supersedes nothing in Q/R; the loop contents, the 0.55× review
+rate, the grade and the painted profile all stand.
+
+### S1. The wider lens is a dolly, not a wider angle
+
+* `FIGHT_DISTANCE` 4.10 → **4.56 m** at the same `FIGHT_FOV` 30°, so the fighter's screen height goes
+  **505.3 → 454.3 px (−10.1 %)** — measured through `Camera3D.unproject_position`, not restated.
+* Pulling the camera back was chosen over widening the angle on purpose: the fighters sit on the
+  plate plane's *forward* side, so at their plane the view grows 11.2 % while at the backdrop plane
+  (z −15) it grows only 2.4 %. Widening the FOV would have blown every painted element up 10 %; the
+  dolly leaves the painting at its approved size (S2).
+* `LONG_DISTANCE` 7.8206 → **8.6938 m** and `ORTHO_SIZE` 2.1971 → **2.4437 m**, the same vertical
+  framing at 16° and in ortho: key C still prints 454.3 / 454.3 / 454.3 px.
+* Preview only. `Arena3D.CAMERA_DISTANCE` stays **4.10 m**, `CAMERA_FOV` 30°, `PX_PER_M` 140, and the
+  jump constants are untouched, so match framing, hitboxes and BOX timing are byte-identical
+  (asserted against the arena's own constant map). No sprite PNG, pivot, anchor or tick table
+  changed: the frame table is still 9 / 4 / 18 ticks with contact on tick 9.
+
+### S2. Every backdrop width is now derived from the camera
+
+* The painted plate was a frozen `NIGHT_PAINTED_PLATE_W := 18.196`. With the wider lens that would
+  have left 2.1 % of clear colour down both edges, so it is now
+  `night_painted_plate_width() = 2·tan(15°)·(distance + 15)·16/9` = **18.635 m**, zoom **1.0005**,
+  and one plate pixel still covers **0.7656** screen pixels — the whole painting, both stacks and the
+  beach included, draws at exactly the size the owner approved.
+* The 3D-set mockup plate follows the same window plus its old 0.11 m a side (`+ 0.22 m`, 18.855 m),
+  so that comparison mode keeps its framing instead of growing a border.
+* The preview's own Night sky quad was frozen at 18.20 m for the 4.10 m lens. It is now
+  **18.639 m** (window + 4 mm) with the height following the 1376×768 art and the centre derived
+  from the floor seam, so nothing is stretched and the quad still covers the frame in every
+  non-painted mode.
+* The floor's far edge therefore lands 3 rows lower on the plate (row 0.598 → **0.609**), so the
+  sand's seam colour was **re-sampled** off `stage_night_alone.png` at that row (sRGB 105,93,111)
+  instead of restated: the measured join is a **0.0 %** luminance step (was 9.5 % before the
+  re-sample).
+
+### S3. The painted rack at 95 %, on its own ground line
+
+* New art file `godot/assets/stages/stage_night_painted_booth95.png` (1672×941) plus its provenance
+  `…booth95.json`, both written by `godot/tools/paint_booth_scale.py` (`--check` re-verifies them).
+  The owner's `assets/reference/stage_night.png` is never written to; the manifest records its
+  sha256.
+* Method: find the rack's silhouette (neutral grey against warm sand and blue sea: saturation
+  < 0.30, luma < 0.72, hole-filled), scale that **0.95 about its own bottom-centre**, rebuild the
+  thin band it vacates (top 5 %, sides 2.5 %) by mirroring the sea and sand just outside the
+  silhouette, and paste the smaller rack back over it.
+* Touched region: x 596…1077, y 471…675 on the canvas. Outside that box **163,942 sampled pixels
+  are identical** in both files — the two stacks, the palms, the surf and the sand are the owner's
+  own pixels, so the stacks keep their exact size relative to the beach.
+* Measured: silhouette **477×198 px → 453×189 px (95.0 %)**, ground row **673 → 673**, centre line
+  836, i.e. **365 → 347 px** wide on a 1280 px frame.
+
+### S4. Jump headroom, measured on the real match
+
+* New `godot/tools/diag_jump.gd` boots the shipped match through `QAMatch` and launches p1 with its
+  own `jump_velocity` (−1000 px/s) under its own gravity (2800 px/s²): **44 frames of flight,
+  187.1 px = 1.336 m of rise** at 140 px/m, so the crown reaches **2.878 m** above the sand.
+* The frame's top edge over the fighter's plane is `1.0 + tan(15°)·distance`: **2.098 m → 2.222 m**,
+  so the clear air above the crown goes **0.56 → 0.68 m**.
+* Honest limit: a full jump is *taller than this frame* at both distances — the crown leaves the top
+  edge by ~193 px, and holding it would need **7.0 m** of dolly (the match camera dollies out to
+  9.0 m when the fighters spread; this fixed shot does not). The check asserts that known
+  consequence rather than pretending the jump fits, so the number cannot drift silently.
+* With the HUD visible the panel ends at **496 px**, 144 px clear of the fighter's centre column, so
+  a jump is never behind it (`qa/night_painted_wider_camera_hud.png`).
+
+### S5. The preview link
+
+* `?sprite=1&shot=night_painted&play=1` boots the painted profile **playing**: the same BOX frame
+  the still holds (cursor 3, tick 9) then straight on through the five poses and the rest beat at
+  **1.00× full match** (`review_speed` off), HUD hidden for a clean loop; O brings the HUD back and
+  it reads `PAUSE: OFF · RATE: 1.00× FULL MATCH`. Verified in the cloud browser: the HUD shows
+  `rest 0 · box_05_followthrough.png · tick 42` a few seconds after load, i.e. the loop ran on its
+  own from the shot frame.
+* `play=0`, a bare `play` and any near miss keep the held still (strict parse, checked).
+
+### S6. Checks, stills, exports
+
+* `sprite_stage_check` **284 / 0** (was 267; **+17** for this pass: lens numbers, plate refit,
+  headroom, HUD clearance, rack measurement and pixel identity, manifest, play gate). The rack
+  measurement is done the tool's way — row coverage ≥ 45 % for the rack's rows, the body's own rows
+  for its edges, so the cast shadow cannot inflate the width.
+* `paint_booth_scale.py --check` → OK; `diag_jump.gd` → the numbers in S4.
+* Other suites: roster **505 / 0**, live match **676 / 0**, facing all pass. `animation_feel_audit`
+  is **flaky at the baseline**: 444 / 0 on some runs, 443 / 1 on others with the same
+  `+0.0103 m` HITSTUN (or WALK) sole against a 0.01 m tolerance. Reproduced on the untouched
+  `1f86d3f` tree, so it is not this pass's regression, and it was left alone.
+* Stills: `godot/qa/night_painted_wider_camera_before_after.png` (the same BOX frame — frame 3,
+  tick 9, 1280×720 — before and after, captioned with the lens, the fighter height and the rack
+  scale) and `godot/qa/night_painted_wider_camera_hud.png` (the wider framing with the HUD on).
+* **Web Preview** `index.pck` **78,715,348 B** (76,885,328 before; +1.83 MB = the rack plate).
+  **Production** `51,650,968 B` (+1,128 B of script metadata): the rack plate is added to the `Web`
+  preset's exclude list next to the reference painting, so nothing preview-only ships.
+* Not verified: the look beyond these two captures (no GPU in the suite, the cloud browser is
+  software WebGL), other aspect ratios, and whether the owner wants the fixed shot to hold jumps
+  at all — that is a design question this pass answers with numbers only.
+
+### S7. Progress (wider lens)
+
+1. Measured the real jump first (`diag_jump.gd`) so the headroom claim had a number behind it.
+2. Pulled the dolly to 4.56 m, derived both plate widths and the sky quad from the camera, and
+   re-sampled the seam colour at its new row.
+3. Recomposited the rack at 95 % on a copy of the painting, with provenance and a pixel-identity
+   audit outside its box.
+4. Added the `&play=1` gate and 17 checks; ran every suite, exported both presets.
+5. Captured the before/after sheet at the same BOX frame and the HUD-visible still, then wrote this.

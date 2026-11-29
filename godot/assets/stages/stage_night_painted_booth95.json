@@ -1,0 +1,48 @@
+{
+  "tool": "tools/paint_booth_scale.py",
+  "source": "assets/reference/stage_night.png",
+  "output": "assets/stages/stage_night_painted_booth95.png",
+  "note": "Only the painted DJ rack is re-scaled; every pixel outside its box is the owner's.",
+  "scale": 0.95,
+  "box": [
+    596,
+    466,
+    1078,
+    676
+  ],
+  "silhouette": {
+    "sat_max": 0.3,
+    "luma_max": 0.72
+  },
+  "source_sha256": "0c9ea2d095824717bb6e682bfd433889a6e8c8e26e45fab6ef0d8f2c5c01363c",
+  "output_sha256": "66d07c44b926c6785e41153a84943d97a8106701a062577ce10dec5c51da97ef",
+  "canvas": [
+    1672,
+    941
+  ],
+  "booth": {
+    "silhouette_px": 93164,
+    "source_box": [
+      596,
+      471,
+      1078,
+      676
+    ],
+    "placed_box": [
+      608,
+      481,
+      1066,
+      676
+    ],
+    "source_size": [
+      482,
+      205
+    ],
+    "placed_size": [
+      458,
+      195
+    ],
+    "ground_row": 675
+  },
+  "problems": []
+}

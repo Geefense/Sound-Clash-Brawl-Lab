@@ -2280,9 +2280,43 @@ func _check_drill(stage) -> void:
 		"attempt 1 starts at 160 px — the live suite's neutral spacing")
 	_check(bool(probe["would_land"]),
 		"the shipped BOX hitbox overlaps the shipped hurtbox at 160 px")
+	# The back Clarks' own contact shadow (owner-approved candidate B, 2026-11-29): one extra faint
+	# quad under the MEASURED grounded span of the back sole, drawn only on the two drawings whose
+	# sole is on the sand and only while Feedback is actually throwing. The lead shadow, the lean,
+	# the BOX timing, the camera and the lighting are untouched — the drill reuses the shipped
+	# contact-shadow shader, and the stage's own `_apply_contact_shadow` still runs first.
+	var rear: MeshInstance3D = drill.get("rear_shadow")
+	var rear_mat: ShaderMaterial = rear.material_override if rear != null else null
+	_check(rear != null and rear_mat != null
+		and rear_mat.shader == preload("res://assets/shaders/contact_shadow.gdshader")
+		and is_equal_approx(float(rear_mat.get_shader_parameter("opacity")), 0.36)
+		and is_equal_approx(float(rear_mat.get_shader_parameter("softness")), 0.50),
+		"the back Clarks' shadow is its own quad on the shipped shader, faint (0.36) and tight (0.50)")
+	_check(rear != null and not rear.visible,
+		"it stays hidden in the ready stance, where the stage's own shadow already covers the back foot")
 	drill.call("press_box")
-	_check(await _wait_until(drill, "is_attempt_done", 240),
+	# Sample every combat tick of the attempt: the shadow may only appear on the contact and the
+	# follow-through drawings, never on the knee lift, the stride, the plant or the rest beat.
+	var rear_drawn := {}
+	var rear_scale := Vector3.ZERO
+	var rear_pos := Vector3.ZERO
+	for _i in range(240):
+		await _tick()
+		if bool(rear.visible):
+			rear_drawn[int(drill.get("_drawn_index"))] = true
+			if rear_scale == Vector3.ZERO:
+				rear_scale = rear.scale
+				rear_pos = rear.position
+		if bool(drill.call("is_attempt_done")):
+			break
+	_check(bool(drill.call("is_attempt_done")),
 		"the BOX runs to the end of its recovery")
+	_check(rear_drawn.size() == 2 and rear_drawn.has(5) and rear_drawn.has(6),
+		"it is drawn on box_04_contact and box_05_followthrough only (%s)" % [rear_drawn.keys()])
+	_check(is_equal_approx(rear_scale.x, 0.085) and is_equal_approx(rear_scale.y, 0.075)
+		and is_equal_approx(rear_pos.x, -0.992) and is_equal_approx(rear_pos.z, 0.030)
+		and is_equal_approx(rear_pos.y, 0.0075),
+		"the contact pool is the measured 48 px span: 0.085 x 0.075 m at x -0.992, seated 0.030 m back")
 	probe = drill.call("probe")
 	var log: Array = probe["log"]
 	_check(String(probe["result"]) == "LANDED" and int(probe["attempt_hits"]) == 1,

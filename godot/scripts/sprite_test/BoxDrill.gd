@@ -70,6 +70,36 @@ const SHADOW_Z := 0.02
 const SHADOW_CORE_OPACITY := 0.72
 const SHADOW_WIDE_OPACITY := 0.26
 
+## ---- CANDIDATE (owner review): the BACK Clarks' contact shadow --------------------------------
+## The approved contact shadow follows the LEAD sole from tick 9, so the back shoe has no cast
+## shadow of its own and its sole edge meets bare sand. This second, fainter ellipse is drawn
+## only while the lead sole carries the BOX, and only under the part of the back sole that is on
+## the sand.
+##
+## Measured from the shipped drawings' own alpha with the bottom-band, per-column method in
+## `tools/box_pose_measure.py`: the GROUNDED span is the run of sole columns whose lowest row is
+## within 2 cm of that drawing's own pivot row. Everything outside that span stays bare sand, so
+## a lifted toe or heel keeps its visible gap.
+##   drawing 5, box_04_contact: grounded canvas x 563–611 (pivot x 901)
+##       toe tip 557 is 2.8 cm up, heel edge 614 is 1.9 cm up, mid-sole 3 px above the pivot row
+##   drawing 6, box_05_followthrough: grounded canvas x 573–598 (pivot x 912)
+##       toe up 4–6 cm, heel up 12 cm — the foot is pivoting on the ball by then
+##
+## The quad lies flat on the sand, so `z` is its seat depth: pulling it back a little lifts its FAR
+## edge on screen, which is what makes it meet the sole edge instead of floating in front of the
+## shoe. Opacity is well under the lead core's 0.72 so the lead foot keeps the strongest shadow.
+## Width is the grounded span exactly (48 and 26 canvas px); depth is longer than it is wide
+## because this camera sees the sand almost edge-on, so the pool's near edge is the only part of
+## it the shoe does not cover.
+const REAR_SHADOW := {
+	5: {"anchor": -0.992, "half_w": 0.085, "half_h": 0.075, "z": 0.030},
+	6: {"anchor": -1.032, "half_w": 0.050, "half_h": 0.060, "z": 0.030},
+}
+const REAR_SHADOW_OPACITY := 0.36
+## Tighter than the lead's wide layer (0.95), so the falloff is quick.
+const REAR_SHADOW_SOFTNESS := 0.50
+const REAR_SHADOW_Y := 0.0075
+
 ## The drill's own InputMap prefix. BaseFighter's local-input poll asks for `<prefix><suffix>`
 ## on every command, so the drill registers that set and binds exactly ONE event: K on the heavy
 ## action. The real heavy input path runs unchanged (K → action → latch → `_start_attack(&"strong")`),
@@ -88,6 +118,8 @@ var world: Node2D = null
 var defender_sprite: Sprite3D = null
 var defender_core: MeshInstance3D = null
 var defender_wide: MeshInstance3D = null
+## The candidate back-shoe contact shadow (see REAR_SHADOW).
+var rear_shadow: MeshInstance3D = null
 
 ## `[{index, texture, anchor, px, pose, start}, …]` — the stage's own seven approved drawings,
 ## handed over at build so the drill can never place the art differently from the review loop.
@@ -126,6 +158,7 @@ func _ready() -> void:
 	_drawings = stage.call("box_drill_drawings")
 	_build_world()
 	_build_defender_visual()
+	_build_rear_shadow()
 	get_tree().physics_frame.connect(_flush_queued_press)
 	_reset_marks()
 
@@ -430,6 +463,7 @@ func _update_feedback() -> void:
 		stage.set("_cursor", 0)
 		stage.set("_frame_age", 0.0)
 	stage.call("_apply_contact_shadow")
+	_apply_rear_contact_shadow(tick)
 
 
 ## The cursor/frame-age pair that makes the stage's own `authored_tick()` read `tick`, so the
@@ -465,6 +499,31 @@ func _update_defender() -> void:
 	var x := world_x(p2)
 	defender_sprite.position = Vector3(x, 0.0, 0.0) + _anchor_for(tex, PACK_PIVOT, PACK_PIXEL_SIZE)
 	_place_defender_shadow(x)
+
+
+## The candidate's back-Clarks ellipse: the same contact-shadow shader as everything else, its own
+## opacity and softness so it can be faint and tight without touching the approved lead shadow.
+func _build_rear_shadow() -> void:
+	rear_shadow = stage.call("_make_shadow_quad", "DrillRearContactShadow",
+		REAR_SHADOW_OPACITY, REAR_SHADOW_SOFTNESS)
+	var mat := rear_shadow.material_override as ShaderMaterial
+	if mat != null:
+		mat.set_shader_parameter("shadow_colour", SHADOW_INK)
+	rear_shadow.visible = false
+
+
+## Drawn only on the two drawings that put the lead sole on the sand; `tick` < 0 means Feedback is
+## not throwing (ready stance), which already carries the stage's own shadow on the back foot.
+func _apply_rear_contact_shadow(tick: int) -> void:
+	if rear_shadow == null:
+		return
+	var spec: Dictionary = REAR_SHADOW.get(_drawn_index, {})
+	if tick < 0 or spec.is_empty():
+		rear_shadow.visible = false
+		return
+	rear_shadow.visible = true
+	rear_shadow.scale = Vector3(float(spec["half_w"]), float(spec["half_h"]), 1.0)
+	rear_shadow.position = Vector3(float(spec["anchor"]), REAR_SHADOW_Y, float(spec["z"]))
 
 
 func _place_defender_shadow(x: float) -> void:

@@ -41,6 +41,7 @@
   "frames": [
     {
       "file": "box_01_knee_lift.png",
+      "source": "assets/sprites/legacy_feedback/box_01_knee_lift.png",
       "source_sha256": "66503f8e41cfef8853ea89c2e9d23c55a23c2c0e56f22f5ee898cc9e4f832efc",
       "baked_sha256": "07eca4796981a854e9ed87424c947b932b5f07f7361cebcc4ccdc590bedc65db",
       "canvas": [
@@ -99,6 +100,7 @@
     },
     {
       "file": "box_01_knee_lift_lean50.png",
+      "source": "assets/sprites/legacy_feedback/box_01_knee_lift_lean50.png",
       "source_sha256": "4fae416f503362929a8c8663bb31879fcfe29f09d8c409e4f6ec6744ea275099",
       "baked_sha256": "0ba632eaca94b1028868e922a4342e568e63c5165e31b4ef5c7f36a05a37af76",
       "canvas": [
@@ -157,6 +159,7 @@
     },
     {
       "file": "box_01_knee_lift_lean100.png",
+      "source": "assets/sprites/legacy_feedback/box_01_knee_lift_lean100.png",
       "source_sha256": "14aa7df5139125d338d32f07628167e003e534d78b373bcc4678152bad22fa0e",
       "baked_sha256": "dcb4f4fac1a0c8a0d59440294ed3cf514b27e866efba89f3fcf99d1f1f7d77f4",
       "canvas": [
@@ -215,6 +218,7 @@
     },
     {
       "file": "box_02_stride_out.png",
+      "source": "assets/sprites/legacy_feedback/box_02_stride_out.png",
       "source_sha256": "649dc9571a5907e0f4881eed98e60ad2fe3a3cc188cf0885a706c968863f48ad",
       "baked_sha256": "8e0216c250299d79c3b06a6a4f142ea1c4359b8d9204017b7df0fc9636bb0f12",
       "canvas": [
@@ -273,6 +277,7 @@
     },
     {
       "file": "box_03_plant.png",
+      "source": "assets/sprites/legacy_feedback/box_03_plant.png",
       "source_sha256": "822c9cb19b412b369164c994fedea410d7b416ca2a671dd21bb93c776a52325d",
       "baked_sha256": "3195fbc45f5e8d37aea61d7650de315bac6b35ca2a353c2b6bdbef92281e8c3c",
       "canvas": [
@@ -331,6 +336,7 @@
     },
     {
       "file": "box_04_contact.png",
+      "source": "assets/sprites/legacy_feedback/box_04_contact.png",
       "source_sha256": "40fd81c2efec60b918a8db253fb2dd52e96b0dd74ed7d10c73dbf522d28e95f2",
       "baked_sha256": "15589e8c69bd591dbb2ee9c2699cfea58bcab97d5fb9a7d7a6564b883944dc22",
       "canvas": [
@@ -389,6 +395,7 @@
     },
     {
       "file": "box_05_followthrough.png",
+      "source": "assets/sprites/legacy_feedback/box_05_followthrough.png",
       "source_sha256": "83345247bad8d195e96cda35ef916f58174bd34f352708b47eb2fda66c0c31b3",
       "baked_sha256": "79cb799abc6c6fc944ee45af71219e755117991939730a400250c24e5b1ce57a",
       "canvas": [
@@ -443,6 +450,124 @@
         ],
         "highlight_drop_pct": 25.06,
         "red_drop_pct": 1.81
+      }
+    },
+    {
+      "file": "idle_01.png",
+      "source": "assets/sprites/legacy_feedback/idle_01.png",
+      "source_sha256": "d2e47bb73ca0676b73abb9529f194bd50ecd3fe0158a9ced035162c7c53dbdf2",
+      "baked_sha256": "93095767caea288f49e8f3ad3d12b13311189e011ea3750c3be17faacc58799e",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "pivot": [
+        768.0,
+        900.0
+      ],
+      "pixel_size": 0.0031598360655737704,
+      "metrics": {
+        "highlight_px": 2341,
+        "highlight_luma": [
+          0.8178,
+          0.623
+        ],
+        "red_px": 19045,
+        "red_luma": [
+          0.3605,
+          0.3485
+        ],
+        "shadow_b_over_r": [
+          0.5598,
+          0.731
+        ],
+        "shoe_px": 5091,
+        "shoe_luma_max": [
+          0.8626,
+          0.6307
+        ],
+        "shoe_luma": [
+          0.5069,
+          0.5318
+        ],
+        "shoe_r_minus_b": [
+          0.4237,
+          0.4465
+        ],
+        "crown_r_minus_b": [
+          0.1682,
+          0.1285
+        ],
+        "crown_edge_px": 907,
+        "skin_r_minus_b": [
+          0.4969,
+          0.4917
+        ],
+        "crown_edge_r_minus_b": [
+          0.0407,
+          0.0699
+        ],
+        "highlight_drop_pct": 23.82,
+        "red_drop_pct": 3.33
+      }
+    },
+    {
+      "file": "16_gut_punch.png",
+      "source": "assets/sprites/feedback/aligned/16_gut_punch.png",
+      "source_sha256": "be4f56c4bf69f8e67bfb0b09af6be599b5d926d80b37ee3efc70312534ed9195",
+      "baked_sha256": "876ddc285072abfd53ee470590feaf31d700d0f235405e77ca6b38fdd859dafa",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "pivot": [
+        768.0,
+        900.0
+      ],
+      "pixel_size": 0.0031598360655737704,
+      "metrics": {
+        "highlight_px": 1951,
+        "highlight_luma": [
+          0.827,
+          0.6372
+        ],
+        "red_px": 28945,
+        "red_luma": [
+          0.3001,
+          0.2804
+        ],
+        "shadow_b_over_r": [
+          0.393,
+          0.5293
+        ],
+        "shoe_px": 1132,
+        "shoe_luma_max": [
+          0.7848,
+          0.6638
+        ],
+        "shoe_luma": [
+          0.4177,
+          0.4233
+        ],
+        "shoe_r_minus_b": [
+          0.4729,
+          0.4798
+        ],
+        "crown_r_minus_b": [
+          0.248,
+          0.193
+        ],
+        "crown_edge_px": 1261,
+        "skin_r_minus_b": [
+          0.5469,
+          0.5336
+        ],
+        "crown_edge_r_minus_b": [
+          0.0966,
+          0.1064
+        ],
+        "highlight_drop_pct": 22.95,
+        "red_drop_pct": 6.57
       }
     }
   ]

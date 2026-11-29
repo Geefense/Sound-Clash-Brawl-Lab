@@ -130,6 +130,7 @@ func _run() -> void:
 	await _check_led_vu(stage)
 	await _check_controls(stage)
 	await _check_capture(stage)
+	await _check_drill(stage)
 
 	stage.queue_free()
 	await process_frame
@@ -2183,6 +2184,227 @@ func _alpha_bbox(img: Image, threshold: float) -> Rect2i:
 		x -= 1
 	right = mini(x, w - 1)
 	return Rect2i(left, top, right - left + 1, bottom - top + 1)
+
+
+## PART V — the BOX practice drill. Boots the real drill on the painted Night stage, throws the
+## BOX through the shipped K action, and proves the whole chain: the drawing on each combat tick,
+## one landed contact with the shipped damage and the 6-tick hitstop, the defender's own HITSTUN,
+## then a reset just outside reach for a clean miss with the follow-through completing, then the
+## same two attempts again. No GPU: this proves state, timing, geometry and the drawing table,
+## not the rendered pixels.
+func _check_drill(stage) -> void:
+	print("\n-- BOX practice drill --")
+	_check(bool(stage.call("drill_query", "?sprite=1&shot=night_painted&drill=1")),
+		"`&drill=1` is the drill's link gate")
+	_check(not bool(stage.call("drill_query", "?sprite=1&drill=0"))
+		and not bool(stage.call("drill_query", "?sprite=1&drill=on")),
+		"`drill` accepts only the exact value 1, so a near miss keeps the review loop")
+
+	stage.call("start_drill")
+	await process_frame
+	await _tick()
+	var drill = stage.get("drill")
+	_check(drill != null and bool(stage.get("drill_on")),
+		"the drill starts inside the same approved stage scene")
+	if drill == null:
+		return
+	var p1: BaseFighter = drill.get("p1")
+	var p2: BaseFighter = drill.get("p2")
+	_check(p1 != null and p2 != null
+		and p1.get_script() == preload("res://scripts/BaseFighter.gd")
+		and p2.get_script() == preload("res://scripts/BaseFighter.gd"),
+		"both bodies are the shipped BaseFighter scene, not a drill copy")
+	if p1 == null or p2 == null:
+		return
+	var attack: Dictionary = p1.attacks[&"strong"]
+	_check(int(attack["startup"]) == 9 and int(attack["active"]) == 4
+		and int(attack["recovery"]) == 18,
+		"the drill throws the shipped BOX data: 9 startup / 4 active / 18 recovery")
+	_check(String(stage.get("box_variant")) == "333", "the drill runs the default timing A · 333")
+	_check(String(stage.call("box_variant_label")).begins_with("A"),
+		"the HUD names timing A on the same screen")
+	var heavy_events := InputMap.action_get_events(String(p1.input_prefix) + "heavy")
+	var other_events := 0
+	for suffix in ["left", "right", "jump", "guard", "light", "tump", "upper_box",
+			"crouch", "taunt", "grab"]:
+		other_events += InputMap.action_get_events(String(p1.input_prefix) + suffix).size()
+	_check(p1.use_local_input and heavy_events.size() == 1 and other_events == 0,
+		"Feedback takes the real K action on his own local input; only heavy is bound")
+	_check(p1.get_script() == preload("res://scripts/BaseFighter.gd")
+		and p1.input_prefix != "p1_",
+		"the drill binds its own action set, so the shared p1_* controls are untouched")
+	_check(not p2.use_local_input and p2.input_locked,
+		"the defender is stationary: no local input, no commands, no AI")
+	_check(bool(stage.call("night_painted_active")),
+		"the drill stands on the painted Night stage, not a second set")
+	var cam: Camera3D = stage.get("camera")
+	_check(cam != null and is_equal_approx(cam.fov, CAM_FOV)
+		and is_equal_approx(cam.position.z, CAM_Z) and is_equal_approx(cam.position.x, 0.0),
+		"the approved fight camera is unchanged (30°, 4.56 m, centred on Feedback)")
+	var grade_ok := true
+	for d in drill.get("_drawings"):
+		if not String((d["texture"] as Texture2D).resource_path).contains("night_grade/"):
+			grade_ok = false
+	_check(grade_ok, "every drawing the drill can show is the graded copy of its delivered PNG")
+
+	# The on-screen controls the owner asked for, in the panel the drill actually draws.
+	var hud = stage.get("hud")
+	_check(hud != null and bool(hud.get("_drill_mode")), "the HUD switches to the drill panel")
+	_check(bool(hud.get("hud_visible")) and not bool(hud.get("capture_clean")),
+		"the drill takes the HUD back from the clean-capture profile its link carries")
+	var panel: Control = hud.get("_drill_panel")
+	_check(panel != null and panel.visible, "the drill panel is on screen")
+	var review_panel: Control = hud.get("_panel")
+	_check(review_panel == null or not review_panel.visible,
+		"the review controls are hidden while the drill runs")
+	var buttons: Array = []
+	_collect_buttons(panel, buttons)
+	var touch_box := false
+	var touch_reset := false
+	var texts: PackedStringArray = PackedStringArray()
+	for b in buttons:
+		var text := (b as Button).text
+		texts.append(text)
+		if text.contains("BOX") and text.contains("[K]"):
+			touch_box = true
+		if text.contains("SPACING") and text.contains("[R]"):
+			touch_reset = true
+	_check(buttons.size() == 2 and touch_box and touch_reset,
+		"BOX and Reset / Change spacing are both on-screen buttons (%s)" % " | ".join(texts))
+
+	# Attempt 1: in reach, so the shipped hitbox and hurtbox overlap.
+	_check(await _wait_until(drill, "is_ready", 120),
+		"Feedback and the defender settle on their marks")
+	var probe: Dictionary = drill.call("probe")
+	_check(is_equal_approx(float(probe["spacing_px"]), 160.0),
+		"attempt 1 starts at 160 px — the live suite's neutral spacing")
+	_check(bool(probe["would_land"]),
+		"the shipped BOX hitbox overlaps the shipped hurtbox at 160 px")
+	drill.call("press_box")
+	_check(await _wait_until(drill, "is_attempt_done", 240),
+		"the BOX runs to the end of its recovery")
+	probe = drill.call("probe")
+	var log: Array = probe["log"]
+	_check(String(probe["result"]) == "LANDED" and int(probe["attempt_hits"]) == 1,
+		"the BOX lands exactly once (%s, %d hit)" % [probe["result"], int(probe["attempt_hits"])])
+	_check(int(probe["attempt_damage"]) == 15 and p2.health == p2.max_health - 15,
+		"15 damage, the shipped BOX value (%d hp left)" % p2.health)
+	_check(int(probe["max_hitstop"]) == 6,
+		"the contact freezes both bodies for 6 ticks (BaseFighter.HITSTOP_TICKS)")
+
+	# The pose track, read off the combat ticks recorded while the attack ran.
+	var startup := {}
+	var active := {}
+	var recov := {}
+	var active_ticks := 0
+	var first_active_tick := -1
+	var defender_hitstun := false
+	var defender_hitstun_drawing := ""
+	for entry in log:
+		var state := int(entry["state"])
+		var frame := int(entry["frame"])
+		if state == BaseFighter.State.ATTACK_STARTUP:
+			startup[frame] = int(entry["drawing"])
+		elif state == BaseFighter.State.ATTACK_ACTIVE:
+			active[frame] = int(entry["drawing"])
+			active_ticks += 1
+			if first_active_tick < 0:
+				first_active_tick = int(entry["tick"])
+		elif state == BaseFighter.State.ATTACK_RECOVERY:
+			recov[frame] = int(entry["drawing"])
+		if int(entry["defender_state"]) == BaseFighter.State.HITSTUN:
+			defender_hitstun = true
+			defender_hitstun_drawing = String(entry["defender_drawing"])
+	_check(startup.get(0) == 0 and startup.get(1) == 1 and startup.get(2) == 2,
+		"startup ticks 0/1/2 draw the knee lift's delivery, 50 % and full lean")
+	_check(startup.get(3) == 3 and startup.get(4) == 3 and startup.get(5) == 3,
+		"startup ticks 3–5 hold the stride out, as timing A authored it")
+	_check(startup.get(6) == 4 and startup.get(7) == 4 and startup.get(8) == 4,
+		"startup ticks 6–8 hold the plant")
+	_check(first_active_tick == 9 and active.get(0) == 5,
+		"palm contact is the drawing on combat tick 9, the first active tick")
+	_check(active_ticks == 10, "the contact drawing holds 10 ticks: 4 active + the 6-tick hitstop")
+	_check(recov.size() == 18 and recov.get(0) == 6 and recov.get(17) == 6,
+		"all 18 recovery ticks draw the follow-through")
+	_check(defender_hitstun,
+		"the defender's own FSM enters HITSTUN from the landed contact")
+	_check(defender_hitstun_drawing == "16_gut_punch.png",
+		"the defender's sprite actually swaps to its hitstun drawing on the impact")
+	var sprite_travel := absf(float(log[log.size() - 1]["defender_sprite_x"])
+		- float(log[0]["defender_sprite_x"]))
+	_check(sprite_travel > 0.2,
+		"the defender's sprite travels with the shipped knockback (%.2f m)" % sprite_travel)
+
+	# Attempt 2: Reset moves the SAME defender just outside reach.
+	drill.call("reset_drill")
+	_check(await _wait_until(drill, "is_ready", 120),
+		"Reset re-marks both fighters and they settle again")
+	probe = drill.call("probe")
+	_check(is_equal_approx(float(probe["spacing_px"]), 196.0),
+		"Reset places the same defender at 196 px")
+	_check(not bool(probe["would_land"]),
+		"196 px puts the hurtbox 11 px past the hitbox's far edge")
+	_check(p2.health == p2.max_health and p1.health == p1.max_health,
+		"Reset restores both healths through the match controller's own reset")
+	drill.call("press_box")
+	_check(await _wait_until(drill, "is_attempt_done", 240),
+		"the missed BOX also runs to the end of its recovery")
+	probe = drill.call("probe")
+	var miss_log: Array = probe["log"]
+	_check(String(probe["result"]) == "MISS" and int(probe["attempt_hits"]) == 0,
+		"the out-of-reach BOX is a clean miss (0 hits)")
+	_check(p2.health == p2.max_health, "the defender's health is untouched by the miss")
+	_check(int(probe["max_hitstop"]) == 0, "a miss causes no hitstop")
+	var defender_idle := true
+	for entry in miss_log:
+		if int(entry["defender_state"]) != BaseFighter.State.IDLE:
+			defender_idle = false
+	_check(defender_idle, "the defender never leaves IDLE on the miss")
+	var last: Dictionary = miss_log[miss_log.size() - 1]
+	_check(int(last["state"]) == BaseFighter.State.ATTACK_RECOVERY
+		and int(last["frame"]) == 17 and int(last["drawing"]) == 6,
+		"Feedback completes the follow-through to recovery tick 17")
+
+	# Attempt 1 again: the two attempts repeat.
+	drill.call("reset_drill")
+	_check(await _wait_until(drill, "is_ready", 120)
+		and is_equal_approx(float(drill.call("spacing_px")), 160.0),
+		"Reset again brings attempt 1 back at 160 px")
+	drill.call("press_box")
+	_check(await _wait_until(drill, "is_attempt_done", 240), "the repeated BOX resolves")
+	probe = drill.call("probe")
+	_check(String(probe["result"]) == "LANDED" and int(probe["attempt_hits"]) == 1,
+		"the repeated attempt lands again after two resets")
+	_check(int(probe["throws"]) == 3 and int(probe["landed"]) == 2
+		and int(probe["misses"]) == 1,
+		"three throws counted: 2 landed, 1 missed")
+	_check(p2.health == p2.max_health - 15, "the repeat resets the defender before it lands")
+	_check(p1.state == BaseFighter.State.IDLE and p2.state == BaseFighter.State.IDLE,
+		"both fighters end the drill back in IDLE")
+
+
+func _tick() -> void:
+	# `physics_frame` fires BEFORE the nodes tick, so one await alone would read the previous
+	# tick. Awaiting a second time guarantees exactly one completed combat tick in between.
+	await physics_frame
+	await physics_frame
+
+
+func _wait_until(drill, method: String, max_ticks: int) -> bool:
+	for i in max_ticks:
+		if bool(drill.call(method)):
+			return true
+		await _tick()
+	return bool(drill.call(method))
+
+
+func _collect_buttons(node: Node, out: Array) -> void:
+	if node == null:
+		return
+	if node is Button:
+		out.append(node)
+	for child in node.get_children():
+		_collect_buttons(child, out)
 
 
 ## The runs of rows that carry drawn pixels — one entry per LED row on the delivered VU bar.

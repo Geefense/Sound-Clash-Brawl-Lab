@@ -1,0 +1,543 @@
+extends Node3D
+## BOX practice drill (preview only: `?sprite=1&shot=night_painted&drill=1`).
+##
+## The owner's ask: control Feedback, press K, and throw the approved pitcher BOX at a
+## stationary defender on the painted Night stage — with the REAL heavy input and the REAL
+## combat resolution. So nothing here re-implements a hit. `p1` and `p2` are the shipped
+## `BaseFighter.tscn`, the throw is a real K key event through the shipped `p1_heavy` action,
+## and the shipped BOX data decides everything: 9 startup / 4 active / 18 recovery, the
+## 108 x 54 px hitbox at x 96, 15 damage, 22 ticks of hitstun, the 260 px/s knockback and the
+## 6-tick hitstop on both bodies (`BaseFighter.HITSTOP_TICKS[&"strong"]`).
+##
+## What this node adds is only what a practice drill needs:
+##
+##   * the pose track. The seven drawings of the approved sequence are selected from the
+##     ATTACK's own state frame, not from a second clock: startup frame 0…8 walks the knee-lift
+##     settle (0/1/2), the stride (3–5) and the plant (6–8), the first active frame is the palm
+##     contact drawing, and recovery is the follow-through. So the palm reaches contact on
+##     combat tick 9 in the default A · 333 timing, and a hitstop freeze holds the contact
+##     drawing for exactly as long as the simulation is frozen.
+##   * a stationary, non-attacking defender. It has no input, no AI and no guard; its hurtbox
+##     is the shipped 70 x 170 px rectangle, and its illustrated idle → hitstun poses are read
+##     from its own state, so the recoil on screen is the one the combat rules produced.
+##   * two repeatable attempts, set from the attack's own reach rather than from a guess:
+##     160 px is the live suite's neutral spacing (inside the hitbox), and Reset re-marks both
+##     fighters at 196 px, where the hurtbox's near edge is 11 px past the hitbox's far edge.
+##     Reset flips between the two, so attempt 1 lands, attempt 2 misses, and pressing it again
+##     brings attempt 1 back.
+##
+## The stage keeps its approved fight camera, painted Night plate, graded drawings and contact
+## shadow: this node drives the stage's own `sprite` node and `_apply_contact_shadow()`, and
+## only adds the defender's sprite and shadow. No spark, note, callout or shockwave is built.
+##
+## No shared combat timing, hitbox, damage or hitstop value is changed for this drill.
+
+const FIGHTER_SCENE := preload("res://scenes/BaseFighter.tscn")
+## The two drill-only drawings, graded with the same bake the seven BOX frames use
+## (`tools/bake_night_fighter_grade.py`): the delivered idle (the aligned pack's `01_idle`,
+## byte for byte) and the delivered hitstun pose. Without them the ready stance and the
+## defender would sit on a different night value than the BOX.
+const TEX_IDLE_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/idle_01.png")
+const TEX_HITSTUN_NIGHT := preload("res://assets/sprites/legacy_feedback/night_grade/16_gut_punch.png")
+
+## The arena's own units: `BaseFighter` lives on the 140 px = 1 m stage with the floor line at
+## y 600. The drill maps that plane onto this preview's z 0 fighter line, so the illustrated
+## actor and the defender stand where a match would put them.
+const PX_PER_M := 140.0
+const FLOOR_Y := 600.0
+const START_X := 640.0
+
+## The attack's own reach, not a new one. BOX's hitbox is 108 px wide centred at x 96, so its
+## far edge is 150 px from the attacker; the defender's hurtbox is 70 px wide (±35), so a
+## contact needs 7 px … 185 px of separation.
+##   160 px — the live suite's neutral spacing, comfortably inside.
+##   196 px — the hurtbox's near edge (161 px) is 11 px beyond the hitbox's far edge (150 px).
+const IN_REACH_PX := 160.0
+const OUT_OF_REACH_PX := 196.0
+
+## The aligned pack's own grounding (the manifest's 1536 x 1024 canvas, 488 px standing figure,
+## anchor row 900) — the same one-pixel-scale-per-art-set rule the preview loop documents.
+const PACK_FIGURE_PX := 488.0
+const PACK_PIXEL_SIZE := 1.542 / 488.0
+const PACK_PIVOT := Vector2(768.0, 900.0)
+## The drawing index that is not a BOX drawing: the ready stance (and every non-attack state).
+const IDLE_DRAWING := 7
+
+## The contact shadow the preview already draws for the actor at Night, reused for the defender.
+const SHADOW_INK := Color(0.15, 0.11, 0.08, 1.0)
+const DEFENDER_SOLE_M := 0.20
+const SHADOW_Z := 0.02
+const SHADOW_CORE_OPACITY := 0.72
+const SHADOW_WIDE_OPACITY := 0.26
+
+## The drill's own InputMap prefix. BaseFighter's local-input poll asks for `<prefix><suffix>`
+## on every command, so the drill registers that set and binds exactly ONE event: K on the heavy
+## action. The real heavy input path runs unchanged (K → action → latch → `_start_attack(&"strong")`),
+## and because no movement, jump, guard, crouch, taunt or grab action has an event, Feedback
+## stays on his mark with the shared `p1_*` defaults untouched. Nothing in BaseFighter.gd changed
+## for this drill.
+const DRILL_PREFIX := "drill_"
+const DRILL_HEAVY := "drill_heavy"
+const DRILL_INPUTS := ["left", "right", "jump", "guard", "light", "heavy", "tump",
+	"upper_box", "crouch", "taunt", "grab"]
+
+var stage: Node3D = null
+var p1: BaseFighter = null
+var p2: BaseFighter = null
+var world: Node2D = null
+var defender_sprite: Sprite3D = null
+var defender_core: MeshInstance3D = null
+var defender_wide: MeshInstance3D = null
+
+## `[{index, texture, anchor, px, pose, start}, …]` — the stage's own seven approved drawings,
+## handed over at build so the drill can never place the art differently from the review loop.
+var _drawings: Array = []
+## Which spacing the next attempt starts from. FALSE = in reach (attempt 1).
+var _out_of_reach: bool = false
+
+var _throws: int = 0
+var _landed: int = 0
+var _misses: int = 0
+var _attempt_hits: int = 0
+var _attempt_damage: int = 0
+var _total_hits: int = 0
+var _max_hitstop: int = 0
+var _result: String = ""
+var _attempt_active: bool = false
+var _attempt_serial: int = 0
+var _was_boxing: bool = false
+var _drawn_index: int = IDLE_DRAWING
+
+## One entry per combat tick of the current attempt. It is how the headless suite proves the
+## drawings follow the attack's ticks — the pose is recorded with the state frame it was drawn
+## from, not inferred afterwards.
+var _attempt_log: Array = []
+var _log_ticks: int = 0
+
+var _hud_ticks: int = 0
+var _queued_press: bool = false
+var _release_in: int = 0
+
+
+func _ready() -> void:
+	# After p1/p2: the drill reads the state they just ticked, so a pose change lands on the
+	# combat tick that caused it instead of one frame later.
+	process_priority = 100
+	_drawings = stage.call("box_drill_drawings")
+	_build_world()
+	_build_defender_visual()
+	get_tree().physics_frame.connect(_flush_queued_press)
+	_reset_marks()
+
+
+# ---------------------------------------------------------------- construction
+## The 2D simulation floor. Only the collision line matters: the camera, lights and drawings are
+## the stage's own.
+func _build_world() -> void:
+	world = Node2D.new()
+	world.name = "DrillWorld"
+	add_child(world)
+
+	var floor_body := StaticBody2D.new()
+	floor_body.name = "DrillFloor"
+	floor_body.position = Vector2(START_X, FLOOR_Y + 20.0)
+	floor_body.collision_layer = 1
+	floor_body.collision_mask = 0
+	var floor_shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(2400.0, 40.0)
+	floor_shape.shape = rect
+	floor_body.add_child(floor_shape)
+	world.add_child(floor_body)
+	_register_input()
+
+	# Feedback: the real local-input fighter on the drill's own action set (only heavy is bound).
+	p1 = FIGHTER_SCENE.instantiate()
+	p1.name = "DrillFeedback"
+	p1.input_prefix = DRILL_PREFIX
+	p1.use_local_input = true
+	p1.position = Vector2(START_X, FLOOR_Y)
+	world.add_child(p1)
+	p1.set_3d_presentation(true)
+	p1.strike_resolved.connect(_on_strike_resolved)
+
+	# The defender: no input, no AI, no guard. A stationary body with the shipped hurtbox.
+	p2 = FIGHTER_SCENE.instantiate()
+	p2.name = "DrillDefender"
+	p2.input_prefix = "p2_"
+	p2.use_local_input = false
+	p2.input_locked = true
+	p2.position = Vector2(START_X + IN_REACH_PX, FLOOR_Y)
+	world.add_child(p2)
+	p2.set_3d_presentation(true)
+
+	p1.duel_opponent = p2
+	p2.duel_opponent = p1
+
+
+## One action per command BaseFighter polls, and exactly one event: K on heavy.
+func _register_input() -> void:
+	for suffix in DRILL_INPUTS:
+		var action: String = DRILL_PREFIX + String(suffix)
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+	if InputMap.action_get_events(DRILL_HEAVY).is_empty():
+		var ev := InputEventKey.new()
+		ev.physical_keycode = KEY_K
+		ev.keycode = KEY_K
+		InputMap.action_add_event(DRILL_HEAVY, ev)
+
+
+## The defender's drawing and its contact shadow. The actor's own sprite and shadow are the
+## stage's, driven in `_update_feedback`.
+func _build_defender_visual() -> void:
+	defender_sprite = Sprite3D.new()
+	defender_sprite.name = "DrillDefenderSprite"
+	stage.call("_style_sprite", defender_sprite)
+	add_child(defender_sprite)
+
+	defender_core = stage.call("_make_shadow_quad", "DrillDefenderShadowCore",
+		SHADOW_CORE_OPACITY, 0.86)
+	defender_wide = stage.call("_make_shadow_quad", "DrillDefenderShadowWide",
+		SHADOW_WIDE_OPACITY, 0.95)
+	for quad in [defender_core, defender_wide]:
+		var mat := (quad as MeshInstance3D).material_override as ShaderMaterial
+		if mat != null:
+			mat.set_shader_parameter("shadow_colour", SHADOW_INK)
+
+
+# ---------------------------------------------------------------- marks and attempts
+## Reset: re-mark both fighters, clear both healths and states through the shipped
+## `reset_for_round`, and FLIP the spacing. `reset_for_round` is the match controller's own
+## reset, so nothing here can leave a stale hitbox, buffered press or hitstop behind.
+func _reset_marks() -> void:
+	var gap := spacing_target_px()
+	Input.action_release(DRILL_HEAVY)
+	_queued_press = false
+	_release_in = 0
+	p1.reset_for_round(Vector2(START_X, FLOOR_Y))
+	p2.reset_for_round(Vector2(START_X + gap, FLOOR_Y))
+	p1.set_facing(1)
+	p2.set_facing(-1)
+	p1.face_toward(p2.global_position.x)
+	p2.face_toward(p1.global_position.x)
+	_attempt_active = false
+	_was_boxing = false
+	_result = ""
+	_attempt_hits = 0
+	_attempt_damage = 0
+	_max_hitstop = 0
+	_attempt_log.clear()
+	_attempt_ticks_clear()
+	_update_feedback()
+	_update_defender()
+	_refresh_hud()
+
+
+func _attempt_ticks_clear() -> void:
+	_log_ticks = 0
+
+
+## The HUD button and the check both come through here. The press is delivered at the start of
+## the next physics frame as a real K key event, so it is the shipped InputMap action — not a
+## private shortcut into the FSM.
+func press_box() -> void:
+	if not is_ready():
+		return
+	if p1.state == BaseFighter.State.ATTACK_STARTUP or p1.state == BaseFighter.State.ATTACK_ACTIVE:
+		return
+	_queued_press = true
+
+
+func reset_drill() -> void:
+	_out_of_reach = not _out_of_reach
+	_reset_marks()
+
+
+func _flush_queued_press() -> void:
+	if not _queued_press:
+		return
+	_queued_press = false
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_K
+	ev.keycode = KEY_K
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	_release_in = 2
+
+
+func _release_press() -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_K
+	ev.keycode = KEY_K
+	ev.pressed = false
+	Input.parse_input_event(ev)
+
+
+func spacing_target_px() -> float:
+	return OUT_OF_REACH_PX if _out_of_reach else IN_REACH_PX
+
+
+func spacing_px() -> float:
+	return absf(p2.global_position.x - p1.global_position.x)
+
+
+func in_reach() -> bool:
+	return not _out_of_reach
+
+
+## True when the shipped BOX hitbox, at the attacker's latched facing, would touch the shipped
+## defender hurtbox at the marks as they are now. Pure geometry, read from the live nodes.
+func hitbox_would_land() -> bool:
+	var a: Dictionary = p1.attacks[&"strong"]
+	var size: Vector2 = a["hitbox_size"]
+	var pos: Vector2 = a["hitbox_pos"]
+	var centre := p1.global_position + Vector2(pos.x * float(p1.facing), pos.y)
+	return Rect2(centre - size * 0.5, size).intersects(p2.hurt_rect())
+
+
+func is_ready() -> bool:
+	return p1.state == BaseFighter.State.IDLE and p2.state == BaseFighter.State.IDLE \
+		and p1.is_on_floor() and not _attempt_active
+
+
+func is_attempt_done() -> bool:
+	return _attempt_serial > 0 and not _attempt_active and _result != ""
+
+
+# ---------------------------------------------------------------- tick
+func _physics_process(_delta: float) -> void:
+	var boxing := p1.state in [BaseFighter.State.ATTACK_STARTUP,
+		BaseFighter.State.ATTACK_ACTIVE, BaseFighter.State.ATTACK_RECOVERY]
+	if p1.state == BaseFighter.State.ATTACK_STARTUP and not _was_boxing:
+		_begin_attempt()
+	if not boxing and _was_boxing:
+		_finish_attempt()
+	_was_boxing = boxing
+
+	_update_feedback()
+	_update_defender()
+	if _attempt_active:
+		_log_tick()
+
+	if _release_in > 0:
+		_release_in -= 1
+		if _release_in == 0:
+			_release_press()
+
+	if _hud_ticks % 6 == 0:
+		_refresh_hud()
+	_hud_ticks += 1
+
+
+func _begin_attempt() -> void:
+	_attempt_active = true
+	_attempt_serial += 1
+	_throws += 1
+	_attempt_hits = 0
+	_attempt_damage = 0
+	_max_hitstop = 0
+	_result = ""
+	_attempt_log.clear()
+
+
+func _finish_attempt() -> void:
+	_attempt_active = false
+	if _attempt_hits > 0:
+		_result = "LANDED"
+		_landed += 1
+	else:
+		_result = "MISS"
+		_misses += 1
+	_refresh_hud()
+
+
+func _on_strike_resolved(attacker: BaseFighter, target: BaseFighter, result: Dictionary) -> void:
+	if attacker != p1 or target != p2:
+		return
+	if bool(result.get("ignored", false)) or bool(result.get("parried", false)):
+		return
+	_attempt_hits += 1
+	_total_hits += 1
+	_attempt_damage += int(result.get("damage", 0))
+	# The signal fires right after the attacker and the defender were both frozen, so this reads
+	# the freeze the shipped resolution actually applied (6 ticks for a heavy contact).
+	_max_hitstop = maxi(_max_hitstop, int(p1.get("_hitstop_frames")))
+	_max_hitstop = maxi(_max_hitstop, int(p2.get("_hitstop_frames")))
+
+
+func _log_tick() -> void:
+	_attempt_log.append({
+		"tick": _log_ticks,
+		"state": int(p1.state),
+		"frame": p1.state_frame,
+		"drawing": _drawn_index,
+		"hitstop": maxi(int(p1.get("_hitstop_frames")), int(p2.get("_hitstop_frames"))),
+		"defender_state": int(p2.state),
+		"defender_health": p2.health,
+		"defender_drawing": _defender_texture_name(),
+		"defender_sprite_x": defender_sprite.position.x if defender_sprite != null else 0.0,
+	})
+	_log_ticks += 1
+
+
+# ---------------------------------------------------------------- drawings
+## The authored BOX tick the simulation is on right now, or −1 when Feedback is not throwing.
+## Read from the attack's OWN frame data and the fighter's own state frame, so the drawing can
+## never disagree with the hitbox (the first active tick is tick `startup`, whatever it is).
+func combat_tick() -> int:
+	var a: Dictionary = p1.attacks[&"strong"]
+	match p1.state:
+		BaseFighter.State.ATTACK_STARTUP:
+			return p1.state_frame
+		BaseFighter.State.ATTACK_ACTIVE:
+			return int(a["startup"]) + p1.state_frame
+		BaseFighter.State.ATTACK_RECOVERY:
+			return int(a["startup"]) + int(a["active"]) + p1.state_frame
+	return -1
+
+
+## Which of the seven drawings holds an authored tick: the stage's own `FRAMES` start ticks.
+func drawing_for_tick(tick: int) -> int:
+	var found := 0
+	for i in _drawings.size():
+		if tick >= int(_drawings[i]["start"]):
+			found = i
+	return found
+
+
+func _update_feedback() -> void:
+	var s: Sprite3D = stage.get("sprite")
+	if s == null or _drawings.is_empty():
+		return
+	var tick := combat_tick()
+	if tick >= 0:
+		var index := drawing_for_tick(tick)
+		_drawn_index = index
+		var d: Dictionary = _drawings[index]
+		s.texture = d["texture"]
+		s.pixel_size = float(d["px"])
+		s.position = d["anchor"]
+		stage.set("_cursor", index)
+		stage.set("_frame_age", _frame_age_for(index, tick))
+	else:
+		_drawn_index = IDLE_DRAWING
+		s.texture = TEX_IDLE_NIGHT
+		s.pixel_size = PACK_PIXEL_SIZE
+		s.position = _anchor_for(TEX_IDLE_NIGHT, PACK_PIVOT, PACK_PIXEL_SIZE)
+		# The stage's contact shadow is driven by its cursor/age pair. The knee-lift beat's own
+		# entry stands on the planted rear Clarks, which is the ready stance's shadow too.
+		stage.set("_cursor", 0)
+		stage.set("_frame_age", 0.0)
+	stage.call("_apply_contact_shadow")
+
+
+## The cursor/frame-age pair that makes the stage's own `authored_tick()` read `tick`, so the
+## approved two-tick shadow handover at tick 9 lands on the same tick here.
+func _frame_age_for(index: int, tick: int) -> float:
+	var starts: PackedInt32Array = stage.get("_start_ticks")
+	var durations: PackedFloat32Array = stage.get("_durations")
+	if index < 0 or index + 1 >= starts.size():
+		return 0.0
+	var start := starts[index]
+	var span := maxi(starts[index + 1] - start, 1)
+	var hold := maxf(durations[index], 0.0001)
+	return float(tick - start) / float(span) * hold
+
+
+## The drawing the defender sprite is actually showing, for the suite's log.
+func _defender_texture_name() -> String:
+	if defender_sprite == null or defender_sprite.texture == null:
+		return ""
+	return defender_sprite.texture.resource_path.get_file()
+
+
+func _update_defender() -> void:
+	if defender_sprite == null or p2 == null:
+		return
+	var tex := TEX_IDLE_NIGHT
+	match p2.state:
+		BaseFighter.State.HITSTUN, BaseFighter.State.KNOCKDOWN, BaseFighter.State.KO, \
+				BaseFighter.State.THROWN:
+			tex = TEX_HITSTUN_NIGHT
+	defender_sprite.texture = tex
+	defender_sprite.pixel_size = PACK_PIXEL_SIZE
+	var x := world_x(p2)
+	defender_sprite.position = Vector3(x, 0.0, 0.0) + _anchor_for(tex, PACK_PIVOT, PACK_PIXEL_SIZE)
+	_place_defender_shadow(x)
+
+
+func _place_defender_shadow(x: float) -> void:
+	var core_len := maxf(DEFENDER_SOLE_M * 1.45, 0.26)
+	var wide_len := DEFENDER_SOLE_M * 2.60
+	if defender_core != null:
+		defender_core.scale = Vector3(core_len * 0.5, core_len * 0.5 * 0.46, 1.0)
+		defender_core.position = Vector3(x, 0.008, SHADOW_Z)
+	if defender_wide != null:
+		defender_wide.scale = Vector3(wide_len * 0.5, wide_len * 0.5 * 0.42, 1.0)
+		defender_wide.position = Vector3(x, 0.005, SHADOW_Z)
+
+
+func world_x(fighter: BaseFighter) -> float:
+	return (fighter.global_position.x - START_X) / PX_PER_M
+
+
+func _anchor_for(tex: Texture2D, pivot: Vector2, px: float) -> Vector3:
+	var w := float(tex.get_width())
+	var h := float(tex.get_height())
+	return Vector3((w * 0.5 - pivot.x) * px, (pivot.y - h * 0.5) * px, 0.0)
+
+
+# ---------------------------------------------------------------- readouts
+## The four HUD lines, in draw order: settings, attempt, result, counts.
+func hud_lines() -> PackedStringArray:
+	var lines := PackedStringArray()
+	lines.append("TIMING A · 333 · 9 startup / 4 active / 18 recovery · painted NIGHT · FX off")
+	var gap := spacing_px()
+	var attempt := "1 OF 2 · IN REACH"
+	if is_equal_approx(gap, OUT_OF_REACH_PX):
+		attempt = "2 OF 2 · OUT OF REACH"
+	elif not is_equal_approx(gap, IN_REACH_PX):
+		# A landed BOX shoves the defender back, so the marks are no longer the authored pair
+		# until Reset puts them back.
+		attempt = "RE-MARK · press Reset"
+	lines.append("ATTEMPT %s · %.0f px (%.2f m) · %s" % [attempt, gap,
+		gap / PX_PER_M, "BOX lands" if hitbox_would_land() else "BOX whiffs"])
+	match _result:
+		"LANDED":
+			lines.append("LANDED · %d damage · hitstop %d ticks · Reset for the clean miss"
+				% [_attempt_damage, _max_hitstop])
+		"MISS":
+			lines.append("MISS · follow-through completed · Reset to bring attempt 1 back")
+		_:
+			lines.append("READY · press K to throw the BOX" if is_ready() else "SETTLING…")
+	lines.append("THROWS %d · LANDED %d · MISS %d · one hit per landed BOX" % [_throws, _landed, _misses])
+	return lines
+
+
+func _refresh_hud() -> void:
+	if stage == null:
+		return
+	var hud = stage.get("hud")
+	if hud != null and hud.has_method("refresh_drill"):
+		hud.call("refresh_drill", hud_lines())
+
+
+## Everything the headless suite reads, in one call.
+func probe() -> Dictionary:
+	return {
+		"result": _result,
+		"throws": _throws,
+		"landed": _landed,
+		"misses": _misses,
+		"attempt_hits": _attempt_hits,
+		"attempt_damage": _attempt_damage,
+		"total_hits": _total_hits,
+		"max_hitstop": _max_hitstop,
+		"out_of_reach": _out_of_reach,
+		"spacing_px": spacing_px(),
+		"would_land": hitbox_would_land(),
+		"ready": is_ready(),
+		"drill_on": true,
+		"log": _attempt_log.duplicate(),
+	}

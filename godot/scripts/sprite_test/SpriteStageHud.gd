@@ -40,6 +40,13 @@ var _sheet: TextureRect = null
 var _sheet_caption: Label = null
 var _vu: TextureRect = null
 var _vu_caption: Label = null
+## PART V: the practice drill's own panel. The review controls are hidden while the drill runs,
+## so the only things on the frame are the two touch buttons and the attempt readout.
+var _drill_panel: PanelContainer = null
+var _drill_attempt: Label = null
+var _drill_result: Label = null
+var _drill_counts: Label = null
+var _drill_mode: bool = false
 
 
 func _ready() -> void:
@@ -206,6 +213,8 @@ func _ready() -> void:
 	_restore.pressed.connect(toggle_hud)
 	root.add_child(_restore)
 
+	_build_drill_panel(root)
+
 	_sheet = TextureRect.new()
 	_sheet.name = "ContactSheet"
 	_sheet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -223,6 +232,124 @@ func _ready() -> void:
 	root.add_child(_sheet_caption)
 
 	refresh()
+
+
+## The drill's on-screen controls. Two large buttons and three lines of readout, deliberately
+## thumb-sized: BOX is the real K action and RESET re-marks the fighters and flips the spacing.
+func _build_drill_panel(root: Control) -> void:
+	var panel := PanelContainer.new()
+	panel.name = "Drill"
+	# Left of Feedback and above the sand at his feet: the second button can never float off the
+	# panel the way a 620 px row did inside a 1280 px frame.
+	panel.position = Vector2(10, 300)
+	panel.custom_minimum_size = Vector2(470, 0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	panel.add_theme_stylebox_override("panel", style)
+	panel.visible = false
+	_drill_panel = panel
+	root.add_child(panel)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	panel.add_child(column)
+
+	var title := Label.new()
+	title.text = "BOX PRACTICE · FEEDBACK vs STATIONARY DEFENDER"
+	title.add_theme_font_override("font", FONT)
+	title.add_theme_font_size_override("font_size", 12)
+	title.add_theme_color_override("font_color", GOLD)
+	column.add_child(title)
+
+	_drill_attempt = Label.new()
+	_drill_attempt.name = "DrillAttempt"
+	_drill_attempt.add_theme_font_override("font", FONT)
+	_drill_attempt.add_theme_font_size_override("font_size", 11)
+	_drill_attempt.add_theme_color_override("font_color", DIM)
+	_drill_attempt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_drill_attempt.custom_minimum_size = Vector2(450, 0)
+	column.add_child(_drill_attempt)
+
+	_drill_result = Label.new()
+	_drill_result.name = "DrillResult"
+	_drill_result.add_theme_font_override("font", FONT)
+	_drill_result.add_theme_font_size_override("font_size", 15)
+	_drill_result.add_theme_color_override("font_color", INK)
+	_drill_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_drill_result.custom_minimum_size = Vector2(450, 0)
+	column.add_child(_drill_result)
+
+	_drill_counts = Label.new()
+	_drill_counts.name = "DrillCounts"
+	_drill_counts.add_theme_font_override("font", FONT)
+	_drill_counts.add_theme_font_size_override("font_size", 10)
+	_drill_counts.add_theme_color_override("font_color", DIM)
+	_drill_counts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_drill_counts.custom_minimum_size = Vector2(450, 0)
+	column.add_child(_drill_counts)
+
+	# Stacked full-width buttons: a thumb can hit either one on a phone, and neither can
+	# overflow the panel.
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 6)
+	column.add_child(stack)
+	stack.add_child(_drill_button("THROW THE BOX   [K]", true, _on_drill_box, 450.0))
+	stack.add_child(_drill_button("RESET / CHANGE SPACING   [R]", false, _on_drill_reset, 450.0))
+
+
+func _drill_button(text: String, primary: bool, handler: Callable, width: float) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(width, 46)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_override("font", FONT)
+	b.add_theme_font_size_override("font_size", 15)
+	b.add_theme_color_override("font_color", Color(0.05, 0.04, 0.07) if primary else INK)
+	if primary:
+		var style := StyleBoxFlat.new()
+		style.bg_color = GOLD
+		style.set_corner_radius_all(3)
+		b.add_theme_stylebox_override("normal", style)
+	b.pressed.connect(handler)
+	return b
+
+
+func _on_drill_box() -> void:
+	if stage != null:
+		stage.call("drill_press_box")
+
+
+func _on_drill_reset() -> void:
+	if stage != null:
+		stage.call("drill_reset")
+
+
+## Switch the panel that is drawn. The review controls belong to the loop; the drill gets its
+## own two buttons, so no timing or stage gate is reachable while the drill is live.
+func set_drill_mode(on: bool) -> void:
+	_drill_mode = on
+	_apply_hud_visible()
+
+
+## Four lines, in draw order: settings, attempt, result, counts. Called from the drill's own
+## tick (about 10 Hz), never per frame.
+func refresh_drill(lines: PackedStringArray) -> void:
+	if lines.size() < 4:
+		return
+	if _drill_attempt != null:
+		_drill_attempt.text = lines[0] + "\n" + lines[1]
+	if _drill_result != null:
+		_drill_result.text = lines[2]
+		var result := lines[2]
+		_drill_result.add_theme_color_override("font_color",
+			GOLD if result.begins_with("LANDED") else (DIM if result.begins_with("MISS") else INK))
+	if _drill_counts != null:
+		_drill_counts.text = lines[3]
 
 
 func _add_button(grid: GridContainer, id: String, key_hint: String) -> void:
@@ -393,12 +520,15 @@ func set_capture_clean(on: bool) -> void:
 
 
 func _apply_hud_visible() -> void:
+	var review := hud_visible and not _drill_mode
 	if _panel != null:
-		_panel.visible = hud_visible
+		_panel.visible = review
 	if _vu != null:
-		_vu.visible = hud_visible
+		_vu.visible = review
 	if _vu_caption != null:
-		_vu_caption.visible = hud_visible
+		_vu_caption.visible = review
+	if _drill_panel != null:
+		_drill_panel.visible = hud_visible and _drill_mode
 	if _restore != null:
 		_restore.visible = not hud_visible and not capture_clean
 

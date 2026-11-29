@@ -3,12 +3,13 @@
 
 The painted Night backdrop is lit all the way across, so the delivered sprite's broad highlights
 — the open BOX palm, the face under the hat, the tan Clarks — sat on the same value as the
-painting's lit sand and stopped reading. This tool grades the SAME five drawings into
+painting's lit sand and stopped reading. This tool grades the SAME drawings into
 `assets/sprites/legacy_feedback/night_grade/`; the preview swaps to those copies only while
 `night_painted` is drawing, and swaps straight back everywhere else. Nothing is overwritten: the
 delivery PNGs stay byte-identical, and the alpha channel is copied through untouched, so the
 silhouette, the sole row and the per-frame pixel scale are all exactly the ones the scene already
-places.
+places. PART V adds the practice drill's two drawings — the ready idle and the defender's hitstun
+pose — so every illustrated fighter in the drill shares the one grade.
 
 What the grade does, in order:
   1. cooler shadows — a per-channel gain (R down, B up) weighted to the darks, which cools the
@@ -45,17 +46,33 @@ REFERENCE_HEIGHT_M = 1.542
 PIVOT_SIZE_WINDUP = REFERENCE_HEIGHT_M / 1204.0     # the pitcher set's 1204 px standing figure
 PIVOT_SIZE_PACK = REFERENCE_HEIGHT_M / 488.0        # the aligned pack's 488 px figure
 
-# The scene's own FRAMES table, pivot for pivot: (file, pivot x, pivot y, pixel size).
+# The scene's own FRAMES table, pivot for pivot: (output file, source under godot/, pivot x,
+# pivot y, pixel size).
 FRAMES = [
-    ("box_01_knee_lift.png", 424.0, 1406.0, PIVOT_SIZE_WINDUP),
+    ("box_01_knee_lift.png", "assets/sprites/legacy_feedback/box_01_knee_lift.png",
+     424.0, 1406.0, PIVOT_SIZE_WINDUP),
     # PART T: the knee-lift settle steps. Same canvas, same pivot, same scale as the pose they
     # settle from, so they grade and place exactly like it.
-    ("box_01_knee_lift_lean50.png", 424.0, 1406.0, PIVOT_SIZE_WINDUP),
-    ("box_01_knee_lift_lean100.png", 424.0, 1406.0, PIVOT_SIZE_WINDUP),
-    ("box_02_stride_out.png", 220.0, 1351.0, PIVOT_SIZE_WINDUP),
-    ("box_03_plant.png", 218.5, 1356.0, PIVOT_SIZE_WINDUP),
-    ("box_04_contact.png", 901.0, 898.0, PIVOT_SIZE_PACK),
-    ("box_05_followthrough.png", 912.0, 900.0, PIVOT_SIZE_PACK),
+    ("box_01_knee_lift_lean50.png", "assets/sprites/legacy_feedback/box_01_knee_lift_lean50.png",
+     424.0, 1406.0, PIVOT_SIZE_WINDUP),
+    ("box_01_knee_lift_lean100.png", "assets/sprites/legacy_feedback/box_01_knee_lift_lean100.png",
+     424.0, 1406.0, PIVOT_SIZE_WINDUP),
+    ("box_02_stride_out.png", "assets/sprites/legacy_feedback/box_02_stride_out.png",
+     220.0, 1351.0, PIVOT_SIZE_WINDUP),
+    ("box_03_plant.png", "assets/sprites/legacy_feedback/box_03_plant.png",
+     218.5, 1356.0, PIVOT_SIZE_WINDUP),
+    ("box_04_contact.png", "assets/sprites/legacy_feedback/box_04_contact.png",
+     901.0, 898.0, PIVOT_SIZE_PACK),
+    ("box_05_followthrough.png", "assets/sprites/legacy_feedback/box_05_followthrough.png",
+     912.0, 900.0, PIVOT_SIZE_PACK),
+    # PART V: the practice drill's two drawings, graded with the SAME parameters so the drill's
+    # ready stance and its defender sit on the same night value as the seven BOX frames. The idle
+    # is the delivered idle (the aligned pack's `01_idle`, byte for byte); the hitstun pose is the
+    # delivered `16_gut_punch` the shipped match already plays for a non-launching contact.
+    ("idle_01.png", "assets/sprites/legacy_feedback/idle_01.png",
+     768.0, 900.0, PIVOT_SIZE_PACK),
+    ("16_gut_punch.png", "assets/sprites/feedback/aligned/16_gut_punch.png",
+     768.0, 900.0, PIVOT_SIZE_PACK),
 ]
 
 # ---- the grade -------------------------------------------------------------------------------
@@ -268,8 +285,8 @@ def metrics(src, baked, pivot_y, px):
 
 def bake_all():
     results = []
-    for name, px_x, px_y, px in FRAMES:
-        path = os.path.join(SRC_DIR, name)
+    for name, source, px_x, px_y, px in FRAMES:
+        path = os.path.join(GODOT, source)
         img = Image.open(path).convert("RGBA")
         src = np.asarray(img)
         baked = grade(src, px_x, px_y, px)
@@ -278,6 +295,7 @@ def bake_all():
         Image.fromarray(baked, "RGBA").save(out_path, optimize=True)
         results.append({
             "file": name,
+            "source": source,
             "source_sha256": hashlib.sha256(open(path, "rb").read()).hexdigest(),
             "baked_sha256": hashlib.sha256(open(out_path, "rb").read()).hexdigest(),
             "canvas": list(img.size),
@@ -320,14 +338,15 @@ def check():
     bad = []
     for record in manifest["frames"]:
         name = record["file"]
-        src = np.asarray(Image.open(os.path.join(SRC_DIR, name)).convert("RGBA"))
+        src_path = os.path.join(GODOT, record["source"])
+        src = np.asarray(Image.open(src_path).convert("RGBA"))
         want = grade(src, record["pivot"][0], record["pivot"][1], record["pixel_size"])
         got = np.asarray(Image.open(os.path.join(OUT_DIR, name)).convert("RGBA"))
         if got.shape != want.shape or not np.array_equal(got, want):
             diff = int((got != want).any(axis=-1).sum()) if got.shape == want.shape else -1
             bad.append("%s differs from a fresh bake (%d px)" % (name, diff))
         if record["source_sha256"] != hashlib.sha256(
-                open(os.path.join(SRC_DIR, name), "rb").read()).hexdigest():
+                open(src_path, "rb").read()).hexdigest():
             bad.append("%s: the delivery PNG changed since the bake" % name)
     print("night_grade: %d frames, %s" % (len(manifest["frames"]),
                                          "OK" if not bad else "STALE"))

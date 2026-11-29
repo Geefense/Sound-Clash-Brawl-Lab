@@ -10257,3 +10257,93 @@ At 1.00× the settle is three 60 Hz frames; at 0.25× it is twelve. Keys **1–8
 * **Not verified here:** GPU rendering and other aspect ratios (1280×720 software WebGL only), and
   whether the settle reads at 1.00× on a real 60 Hz display in person — that is the owner's call, which
   is what 0.25× is for.
+
+## PART V — THE BOX PRACTICE DRILL (2026-11-29, `preview/sprite-test`)
+
+Owner request, executed: a **preview-only practice drill** where he controls Feedback, presses **K**, and
+throws the approved pitcher BOX at a **stationary, non-attacking defender** on the painted Night stage.
+Real heavy input, real combat resolution: the poses are driven by the attack's own combat ticks, the
+shipped hitbox/hurtbox/hitstop/defender reaction decide every outcome. Two repeatable attempts: one inside
+reach that lands, a Reset that moves the same defender just outside reach for a clean miss. Nothing about
+shared combat timing, hitboxes or `scripts/BaseFighter.gd` changed — the audit's byte-identical SHA-256 pin
+still passes.
+
+### V1. Where it lives, and the two links
+
+The drill is a mode of the SAME `SpriteStageTest` scene, not a second stage: `?sprite=1&shot=night_painted&drill=1`.
+`shot=night_painted` gives it the approved camera (30°, 4.56 m, centred on Feedback), the painted plate, the
+Night grade and the stage's own contact-shadow code; `drill=1` adds `BoxDrill` and nothing else. `drill_query`
+accepts only the exact value `1`, so a near miss keeps the review loop.
+
+* Review loop, unchanged: `…/?sprite=1&shot=night_painted&play=1` (+ `&rate=0.25`).
+* Drill: `…/?sprite=1&shot=night_painted&drill=1`.
+
+One bug came out of the browser test: that link's clean-capture profile hides the HUD, so the drill arrived
+with no buttons. `start_drill()` now takes the HUD back (`set_capture_clean(false)`, `set_hud_visible(true)`)
+and the suite asserts it, so the two touch controls cannot silently disappear again.
+
+### V2. Real input, real combat — and why `BaseFighter.gd` is untouched
+
+The first cut briefly added a `movement_locked` flag to `BaseFighter.gd`. The animation-feel audit failed it
+on the pinned SHA-256, which is the point of that pin: **the drill does not need combat changed, it needs its
+own action set.** `BoxDrill` registers `drill_<command>` for every command `BaseFighter`'s local poll asks
+for and binds exactly ONE event — `drill_heavy` ← `K` (`physical_keycode`). No movement, jump, guard, crouch,
+taunt or grab action has an event, so Feedback stands on his mark; pressing K goes K → action → latch →
+`_start_attack(&"strong")`, the shipped path, and the shared `p1_*` defaults are never rewritten. Both bodies
+are the shipped `BaseFighter.tscn`: p1 local input, p2 `use_local_input = false` + `input_locked = true`, no
+AI, no guard, no events. The drill has no combat rules of its own.
+
+Reach is read from the shipped data, not tuned: hitbox 108×54 at x 96 → far edge 150 px; hurtbox 70 wide
+(±35) → a contact needs **7…185 px**. Attempt 1 = **160 px**; Reset = **196 px**, where the hurtbox's near
+edge (161) sits **11 px** past the hitbox's far edge. Timing is the current default **A · 333**: 9 startup,
+4 active, 18 recovery, BOX 15 damage, hitstop 6, hitstun 22, knockback (260, −60).
+
+### V3. The drawings follow the combat ticks, not a second clock
+
+`_update_feedback()` reads `p1.state` + `p1.state_frame` and the attack's own tick budget; the drawing table
+is the illustrated sequence from 6c3a412 (knee lift 50 % / full lean → stride out → plant → slap → follow
+through). Contact is the first ACTIVE tick, **tick 9**, and the hitstop freezes `state_frame`, so the palm
+holds **10 ticks** (4 active + 6 hitstop) — the same freeze the match has. Recovery ticks 0–17 draw the
+follow-through. The stage's cursor/frame-age pair is derived from the tick so its two-tick shadow handover
+lands on the same tick here. The knee-lift lean and the mic-hand elbow tuck in the startup are the approved
+drawings, unchanged.
+
+The defender draws `night_grade/idle_01.png` and swaps to `night_grade/16_gut_punch.png` while its own FSM is
+HITSTUN/KNOCKDOWN/KO/THROWN. Both are new bakes from the same grade script (`bake_night_fighter_grade.py`
+now has 9 frames with a per-frame source path; `--check` → `night_grade: 9 frames, OK`), so the ready stance
+and the defender sit on the painted Night's own value. No spark, note, callout or shockwave is built.
+
+### V4. Two attempts, and a Reset that flips the spacing
+
+`Reset / Change spacing` (R, or the on-screen button) re-marks BOTH bodies through the match controller's own
+`reset_for_round` — no stale hitbox, buffered press or hitstop can survive it — restores both healths and
+flips 160 ↔ 196 px. Attempt 1 lands, attempt 2 from 196 px misses, Reset again returns to attempt 1. A landed
+BOX shoves the defender to ~221 px, so the HUD says `ATTEMPT RE-MARK · press Reset` until the pair is re-marked
+rather than pretending the old spacing still stands.
+
+The HUD drill panel (470 px at 10,300, review panel hidden) carries `TIMING A · 333 · 9 startup / 4 active /
+18 recovery · painted NIGHT · FX off`, the attempt/gap/verdict line, the result line (`LANDED · 15 damage ·
+hitstop 6 ticks · Reset for the clean miss` or `MISS · follow-through completed · Reset to bring attempt 1
+back`) and the throw/land/miss count. The two buttons are stacked full-width 450×46, so touch and keyboard
+reach the same two entry points (`drill_press_box()`, `drill_reset()` → the drill, never the FSM directly).
+
+### V5. Checks, browser run, sizes
+
+* `sprite_stage_check` **377 / 0** (PART U's 327, +50). New assertions: only heavy is bound and the shared
+  `p1_*` set is untouched, the HUD takes itself back from the clean-capture profile, the two buttons and both
+  entry points, the tick→drawing table (startup 0/1/2/3/3/3/4/4/4, active 5, recovery 6), contact on tick 9,
+  10 contact ticks, one landing, 15 damage, 6-tick hitstop, the defender's FSM **and its swapped drawing**
+  (`16_gut_punch.png`), the sprite travelling >0.2 m with the knockback, the 196 px miss with 0 hits / no
+  hitstop / defender IDLE and untouched, full follow-through to recovery tick 17, and repeats after Reset.
+* Suites: roster **ALL CHECKS PASSED**, live match **676 / 0**, facing **310 / 0**, `animation_feel_audit`
+  **444 / 0** — including the `BaseFighter.gd` byte-identical pin.
+* Verified in the cloud browser on the exported build: the drill boots on the painted stage with both figures
+  grounded and the two buttons on screen; **K** and the on-screen BOX button both land attempt 1 (15 damage,
+  the defender bent over in its hitstun drawing, palm through the contact, pushed back); the on-screen Reset
+  button moves the defender to 196 px; K from there is a clean miss with the defender untouched and the
+  follow-through completed; Reset returns to 160 px.
+* **Web Preview** `index.pck` **83,211,544 B**. Production keeps stripping `legacy_feedback/`, so the two new
+  PNGs cost it nothing.
+* **Not verified here:** the feel of the impact itself (that is the owner's approval call), anything above
+  software WebGL at 1280×720, and a real touch device — the buttons were clicked with a synthetic pointer,
+  which exercises the same Godot `Button` path but not a thumb.

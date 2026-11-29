@@ -377,6 +377,10 @@ const FRAME_TEXTURES := {
 ## Preloaded, not a global `class_name`: the production export drops both files, and a
 ## `class_name` would leave the test helper registered in the shared global class cache.
 const HUD_SCRIPT := preload("res://scripts/sprite_test/SpriteStageHud.gd")
+## PART V: the practice drill is its own node (`BoxDrill.gd`) so this file stays the review
+## loop. It is handed the stage's approved drawings and camera, and drives the stage's own
+## sprite and contact shadow; the review loop's link and timing are untouched.
+const DRILL_SCRIPT := preload("res://scripts/sprite_test/BoxDrill.gd")
 
 ## Live-measured reference, `tools/sprite_stage_metrics.gd` (2026-11-28):
 ##   `FighterModel3D.measured_height()` on the real TestArena p1 = 1.542 m
@@ -528,6 +532,10 @@ var sprite: Sprite3D = null
 var ghost: Sprite3D = null
 var ellipse: MeshInstance3D = null
 var hud = null
+## The BOX practice drill (`?sprite=1&shot=night_painted&drill=1`). NULL in the review loop, so
+## nothing about the existing preview boots differently.
+var drill = null
+var drill_on: bool = false
 ## Both mounted 2D walls live under this one node, so one visibility write gates the pair.
 var speaker_walls: Node3D = null
 ## ON at boot: the owner asked to see the walls immediately on Night, Afternoon and Sunset.
@@ -695,6 +703,9 @@ func _ready() -> void:
 	var requested_box := box_variant_query(_web_search_query())
 	if requested_box != "":
 		set_box_variant(requested_box)
+	# `&drill=1` swaps the loop for the practice drill on the same approved stage.
+	if drill_query(_web_search_query()):
+		start_drill()
 
 
 # ---------------------------------------------------------------- construction
@@ -1058,6 +1069,42 @@ func cycle_box_variant() -> void:
 ## The per-pose shadow table, so the headless check measures the SAME data the scene draws.
 func shadow_anchors() -> Array:
 	return BOX_SHADOW
+
+
+## The seven approved drawings, as the drill reads them: the texture that is actually drawn
+## (the graded copy while the Night grade is on), its authored anchor and canvas scale, the
+## five-pose shadow index it belongs to, and the authored tick its hold starts on. One table
+## handed over at build, so the drill cannot place the art differently from the review loop.
+func box_drill_drawings() -> Array:
+	var out: Array = []
+	var night := night_fighter_light_active() and _textures_night.size() == _textures.size()
+	for i in mini(7, _textures.size()):
+		out.append({
+			"index": i,
+			"texture": _textures_night[i] if night else _textures[i],
+			"anchor": _anchors[i],
+			"px": _pixel_sizes[i],
+			"pose": _pose_index_for_entry(i),
+			"start": _start_ticks[i] if i < _start_ticks.size() else 0,
+		})
+	return out
+
+
+## The five-pose shadow index for a timeline entry: the knee beat's three settle drawings are
+## all the knee-lift pose, and the rest beat stands on the follow-through.
+func _pose_index_for_entry(index: int) -> int:
+	match index:
+		0, 1, 2:
+			return 0
+		3:
+			return 1
+		4:
+			return 2
+		5:
+			return 3
+		6, 7:
+			return 4
+	return clampi(index, 0, 4)
 
 
 func box_variant_label() -> String:
@@ -2278,6 +2325,57 @@ func shot_night_painted_playing() -> void:
 	_refresh_hud()
 
 
+## The practice drill (`?sprite=1&shot=night_painted&drill=1`). It keeps the approved fight
+## camera, painted plate, graded drawings and contact shadow, and adds the real BaseFighter
+## combat underneath: Feedback on the real K action, a stationary defender, and the shipped
+## BOX hitbox/hitstop/reaction. The review loop's own playback is frozen (the drill drives the
+## pose from combat ticks instead of the loop clock), so the two links cannot disagree about
+## what is on screen.
+func start_drill() -> void:
+	if drill_on or drill != null:
+		return
+	set_box_variant(BOX_VARIANT_DEFAULT)
+	set_night_painted(true)
+	set_night_fighter_light(true)
+	paused = true
+	root_x = 0.0
+	if actor != null:
+		actor.position.x = 0.0
+	if ghost != null:
+		ghost.visible = false
+	if sprite != null:
+		sprite.flip_h = false
+	if camera != null:
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		camera.fov = FIGHT_FOV
+		camera.position = Vector3(0.0, FIGHT_HEIGHT, FIGHT_DISTANCE)
+		camera.rotation = Vector3.ZERO
+	if hud != null:
+		# The drill link carries `shot=night_painted`, whose clean-capture mode hides the HUD.
+		# The drill needs its two touch buttons, so it takes the HUD back explicitly.
+		hud.set_capture_clean(false)
+		hud.set_hud_visible(true)
+		hud.set_drill_mode(true)
+	drill = DRILL_SCRIPT.new()
+	drill.name = "BoxDrill"
+	drill.stage = self
+	add_child(drill)
+	drill_on = true
+	_refresh_hud()
+
+
+## HUD/touch entry points: both go through the drill, which sends a real K key event and the
+## match controller's own reset. Nothing here reaches into the FSM directly.
+func drill_press_box() -> void:
+	if drill != null:
+		drill.press_box()
+
+
+func drill_reset() -> void:
+	if drill != null:
+		drill.reset_drill()
+
+
 func _web_search_query() -> String:
 	if not OS.has_feature("web"):
 		return ""
@@ -2353,6 +2451,23 @@ static func box_variant_query(search_query: String) -> String:
 	return ""
 
 
+## `?sprite=1&shot=night_painted&drill=1` — boots the practice drill instead of the loop. Same
+## strict parse as the other gates: only the exact value counts, so `drill=0` or a near miss
+## leaves the review loop alone.
+static func drill_query(search_query: String) -> bool:
+	var query := search_query.strip_edges()
+	if query.begins_with("?"):
+		query = query.substr(1)
+	if query == "":
+		return false
+	for pair in query.split("&", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() != 2 or parts[0].uri_decode() != "drill":
+			continue
+		return parts[1].uri_decode() == "1"
+	return false
+
+
 ## `?sprite=1&shot=night_painted&play=1` — plays instead of holding. Same strict parse as the other
 ## gates: only the exact value counts, so `play=0` or a near miss keeps the still.
 static func play_query(search_query: String) -> bool:
@@ -2392,6 +2507,18 @@ static func night_shot_kind(search_query: String) -> StringName:
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
+		return
+	# The drill owns K (the real `p1_heavy` action) and R (re-mark / change spacing). Every
+	# review shortcut is off while it runs, so a comparison gate cannot be changed by accident.
+	if drill_on:
+		match key.keycode:
+			KEY_R:
+				drill_reset()
+			KEY_O:
+				toggle_hud()
+			_:
+				return
+		get_viewport().set_input_as_handled()
 		return
 	# Shortcuts deliberately avoid F4 / F6 / F7 / F8 / F10 (used by the match HUD) and F1 /
 	# F3 / F5 / F9 / F11 / F12 (browser and OS). Letters and Space/arrows only.

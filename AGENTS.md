@@ -10469,10 +10469,11 @@ Current rect stays drawn magenta: 108×54 at (96, −125), i.e. x 42…150. The 
 **20.44 %** of its own area with the current rect and the fingertips reach **+13.24 px** past the
 current right edge (far edge 163.24). **Recommend FIXED**: all four active ticks show the same
 drawing, so FOLLOW is identical but carries per-tick bookkeeping with no extra accuracy; FIXED is
-the exact box for the held art. Flag, not changed: at the drill's 196 px spacing the defender's
-near edge is 161 px, so the current far edge 150 misses cleanly while the proposal reaches 163.24
-and would land by about 2 px. At 160 px both hit. Do not switch the match without the owner
-accepting that 196 px “clean miss” becomes a hit.
+the exact box for the held art. Geometry check, not changed: at the drill's 196 px spacing the
+defender's near hurt edge is 166 px (60-wide hurtbox), so the current far edge 150 misses by 16 px
+and the proposal reaches 163.24, still missing by 2.76 px. At 160 px the near edge is 130 px and
+both land. So FIXED does not flip the drill's 196 px clean miss; it narrows that margin from 16 px
+to 2.8 px. Do not switch the match to either proposal without the owner's call.
 
 **Overlay fixes.**
 * **a) Chain labels.** The pose HUD now names the art chain separately from timing:

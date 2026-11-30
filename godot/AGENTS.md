@@ -10347,3 +10347,44 @@ reach the same two entry points (`drill_press_box()`, `drill_reset()` → the dr
 * **Not verified here:** the feel of the impact itself (that is the owner's approval call), anything above
   software WebGL at 1280×720, and a real touch device — the buttons were clicked with a synthetic pointer,
   which exercises the same Godot `Button` path but not a thumb.
+
+### V6. The point/poke fix — the drill boots ready and J plays the point (2026-11-30)
+
+Owner report: on the published Chromebook link the drill opened on the big-hand BOX contact and **J did
+nothing**. Cause, reproduced on that link and in the headless suite: `62ec4dd`'s new line
+`var pointing := tick >= 0 and p1.get("_attack_id") == &"jab"` cannot infer a type — `get()` is untyped —
+so `BoxDrill.gd` failed to PARSE, `SpriteStageTest.gd` (which preloads it) then failed to load, and
+`start_drill()` died at `DRILL_SCRIPT.new()` with `Invalid call. Nonexistent function 'new' in base
+'GDScript'`. The stage stopped after `hud.set_drill_mode(true)`: the HUD buttons appeared, the review loop
+stayed frozen on its last pose, and no K/J/R input reached anything. The suite showed it as its one red
+line (330 checks, 1 FAIL).
+
+The fix, in two places:
+
+* **Type the read.** `var attack_id: StringName = p1.get("_attack_id")` and
+  `var pointing: bool = tick >= 0 and attack_id == &"jab"`.
+* **Hold the point for the whole light attack.** The `09_point.png` branch used to fire only while
+  `State.ATTACK_ACTIVE`, so J showed the drawing for 3 ticks and drew the ready stance for the 4 startup
+  and 9 recovery ticks — a flash that reads as nothing. It now covers startup/active/recovery and hands the
+  ready stance back when the attack ends. The light attack's own timing is unchanged (the jab's 4/3/9).
+* **A point is not a BOX attempt.** `_begin_attempt`/`_finish_attempt` now key off
+  `_attack_id == &"strong"`, so J cannot bump THROWS / LANDED / MISS or the attempt log. It still runs the
+  shipped light attack, hitbox and hitstun.
+
+Nothing else moved: the painted timber stage, fight camera, fighter scale, contact shadows, BOX timing
+(A · 333, 9/4/18), Reset spacing (160/196 px) and FX-off state are untouched, and `BaseFighter.gd` is still
+byte-identical.
+
+* `sprite_stage_check` 330 → **389 / 0**. New assertions: the drill boots on its graded ready stance
+  (`night_grade/idle_01.png`, drawing 7) and not on a BOX drawing; J arrives through the drill's own
+  `drill_light` action; the point covers startup, ACTIVE and recovery and every one of those ticks draws
+  `09_point.png`; the ready stance returns when the attack ends; the BOX counters and verdict are
+  untouched by the point; the drill is left on attempt 1 at 160 px.
+* `animation_feel_audit` **444 / 0**, including the byte-identical `BaseFighter.gd` pin.
+* Browser, Chrome 1280×820, **WebGL 2.0** (`WebGL 2.0 (OpenGL ES 3.0 Chromium)`), on the locally served
+  Web Preview export: boot = ready stance, `ATTEMPT 1 OF 2 · IN REACH · 160 px` / `READY · press K`; **J** =
+  `09_point` with the arm out, the defender taking the shipped hitstun, then back to the ready stance;
+  **K** = the full BOX and `LANDED · 15 damage · hitstop 6 ticks`; **R** = `2 OF 2 · OUT OF REACH · 196 px`,
+  K from there = `MISS`; **R** again = `1 OF 2 · IN REACH · 160 px`.
+* **Not verified here:** the owner's own hardware, and whether the point's 16-tick hold is the pose he
+  wants (that is his call, not a measured result).

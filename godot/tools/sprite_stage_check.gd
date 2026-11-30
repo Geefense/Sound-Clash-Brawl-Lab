@@ -37,6 +37,12 @@ const PITCHER_PIXEL_SIZE := 1.542 / 1204.0
 ## Crown-to-sole drawn height per loop entry, in the same order as the scene's `FRAMES`:
 ## knee lift (delivery pose, 50 % lean, full lean), stride out, plant, contact, follow, rest.
 const BOX_FIGURE_PX := [1204.0, 1204.0, 1204.0, 1156.0, 1182.0, 487.0, 486.0, 486.0]
+## PART V: the drill's ready drawing (its own graded idle) and the delivered point/poke it must
+## play on J (owner fix 2026-11-30).
+const DRILL_IDLE_TEX := "res://assets/sprites/legacy_feedback/night_grade/idle_01.png"
+const DRILL_POINT_TEX := "res://assets/sprites/legacy_feedback/09_point.png"
+## BoxDrill.IDLE_DRAWING — the index that is not a BOX drawing.
+const DRILL_IDLE_INDEX := 7
 ## The mounted 2D walls' declared placement (the scene's `SPEAKER_WALL_X` / `SPEAKER_WALL_Z`).
 ## The height, sole row and scale are NOT repeated here: they are measured off the delivered PNG
 ## below, which is what makes this a check rather than a restatement.
@@ -2210,6 +2216,16 @@ func _check_drill(stage) -> void:
 		return
 	var p1: BaseFighter = drill.get("p1")
 	var p2: BaseFighter = drill.get("p2")
+	# The boot pose (owner fix 2026-11-30): before this fix a script that did not compile left the
+	# stage frozen on whatever the review loop last drew, so the drill opened on the BOX contact.
+	var boot_sprite: Sprite3D = stage.get("sprite")
+	var boot_tex := ""
+	if boot_sprite != null and boot_sprite.texture != null:
+		boot_tex = boot_sprite.texture.resource_path
+	_check(boot_tex == DRILL_IDLE_TEX and int(drill.get("_drawn_index")) == DRILL_IDLE_INDEX,
+		"the drill boots in the ready stance, not on a BOX drawing (%s)" % boot_tex.get_file())
+	if boot_sprite == null:
+		return
 	_check(p1 != null and p2 != null
 		and p1.get_script() == preload("res://scripts/BaseFighter.gd")
 		and p2.get_script() == preload("res://scripts/BaseFighter.gd"),
@@ -2416,6 +2432,61 @@ func _check_drill(stage) -> void:
 	_check(p2.health == p2.max_health - 15, "the repeat resets the defender before it lands")
 	_check(p1.state == BaseFighter.State.IDLE and p2.state == BaseFighter.State.IDLE,
 		"both fighters end the drill back in IDLE")
+
+	# The point/poke (owner fix 2026-11-30): J must run the delivered 09_point through the shipped
+	# light attack's OWN timing — 4 startup / 3 active / 9 recovery — and hand the ready stance
+	# back. Attempt 2's 196 px keeps the 117 px jab box clear of the defender, so no contact can
+	# pollute the BOX counters this suite just checked.
+	drill.call("reset_drill")
+	_check(await _wait_until(drill, "is_ready", 120),
+		"the drill re-marks for the point/poke")
+	var j_press := InputEventKey.new()
+	j_press.physical_keycode = KEY_J
+	j_press.keycode = KEY_J
+	j_press.pressed = true
+	Input.parse_input_event(j_press)
+	var point_textures := {}
+	var point_states := {}
+	var saw_light := false
+	for _i in range(180):
+		await _tick()
+		var st := int(p1.state)
+		if st in [BaseFighter.State.ATTACK_STARTUP, BaseFighter.State.ATTACK_ACTIVE,
+				BaseFighter.State.ATTACK_RECOVERY]:
+			# `_tick()` resolves at the head of a physics step, so the drawn texture read here is
+			# the one the drill left for the tick that just ended — one attack tick behind the
+			# state. Skipping the tick the attack begins on keeps state and drawing on the same
+			# tick, and the point's first frame is still proved by the next sample.
+			if saw_light:
+				point_textures[String(boot_sprite.texture.resource_path)] = true
+			saw_light = true
+			point_states[st] = true
+		elif saw_light:
+			break
+	var j_release := InputEventKey.new()
+	j_release.physical_keycode = KEY_J
+	j_release.keycode = KEY_J
+	j_release.pressed = false
+	Input.parse_input_event(j_release)
+	_check(saw_light and p1.get("_attack_id") == &"jab",
+		"J reaches Feedback through the drill's own light action (no shared p1_* key)")
+	_check(point_states.has(BaseFighter.State.ATTACK_STARTUP)
+		and point_states.has(BaseFighter.State.ATTACK_ACTIVE)
+		and point_states.has(BaseFighter.State.ATTACK_RECOVERY),
+		"the point covers startup, active and recovery — the light attack's own timing")
+	_check(point_textures.size() == 1 and point_textures.has(DRILL_POINT_TEX),
+		"every tick of the light attack draws the delivered 09_point (%s)" % [point_textures.keys()])
+	await _tick()
+	_check(boot_sprite.texture.resource_path == DRILL_IDLE_TEX,
+		"the point hands the ready stance back when the light attack ends")
+	var after_point: Dictionary = drill.call("probe")
+	_check(int(after_point["throws"]) == 3 and int(after_point["landed"]) == 2
+		and int(after_point["misses"]) == 1,
+		"a point is not a BOX attempt: the throw landing and miss counts are untouched")
+	drill.call("reset_drill")
+	_check(await _wait_until(drill, "is_ready", 120)
+		and is_equal_approx(float(drill.call("spacing_px")), 160.0),
+		"the drill is left on attempt 1 at 160 px")
 
 
 func _tick() -> void:

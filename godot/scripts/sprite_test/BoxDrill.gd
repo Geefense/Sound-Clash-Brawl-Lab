@@ -348,9 +348,12 @@ func is_attempt_done() -> bool:
 
 # ---------------------------------------------------------------- tick
 func _physics_process(_delta: float) -> void:
-	var boxing := p1.state in [BaseFighter.State.ATTACK_STARTUP,
-		BaseFighter.State.ATTACK_ACTIVE, BaseFighter.State.ATTACK_RECOVERY]
-	if p1.state == BaseFighter.State.ATTACK_STARTUP and not _was_boxing:
+	# The attempt counters are BOX counters: J's point/poke runs the shipped light attack but is
+	# not one of the two BOX attempts, so it must not log, count or change the spacing verdict.
+	var attack_id: StringName = p1.get("_attack_id")
+	var boxing: bool = p1.state in [BaseFighter.State.ATTACK_STARTUP,
+		BaseFighter.State.ATTACK_ACTIVE, BaseFighter.State.ATTACK_RECOVERY] and attack_id == &"strong"
+	if boxing and not _was_boxing:
 		_begin_attempt()
 	if not boxing and _was_boxing:
 		_finish_attempt()
@@ -455,8 +458,14 @@ func _update_feedback() -> void:
 	if s == null or _drawings.is_empty():
 		return
 	var tick := combat_tick()
-	var pointing := tick >= 0 and p1.get("_attack_id") == &"jab"
-	if pointing and p1.state == BaseFighter.State.ATTACK_ACTIVE:
+	# `p1.get()` comes back untyped, so this needs its types stated: `:=` on the old one-line
+	# version does not compile, and a script that does not compile never starts the drill at all.
+	var attack_id: StringName = p1.get("_attack_id")
+	var pointing: bool = tick >= 0 and attack_id == &"jab"
+	if pointing:
+		# The illustrated point holds for the WHOLE light attack — 4 startup, 3 active and 9
+		# recovery ticks — so J reads as one poke instead of a three-tick flash, and the ready
+		# stance comes back when the attack ends.
 		_drawn_index = IDLE_DRAWING
 		s.texture = TEX_POINT
 		s.pixel_size = PACK_PIXEL_SIZE

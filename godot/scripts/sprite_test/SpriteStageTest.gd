@@ -1170,6 +1170,19 @@ func box_variant_label() -> String:
 	return String(BOX_VARIANTS[box_variant]["label"])
 
 
+## Which DRAWN chain the review loop is showing, named separately from the timing variant.
+## The preview plays the five-pose pitcher set; its knee beat holds three drawings (the
+## delivery pose and two settle steps), so seven drawings cover the five poses plus the rest.
+func art_chain_label() -> String:
+	return "pitcher 5-pose / 7-drawing set (this loop)"
+
+
+## The animated chain a match's K actually plays. Same timing, different drawings: the
+## backhand windup, the foot-off-ground upload and the follow-through.
+func match_chain_label() -> String:
+	return "12_backhand_windup / foot-off upload / 14_followthrough"
+
+
 func box_startup_ticks() -> int:
 	return _start_ticks[5] if _start_ticks.size() >= 6 else 9
 

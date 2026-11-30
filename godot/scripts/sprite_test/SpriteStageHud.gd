@@ -376,6 +376,7 @@ func _build_overlay_panel(root: Control) -> void:
 	_add_overlay_layer(grid, "rear_heel", "REAR HEEL")
 	_add_overlay_layer(grid, "soles", "SOLE ROWS")
 	_add_overlay_layer(grid, "pose_hud", "POSE HUD")
+	_add_overlay_layer(grid, "proposed", "PROPOSED")
 
 
 func _add_overlay_layer(grid: GridContainer, id: String, label: String) -> void:

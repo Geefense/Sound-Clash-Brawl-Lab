@@ -10426,3 +10426,83 @@ grid cell (the panel does not resize), plus the layer panel only while the overl
   `overlay_hud.png`, baseline and new-build off frames).
 * **Not verified:** the owner's hardware/touch; the public deploy is only reported after it is
   loaded signed out.
+
+### PART X. Proposed HURT and palm ATTACK rects, overlay-only — November 30, 2026
+
+**Branch `preview/sprite-test`, based on `f6a8de9`.** This is a preview-only sixth overlay layer
+(`proposed`, default ON, `PROPOSED` touch button; `U` still hides all of it). No value the match
+reads was touched: `BaseFighter.gd`, collision/hurt/attack data, startup/active/recovery, damage,
+hitstop, lean, elbow tuck, lighting, camera, stage and shadows are unchanged. With the overlay
+off the stage is pixel-identical to `f6a8de9` on all four clean captures (tick 2/9 × lit 0/1:
+diff bounding box `None`, max channel delta 0, 0 differing pixels).
+
+**Proposed HURT, per drawing.** Measured from each drawing's alpha: union of the two shoe x-spans,
+the central hip/leg run and the crown run nearest the torso axis. This keeps the head/hat and
+feet and excludes the extended arm, the palm and the mic cable. Match px at 140 px/m, relative to
+the actor root (x, y = top-left):
+
+| drawing | pose | x | y | w | h |
+|---|---|---:|---:|---:|---:|
+| `box_01_knee_lift.png` | knee lift | −35.14 | −215.52 | 60.07 | 215.70 |
+| `box_01_knee_lift_lean50.png` | half lean | −36.76 | −215.52 | 61.68 | 215.70 |
+| `box_01_knee_lift_lean100.png` | full lean | −38.37 | −215.52 | 63.29 | 215.70 |
+| `box_02_stride_out.png` | stride out | −12.55 | −205.66 | 125.51 | 205.84 |
+| `box_03_plant.png` | plant | −13.90 | −208.71 | 125.15 | 208.89 |
+| `box_04_contact.png` | contact | −150.85 | −215.00 | 175.18 | 215.44 |
+| `box_05_followthrough.png` | followthrough | −151.74 | −214.55 | 176.51 | 215.00 |
+
+Drawn orange per pose as the review keys 1–8 step the set, labelled `PROPOSED HURT`.
+
+**Proposed palm ATTACK.** Largest 8-connected skin component, cut at its bbox x midpoint and
+keeping the right half at full component height: middle of the oversized palm to the fingertips,
+excluding wrist, heel, forearm and sleeve. The timeline holds `box_04_contact.png` for all four
+active ticks (start 9, then 13 and 31), so **FOLLOW and FIXED are the same rect**:
+
+| tick | FOLLOW x, y, w, h | FIXED x, y, w, h |
+|---|---|---|
+| 9 | 102.19, −214.11, 61.05, 84.05 | 102.19, −214.11, 61.05, 84.05 |
+| 10 | 102.19, −214.11, 61.05, 84.05 | same |
+| 11 | 102.19, −214.11, 61.05, 84.05 | same |
+| 12 | 102.19, −214.11, 61.05, 84.05 | same |
+
+Current rect stays drawn magenta: 108×54 at (96, −125), i.e. x 42…150. The proposal overlaps
+**20.44 %** of its own area with the current rect and the fingertips reach **+13.24 px** past the
+current right edge (far edge 163.24). **Recommend FIXED**: all four active ticks show the same
+drawing, so FOLLOW is identical but carries per-tick bookkeeping with no extra accuracy; FIXED is
+the exact box for the held art. Flag, not changed: at the drill's 196 px spacing the defender's
+near edge is 161 px, so the current far edge 150 misses cleanly while the proposal reaches 163.24
+and would land by about 2 px. At 160 px both hit. Do not switch the match without the owner
+accepting that 196 px “clean miss” becomes a hit.
+
+**Overlay fixes.**
+* **a) Chain labels.** The pose HUD now names the art chain separately from timing:
+  `ART pitcher 5-pose / 7-drawing set (this loop)` and
+  `MATCH 12_backhand_windup / foot-off upload / 14_followthrough`, with `TIMING A · 333`
+  (or `B · 423`) on its own line.
+* **b) Drift.** The HUD was right for its viewport: at 1280×720 the fight camera is 295 px/m, so
+  rear-heel drift is **−297 px = −1.010 m**. The audit's −257 px corresponds to a ~622 px render
+  height (254.6 px/m), not 720. The report is corrected, not the HUD; the HUD now prints the
+  world delta and the px/m it used, so the screen number can be checked.
+* **c) Collision offset.** Not intentional. It was an overlay bug: `body_world` used
+  `_body_pos.x` as the left edge while the hurt rect is centred. It now uses
+  `_body_pos.x - size.x * 0.5`; collision and hurt are both 60×160 at (−30, 0), identical.
+
+**Audit answers.**
+* **a) K in the timber drill.** K runs the real `strong` attack: match chain
+  `12_backhand_windup / foot-off upload / 14_followthrough`, startup 9, active 4, recovery 18.
+  Tick 9 is the first active tick, so yes, tick 9 applies. The drill's visual override replaces
+  that chain's art with the pitcher 7-drawing set (tick 9 = `box_04_contact.png`). The approved
+  lean and elbow tuck are baked into the pitcher knee-lift drawings (the lean50/lean100 startup
+  poses) used by that override; they are **not** in the match chain's 12/14 art, which a real
+  match still plays.
+* **b) Roster swap.** `godot/scripts/fighters/FighterRoster.gd` lines **53–58**: the `attack_anims`
+  block, lines **55–57**, map Feedback's `jab` startup/active/recovery to `open_slap`. In the
+  drill J runs the shipped light attack but draws `09_point.png` for startup, active and recovery;
+  the deployed signed-out check is recorded below after publish.
+
+**Verified.** `sprite_stage_check` **446 / 0**; `headless_roster_check` **505 / 0**;
+`live_match_check` **676 / 0**; `facing_audit` **310 / 0**; `animation_feel_audit` **444 / 0**
+(the known WALK/TAUNT sole flake did not flip). Browser captures at 1280×720, fight camera, FX
+off, lit: `godot/qa/gym_overlay/prop_tick{2,9,10,11,12}_lit1.png`; off baselines and new-build
+off frames `f6a8de9_off_*` / `prop_off_*`; `prop_tick9_lit1.png` shows the current magenta rect,
+the cyan FOLLOW rect and the lavender dashed FIXED rect together.

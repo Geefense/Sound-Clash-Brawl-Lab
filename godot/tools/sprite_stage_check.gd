@@ -2214,10 +2214,10 @@ func _check_overlay(stage) -> void:
 	_check(state.get("on", true) == false and not (overlay as CanvasLayer).visible,
 		"the overlay is OFF and draws nothing at boot")
 	var layers: Dictionary = state.get("layers", {})
-	_check(layers.size() == 5 and bool(layers.get("bounds", false)) and bool(layers.get("feet", false))
+	_check(layers.size() == 6 and bool(layers.get("bounds", false)) and bool(layers.get("feet", false))
 		and bool(layers.get("rear_heel", false)) and bool(layers.get("soles", false))
-		and bool(layers.get("pose_hud", false)),
-		"all five layers default ON for the first look: bounds, feet, rear heel, soles, pose HUD")
+		and bool(layers.get("pose_hud", false)) and bool(layers.get("proposed", false)),
+		"all six layers default ON: shipped boxes, feet, rear heel, soles, pose HUD, proposals")
 	_check(bool(state.get("painter", false)), "the overlay owns a painter control")
 
 	stage.call("still_at", 2)
@@ -2258,6 +2258,30 @@ func _check_overlay(stage) -> void:
 			"the hat landmark sits inside the feet's span (%0.1f px)" % float(tick2.get("hat_x", 0)))
 		_check(float(tick2.get("shoulder_x", 0)) > 0.0,
 			"the shoulder landmark was measured (%0.1f px)" % float(tick2.get("shoulder_x", 0)))
+	var knee_body: Rect2 = state.get("proposed_body_rect")
+	_check(absf(knee_body.size.x - 63.29) < 0.5 and absf(knee_body.size.y - 215.70) < 0.5,
+		"proposed HURT on the knee-lift pose is measured from alpha (%.2f×%.2f)"
+			% [knee_body.size.x, knee_body.size.y])
+	_check((state.get("body_rect") as Rect2) == (state.get("hurt_rect") as Rect2),
+		"collision and hurt are drawn on the same centre and width (60×160 each)")
+	_check(String(state.get("art_chain", "")).begins_with("pitcher 5-pose / 7-drawing")
+		and String(state.get("match_chain", "")).contains("12_backhand_windup")
+		and String(state.get("match_chain", "")).contains("foot-off upload")
+		and String(state.get("match_chain", "")).contains("14_followthrough"),
+		"the art chain and the match chain are named separately from TIMING 333/423")
+	var poses: Array = []
+	for i in 7:
+		stage.call("still_at", i)
+		var pose_state: Dictionary = stage.call("overlay_state")
+		poses.append((pose_state.get("proposed_body_rect") as Rect2).size.x)
+	var want_widths := [60.07, 61.68, 63.29, 125.51, 125.15, 175.18, 176.51]
+	var widths_ok := true
+	for i in 7:
+		if absf(float(poses[i]) - float(want_widths[i])) > 0.6:
+			widths_ok = false
+	_check(widths_ok, "proposed HURT is measured per pose: %s px wide" % str(poses))
+	stage.call("still_at", 5)
+	state = stage.call("overlay_state")
 	var lock := float(state.get("rear_heel_lock_x", 0.0))
 	_check(not is_zero_approx(lock), "enabling the overlay locks the rear-heel line")
 
@@ -2280,6 +2304,24 @@ func _check_overlay(stage) -> void:
 			% float(tick9.get("hat_x", 0)))
 	_check(int(state.get("cache_size", 0)) >= 2,
 		"each drawing is measured once and cached (cache: %d)" % int(state.get("cache_size", 0)))
+	_check(absf(float(state.get("drift_m", 0.0)) + 1.0096254) < 0.0005,
+		"rear-heel drift at contact is the world delta the screen readout scales (%.4f m)"
+			% float(state.get("drift_m", 0.0)))
+	var props: Dictionary = state.get("proposals", {})
+	var follow: Array = props.get("follow", [])
+	var fixed: Rect2 = props.get("fixed", Rect2())
+	_check((props.get("ticks", []) as Array) == [9, 10, 11, 12] and follow.size() == 4,
+		"FOLLOW measures the palm on each of the four active ticks")
+	_check(bool(props.get("same", false)), "the timeline holds one contact drawing, so FOLLOW is stable")
+	_check(absf(fixed.position.x - 102.19) < 0.5 and absf(fixed.position.y + 214.11) < 0.5
+		and absf(fixed.size.x - 61.05) < 0.5 and absf(fixed.size.y - 84.05) < 0.5,
+		"FIXED palm rect is 61.05×84.05 at (102.19, −214.11) match px")
+	_check(absf(float(props.get("overlap", 0.0)) - 20.44) < 0.2
+		and absf(float(props.get("tip", 0.0)) - 13.24) < 0.2,
+		"palm proposal overlaps the shipped 108×54 by 20.4%% and reaches 13.2 px past it")
+	_check(fixed.position.x > (props.get("current", Rect2()) as Rect2).position.x
+		and fixed.end.x > (props.get("current", Rect2()) as Rect2).end.x,
+		"the palm rect starts forward of the wrist/heel and its fingertips pass the current edge")
 
 	# Both BOX timing chains use the same five drawings, so the same overlay must follow B · 423
 	# as well: the pose/feet readout is the drawing's, and contact still starts on tick 9.
@@ -2296,7 +2338,7 @@ func _check_overlay(stage) -> void:
 	stage.call("set_box_variant", "333")
 
 	# Each layer is independent, and the rear-heel layer re-locks when it is turned back on.
-	for id in ["bounds", "feet", "rear_heel", "soles", "pose_hud"]:
+	for id in ["bounds", "feet", "rear_heel", "soles", "pose_hud", "proposed"]:
 		stage.call("toggle_overlay_layer", id)
 		var off: Dictionary = stage.call("overlay_state")
 		_check(bool((off.get("layers", {}) as Dictionary).get(id, true)) == false,
@@ -2319,7 +2361,7 @@ func _check_overlay(stage) -> void:
 		elif String((b as Button).text).contains(": ON") and not String((b as Button).text).contains("OVERLAY"):
 			layer_buttons += 1
 	_check(master == 1, "the review grid has one OVERLAY master button")
-	_check(layer_buttons >= 5, "the overlay's touch panel exposes all five layer switches")
+	_check(layer_buttons >= 6, "the overlay's touch panel exposes all six layer switches")
 	stage.call("set_overlay", false)
 	state = stage.call("overlay_state")
 	_check(state.get("on", true) == false and not (overlay as CanvasLayer).visible,

@@ -5,10 +5,10 @@ and how far the LEAD sole is off the sand in each pose.
 Why this tool exists
 --------------------
 The filename `box_03_plant.png` is misleading. The earlier review found the REAR foot bearing
-weight in that drawing and the lead sole landing for the first time in `box_04_contact.png`
-(authored tick 9). This tool measures that from the pixels instead of trusting the name, and it
-produces the per-pose contact-shadow anchors and the weight-bearing-shoe labels the preview and
-the pose strips use.
+weight in that drawing and the lead sole landing for the first time in `box_03b_precontact.png`
+(authored tick 7), two ticks before palm contact in `box_04_contact.png` (tick 9). This tool
+measures that from the pixels instead of trusting the name, and it produces the per-pose
+contact-shadow anchors and the weight-bearing-shoe labels the preview and the pose strips use.
 
 Method
 ------
@@ -48,6 +48,9 @@ OUT = os.path.join(GODOT, "qa", "box_pose_measure.json")
 REFERENCE_HEIGHT_M = 1.542
 PIVOT_SIZE_WINDUP = REFERENCE_HEIGHT_M / 1204.0
 PIVOT_SIZE_PACK = REFERENCE_HEIGHT_M / 488.0
+## The pre-contact drawing's own 433 px crown-to-lowest-sole figure (alpha >= 0.22, rows 315-747
+## on its 1264x848 canvas).
+PIVOT_SIZE_PRECONTACT = REFERENCE_HEIGHT_M / 433.0
 ALPHA_CUT = 0.22
 ## A sole within 2 cm of its drawing's own ground line is on the sand. The two wind-up poses put
 ## the lead sole 8.3 cm and 9.0 cm up; contact and follow-through put it 0–1.3 cm up (the crepe
@@ -61,12 +64,20 @@ FRAMES = [
     ("box_01_knee_lift.png", 424.0, 1406.0, PIVOT_SIZE_WINDUP),
     ("box_02_stride_out.png", 220.0, 1351.0, PIVOT_SIZE_WINDUP),
     ("box_03_plant.png", 218.5, 1356.0, PIVOT_SIZE_WINDUP),
+    # The pre-contact drawing (2026-11-30) is its own one-drawing set keyed from the owner's
+    # upload; its pixel scale is the 1.542 m reference over its own 433 px crown-to-lowest-sole
+    # figure, and its pivot is the LEAD Clarks sole (lowest row 743, centred on 740.5) because
+    # that is the sole the frame must stand on.
+    ("box_03b_precontact.png", 740.5, 743.0, PIVOT_SIZE_PRECONTACT),
     ("box_04_contact.png", 901.0, 898.0, PIVOT_SIZE_PACK),
     ("box_05_followthrough.png", 912.0, 900.0, PIVOT_SIZE_PACK),
 ]
 
-# The authored windup split each variant gives the three startup drawings, in ticks.
-VARIANTS = {"333": [3, 3, 3], "423": [4, 2, 3], "432": [4, 3, 2]}
+# The authored windup split each variant gives the four startup drawings, in ticks. The new
+# pre-contact drawing sits between the plant and the palm contact, so it takes its flash out of
+# the earlier holds; every split still sums to the 9 startup ticks, which is what keeps palm
+# contact on tick 9.
+VARIANTS = {"3222": [3, 2, 2, 2], "4212": [4, 2, 1, 2], "4311": [4, 3, 1, 1]}
 
 
 def components(mask):
@@ -156,7 +167,7 @@ def main():
               f"anchor={bear['anchor_x_m']:+.3f} m")
 
     # Airborne accounting, per variant, straight from the drawings: the authored startup ticks
-    # are 0…8 split over the three wind-up drawings, and a tick is airborne for the lead foot
+    # are 0…8 split over the four wind-up drawings, and a tick is airborne for the lead foot
     # unless the lead sole of the drawing it shows is on the sand.
     variants = {}
     for name, split in VARIANTS.items():
@@ -171,8 +182,8 @@ def main():
             "startup_ticks": sum(split),
             "lead_airborne_ticks": airborne,
             "last_airborne_hold": last_air,
-            "lead_lands_tick": sum(split),
-            "contact_drawing": rows[3]["file"],
+            "lead_lands_tick": sum(split) - split[-1],
+            "contact_drawing": rows[4]["file"],
         }
 
     payload = {"touch_m": TOUCH_M, "frames": rows, "variants": variants}

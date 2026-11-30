@@ -109,7 +109,7 @@ func _ready() -> void:
 	_add_button(grid, "pause", "SPACE")
 	_add_button(grid, "speed", "S")
 	# The timing comparison is a first-class touch control (PART T): A is the default, B holds the
-	# peak knee lift one tick longer, and the 432 fallback is URL-only on purpose.
+	# peak knee lift one tick longer, and the 4311 fallback is URL-only on purpose.
 	_add_button(grid, "timing", "K")
 	_add_button(grid, "prev", "←")
 	_add_button(grid, "next", "→")
@@ -168,7 +168,7 @@ func _ready() -> void:
 	# number a review quotes, regardless of whether it is watched at 0.25x or 1.00x.
 	_variant = Label.new()
 	_variant.name = "Variant"
-	_variant.text = "TIMING A · 333"
+	_variant.text = "TIMING A · 3222"
 	_variant.add_theme_font_override("font", FONT)
 	_variant.add_theme_font_size_override("font_size", 11)
 	_variant.add_theme_color_override("font_color", GOLD)

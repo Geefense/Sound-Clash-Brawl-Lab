@@ -335,6 +335,65 @@
       }
     },
     {
+      "file": "box_03b_precontact.png",
+      "source": "assets/sprites/legacy_feedback/box_03b_precontact.png",
+      "source_sha256": "d34d129e37b5dc6294e836a257fa643e3f00546a7dca8289d266ec896b622ffc",
+      "baked_sha256": "7db261581c58496fa6ad8bc34d0df87575679e70a9ce5b6e716d120ef0d4c472",
+      "canvas": [
+        1264,
+        848
+      ],
+      "pivot": [
+        740.5,
+        743.0
+      ],
+      "pixel_size": 0.003561200923787529,
+      "metrics": {
+        "highlight_px": 3101,
+        "highlight_luma": [
+          0.83,
+          0.6259
+        ],
+        "red_px": 29249,
+        "red_luma": [
+          0.2817,
+          0.2796
+        ],
+        "shadow_b_over_r": [
+          0.5275,
+          0.7054
+        ],
+        "shoe_px": 8130,
+        "shoe_luma_max": [
+          0.9649,
+          0.6548
+        ],
+        "shoe_luma": [
+          0.451,
+          0.4825
+        ],
+        "shoe_r_minus_b": [
+          0.3027,
+          0.3506
+        ],
+        "crown_r_minus_b": [
+          0.1518,
+          0.1018
+        ],
+        "crown_edge_px": 1112,
+        "skin_r_minus_b": [
+          0.4588,
+          0.4731
+        ],
+        "crown_edge_r_minus_b": [
+          0.0488,
+          0.0665
+        ],
+        "highlight_drop_pct": 24.59,
+        "red_drop_pct": 0.77
+      }
+    },
+    {
       "file": "box_04_contact.png",
       "source": "assets/sprites/legacy_feedback/box_04_contact.png",
       "source_sha256": "40fd81c2efec60b918a8db253fb2dd52e96b0dd74ed7d10c73dbf522d28e95f2",

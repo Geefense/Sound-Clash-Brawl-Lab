@@ -11,12 +11,12 @@ extends Node3D
 ##
 ## What this node adds is only what a practice drill needs:
 ##
-##   * the pose track. The seven drawings of the approved sequence are selected from the
+##   * the pose track. The eight drawings of the approved sequence are selected from the
 ##     ATTACK's own state frame, not from a second clock: startup frame 0…8 walks the knee-lift
-##     settle (0/1/2), the stride (3–5) and the plant (6–8), the first active frame is the palm
-##     contact drawing, and recovery is the follow-through. So the palm reaches contact on
-##     combat tick 9 in the default A · 333 timing, and a hitstop freeze holds the contact
-##     drawing for exactly as long as the simulation is frozen.
+##     settle (0/1/2), the stride (3–4), the plant (5–6) and the pre-contact flash (7–8), the
+##     first active frame is the palm contact drawing, and recovery is the follow-through. So the
+##     palm reaches contact on combat tick 9 in the default A · 3222 timing, and a hitstop freeze
+##     holds the contact drawing for exactly as long as the simulation is frozen.
 ##   * a stationary, non-attacking defender. It has no input, no AI and no guard; its hurtbox
 ##     is the shipped 70 x 170 px rectangle, and its illustrated idle → hitstun poses are read
 ##     from its own state, so the recoil on screen is the one the combat rules produced.
@@ -70,7 +70,9 @@ const PACK_FIGURE_PX := 488.0
 const PACK_PIXEL_SIZE := 1.542 / 488.0
 const PACK_PIVOT := Vector2(768.0, 900.0)
 ## The drawing index that is not a BOX drawing: the ready stance (and every non-attack state).
-const IDLE_DRAWING := 7
+## One past the last BOX drawing: the ready stance (and the point pose, which is not a BOX
+## drawing either) must never be treated as index 0…7's HURT.
+const IDLE_DRAWING := 8
 
 ## The contact shadow the preview already draws for the actor at Night, reused for the defender.
 const SHADOW_INK := Color(0.15, 0.11, 0.08, 1.0)
@@ -89,9 +91,9 @@ const SHADOW_WIDE_OPACITY := 0.26
 ## `tools/box_pose_measure.py`: the GROUNDED span is the run of sole columns whose lowest row is
 ## within 2 cm of that drawing's own pivot row. Everything outside that span stays bare sand, so
 ## a lifted toe or heel keeps its visible gap.
-##   drawing 5, box_04_contact: grounded canvas x 563–611 (pivot x 901)
+##   drawing 6, box_04_contact: grounded canvas x 563–611 (pivot x 901)
 ##       toe tip 557 is 2.8 cm up, heel edge 614 is 1.9 cm up, mid-sole 3 px above the pivot row
-##   drawing 6, box_05_followthrough: grounded canvas x 573–598 (pivot x 912)
+##   drawing 7, box_05_followthrough: grounded canvas x 573–598 (pivot x 912)
 ##       toe up 4–6 cm, heel up 12 cm — the foot is pivoting on the ball by then
 ##
 ## The quad lies flat on the sand, so `z` is its seat depth: pulling it back a little lifts its FAR
@@ -100,9 +102,11 @@ const SHADOW_WIDE_OPACITY := 0.26
 ## Width is the grounded span exactly (48 and 26 canvas px); depth is longer than it is wide
 ## because this camera sees the sand almost edge-on, so the pool's near edge is the only part of
 ## it the shoe does not cover.
+## Index 5 (the pre-contact drawing) is deliberately absent: its lead sole has just landed and
+## the stage's own per-pose shadow already covers the pair, so the candidate adds nothing there.
 const REAR_SHADOW := {
-	5: {"anchor": -0.992, "half_w": 0.085, "half_h": 0.075, "z": 0.030},
-	6: {"anchor": -1.032, "half_w": 0.050, "half_h": 0.060, "z": 0.030},
+	6: {"anchor": -0.992, "half_w": 0.085, "half_h": 0.075, "z": 0.030},
+	7: {"anchor": -1.032, "half_w": 0.050, "half_h": 0.060, "z": 0.030},
 }
 const REAR_SHADOW_OPACITY := 0.36
 ## Tighter than the lead's wide layer (0.95), so the falloff is quick.
@@ -132,7 +136,7 @@ var defender_wide: MeshInstance3D = null
 ## The candidate back-shoe contact shadow (see REAR_SHADOW).
 var rear_shadow: MeshInstance3D = null
 
-## `[{index, texture, anchor, px, pose, start}, …]` — the stage's own seven approved drawings,
+## `[{index, texture, anchor, px, pose, start}, …]` — the stage's own eight approved drawings,
 ## handed over at build so the drill can never place the art differently from the review loop.
 var _drawings: Array = []
 ## Which spacing the next attempt starts from. FALSE = in reach (attempt 1).
@@ -486,7 +490,7 @@ func combat_tick() -> int:
 	return -1
 
 
-## Which of the seven drawings holds an authored tick: the stage's own `FRAMES` start ticks.
+## Which of the eight drawings holds an authored tick: the stage's own `FRAMES` start ticks.
 func drawing_for_tick(tick: int) -> int:
 	var found := 0
 	for i in _drawings.size():
@@ -499,7 +503,7 @@ func drawing_for_tick(tick: int) -> int:
 ## between attempts, so a live attack can never have its rect changed under it.
 func _rects_measured() -> bool:
 	return _palm_rect.size.x > 0.0 and _defender_rect.size.x > 0.0 \
-		and _hurt_rects.size() > 5 and (_hurt_rects[5] as Rect2).size.x > 0.0
+		and _hurt_rects.size() > 6 and (_hurt_rects[6] as Rect2).size.x > 0.0
 
 
 ## Measure the rects once the drawings can actually be read. Called from the drill's own
@@ -765,7 +769,7 @@ func _anchor_for(tex: Texture2D, pivot: Vector2, px: float) -> Vector3:
 ## The four HUD lines, in draw order: settings, attempt, result, counts.
 func hud_lines() -> PackedStringArray:
 	var lines := PackedStringArray()
-	lines.append("TIMING A · 333 · 9 startup / 4 active / 18 recovery · painted NIGHT · FX off · RECTS %s"
+	lines.append("TIMING A · 3222 · 9 startup / 4 active / 18 recovery · painted NIGHT · FX off · RECTS %s"
 		% ("ON" if rects_on else "OFF"))
 	var gap := spacing_px()
 	var attempt := "1 OF 2 · IN REACH"

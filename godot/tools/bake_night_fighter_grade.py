@@ -45,6 +45,7 @@ OUT_DIR = os.path.join(SRC_DIR, "night_grade")
 REFERENCE_HEIGHT_M = 1.542
 PIVOT_SIZE_WINDUP = REFERENCE_HEIGHT_M / 1204.0     # the pitcher set's 1204 px standing figure
 PIVOT_SIZE_PACK = REFERENCE_HEIGHT_M / 488.0        # the aligned pack's 488 px figure
+PIVOT_SIZE_PRECONTACT = REFERENCE_HEIGHT_M / 433.0  # the pre-contact drawing's own figure
 
 # The scene's own FRAMES table, pivot for pivot: (output file, source under godot/, pivot x,
 # pivot y, pixel size).
@@ -61,6 +62,12 @@ FRAMES = [
      220.0, 1351.0, PIVOT_SIZE_WINDUP),
     ("box_03_plant.png", "assets/sprites/legacy_feedback/box_03_plant.png",
      218.5, 1356.0, PIVOT_SIZE_WINDUP),
+    # 2026-11-30: the shoulder-turn pre-contact drawing, keyed from the owner's upload
+    # (`tools/key_white_background.py`) and graded with the same parameters. Its canvas is
+    # landscape and its pivot is the LEAD Clarks sole, so the height-weighted rim and the shoe
+    # ramp land on this drawing's own sole row exactly as they do on the other frames.
+    ("box_03b_precontact.png", "assets/sprites/legacy_feedback/box_03b_precontact.png",
+     740.5, 743.0, PIVOT_SIZE_PRECONTACT),
     ("box_04_contact.png", "assets/sprites/legacy_feedback/box_04_contact.png",
      901.0, 898.0, PIVOT_SIZE_PACK),
     ("box_05_followthrough.png", "assets/sprites/legacy_feedback/box_05_followthrough.png",

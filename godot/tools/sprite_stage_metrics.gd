@@ -56,6 +56,10 @@ const FRAMES := [
 	{"anim": "box", "index": 0, "file": "box_01_knee_lift.png", "pivot": Vector2(424.0, 1406.0), "seconds": 0.0500, "grounded": true, "note": "pitcher knee lift (Foot_Off_Ground)"},
 	{"anim": "box", "index": 1, "file": "box_02_stride_out.png", "pivot": Vector2(220.0, 1351.0), "seconds": 0.0500, "grounded": true, "note": "pitcher stride out"},
 	{"anim": "box", "index": 2, "file": "box_03_plant.png", "pivot": Vector2(218.5, 1356.0), "seconds": 0.0500, "grounded": true, "note": "pitcher plant"},
+	# 2026-11-30: the owner's shoulder-turn pre-contact drawing, keyed from the upload. It is the
+	# extra startup drawing between the plant and the palm contact; its pivot is its own LEAD
+	# Clarks sole and its own 433 px figure sets the canvas scale (0.003561 m/px).
+	{"anim": "box", "index": 2, "file": "box_03b_precontact.png", "pivot": Vector2(740.5, 743.0), "seconds": 0.0333, "grounded": true, "note": "pre-contact shoulder turn"},
 	{"anim": "box", "index": 3, "file": "box_04_contact.png", "pivot": Vector2(901.0, 898.0), "seconds": 0.0667, "grounded": true, "note": "aligned 13_box_palm (palm contact)"},
 	{"anim": "box", "index": 4, "file": "box_05_followthrough.png", "pivot": Vector2(912.0, 900.0), "seconds": 0.3000, "grounded": true, "note": "aligned 14_followthrough"},
 ]

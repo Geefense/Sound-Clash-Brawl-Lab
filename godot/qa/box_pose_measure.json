@@ -215,6 +215,77 @@
       "lead_sole_width_m": 0.0525
     },
     {
+      "file": "box_03b_precontact.png",
+      "canvas": [
+        1264,
+        848
+      ],
+      "figure_rows": [
+        315,
+        747
+      ],
+      "pivot": [
+        740.5,
+        743.0
+      ],
+      "pixel_size": 0.003561201,
+      "shoes": [
+        {
+          "centre_px": 421.6,
+          "x_range": [
+            396,
+            443
+          ],
+          "lowest_row": 747,
+          "sole_width_px": 48,
+          "gap_px": 0,
+          "gap_m": 0.0,
+          "touching": true,
+          "anchor_x_m": -1.1356
+        },
+        {
+          "centre_px": 740.7,
+          "x_range": [
+            691,
+            787
+          ],
+          "lowest_row": 743,
+          "sole_width_px": 97,
+          "gap_px": 0,
+          "gap_m": 0.0,
+          "touching": true,
+          "anchor_x_m": 0.0006
+        }
+      ],
+      "lead_shoe": {
+        "centre_px": 740.7,
+        "x_range": [
+          691,
+          787
+        ],
+        "lowest_row": 743,
+        "sole_width_px": 97,
+        "gap_px": 0,
+        "gap_m": 0.0,
+        "touching": true,
+        "anchor_x_m": 0.0006
+      },
+      "weight_bearing": {
+        "centre_px": 740.7,
+        "x_range": [
+          691,
+          787
+        ],
+        "lowest_row": 743,
+        "sole_width_px": 97,
+        "gap_px": 0,
+        "gap_m": 0.0,
+        "touching": true,
+        "anchor_x_m": 0.0006
+      },
+      "lead_sole_width_m": 0.3454
+    },
+    {
       "file": "box_04_contact.png",
       "canvas": [
         1536,
@@ -358,40 +429,43 @@
     }
   ],
   "variants": {
-    "333": {
+    "3222": {
       "startup_split": [
         3,
-        3,
-        3
-      ],
-      "startup_ticks": 9,
-      "lead_airborne_ticks": 9,
-      "last_airborne_hold": 3,
-      "lead_lands_tick": 9,
-      "contact_drawing": "box_04_contact.png"
-    },
-    "423": {
-      "startup_split": [
-        4,
         2,
-        3
-      ],
-      "startup_ticks": 9,
-      "lead_airborne_ticks": 9,
-      "last_airborne_hold": 3,
-      "lead_lands_tick": 9,
-      "contact_drawing": "box_04_contact.png"
-    },
-    "432": {
-      "startup_split": [
-        4,
-        3,
+        2,
         2
       ],
       "startup_ticks": 9,
-      "lead_airborne_ticks": 9,
+      "lead_airborne_ticks": 7,
       "last_airborne_hold": 2,
-      "lead_lands_tick": 9,
+      "lead_lands_tick": 7,
+      "contact_drawing": "box_04_contact.png"
+    },
+    "4212": {
+      "startup_split": [
+        4,
+        2,
+        1,
+        2
+      ],
+      "startup_ticks": 9,
+      "lead_airborne_ticks": 7,
+      "last_airborne_hold": 1,
+      "lead_lands_tick": 7,
+      "contact_drawing": "box_04_contact.png"
+    },
+    "4311": {
+      "startup_split": [
+        4,
+        3,
+        1,
+        1
+      ],
+      "startup_ticks": 9,
+      "lead_airborne_ticks": 8,
+      "last_airborne_hold": 1,
+      "lead_lands_tick": 8,
       "contact_drawing": "box_04_contact.png"
     }
   }

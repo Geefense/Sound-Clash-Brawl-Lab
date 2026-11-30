@@ -10,7 +10,7 @@ extends CanvasLayer
 ## enable time; the feet are measured from each PNG's alpha channel once and cached by file
 ## name; the overlay is invisible and does not process while off. It is never built in the
 ## drill or the match (`SpriteStageTest.start_drill()` turns it off, and the match never loads
-## this scene). Both BOX timing chains (A · 333 and B · 423) use the same timeline entries, so
+## this scene). Both BOX timing chains (A · 3222 and B · 4212) use the same timeline entries, so
 ## the same layers follow either chain.
 ##
 ## Alpha measurement mirrors `tools/box_pose_measure.py`: a foot is an 8-connected opaque blob
@@ -45,11 +45,13 @@ const FIXED_COLOUR := Color(0.82, 0.62, 1.0, 1.0)
 
 const POSE_NAMES := [
 	"knee lift", "knee lift · 50 % lean", "knee lift · 100 % lean",
-	"stride out", "plant", "palm contact", "follow-through", "rest · follow-through",
+	"stride out", "plant", "pre-contact", "palm contact", "follow-through",
+	"rest · follow-through",
 ]
 ## Which authored phase a loop entry belongs to, for the readout.
 const POSE_PHASES := [
-	"startup", "startup", "startup", "startup", "startup", "active", "recovery", "rest",
+	"startup", "startup", "startup", "startup", "startup", "startup", "active",
+	"recovery", "rest",
 ]
 
 var stage: Node = null
@@ -186,7 +188,7 @@ func _paint_drill(p: Control) -> void:
 	var root_x := float(stage.get("root_x"))
 	var metrics := _ensure_metrics(cursor)
 	# Feedback's measured HURT for the BOX drawing on screen (the ready stance uses the drill's
-	# own idle art, which is not one of these seven drawings).
+	# own idle art, which is not one of these eight drawings).
 	var idle := stage.has_method("overlay_drill_idle") and bool(stage.call("overlay_drill_idle"))
 	var body: Dictionary = metrics.get("proposed_body", {})
 	if not idle and not body.is_empty():
@@ -196,8 +198,8 @@ func _paint_drill(p: Control) -> void:
 		p.draw_rect(r, PROPOSED_HURT_COLOUR, false, 2.0)
 		var mrect := match_rect(body, px, pivot)
 		_label(p, r.position + Vector2(2, 13),
-			"PROPOSED HURT d%d/7 · %d×%d @ (%d,%d)" % [
-				mini(cursor, 6) + 1, int(round(mrect.size.x)), int(round(mrect.size.y)),
+			"PROPOSED HURT d%d/8 · %d×%d @ (%d,%d)" % [
+				mini(cursor, 7) + 1, int(round(mrect.size.x)), int(round(mrect.size.y)),
 				int(round(mrect.position.x)), int(round(mrect.position.y))],
 			PROPOSED_HURT_COLOUR, 10)
 	# The defender's own measured HURT, drawn even when no attack is running.
@@ -994,8 +996,8 @@ func _paint_proposed(p: Control, camera: Camera3D, metrics: Dictionary, px: floa
 		p.draw_rect(r, PROPOSED_HURT_COLOUR, false, 2.0)
 		var mrect := match_rect(body, px, pivot)
 		_label(p, r.position + Vector2(2, 13),
-			"PROPOSED HURT d%d/7 · %d×%d @ (%d,%d)" % [
-				mini(cursor, 6) + 1, int(round(mrect.size.x)), int(round(mrect.size.y)),
+			"PROPOSED HURT d%d/8 · %d×%d @ (%d,%d)" % [
+				mini(cursor, 7) + 1, int(round(mrect.size.x)), int(round(mrect.size.y)),
 				int(round(mrect.position.x)), int(round(mrect.position.y))],
 			PROPOSED_HURT_COLOUR, 10)
 	var tick := _active_tick()
@@ -1128,7 +1130,7 @@ func _paint_pose_hud(p: Control, metrics: Dictionary, px: float, pivot: Vector2,
 		and tick < int(_box.get("startup", 9)) + int(_box.get("active", 4))
 	var lines: Array = []
 	lines.append("POSE %s · drawing %d/7 · %s" % [
-		POSE_NAMES[clampi(cursor, 0, POSE_NAMES.size() - 1)], mini(cursor, 6) + 1,
+		POSE_NAMES[clampi(cursor, 0, POSE_NAMES.size() - 1)], mini(cursor, 7) + 1,
 		POSE_PHASES[clampi(cursor, 0, POSE_PHASES.size() - 1)],
 	])
 	lines.append("ART %s" % String(stage.call("art_chain_label")))
@@ -1149,8 +1151,8 @@ func _paint_pose_hud(p: Control, metrics: Dictionary, px: float, pivot: Vector2,
 		var body: Dictionary = metrics.get("proposed_body", {})
 		if not body.is_empty():
 			var br := _canvas_rect(body, px, pivot)
-			lines.append("PROP HURT d%d/7 · %d×%d @ (%d,%d)" % [
-				mini(cursor, 6) + 1, int(round(br.size.x)), int(round(br.size.y)),
+			lines.append("PROP HURT d%d/8 · %d×%d @ (%d,%d)" % [
+				mini(cursor, 7) + 1, int(round(br.size.x)), int(round(br.size.y)),
 				int(round(br.position.x)), int(round(br.position.y))])
 		var props := attack_proposals()
 		if not props.is_empty():

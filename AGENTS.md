@@ -10517,3 +10517,118 @@ the cyan FOLLOW rect and the lavender dashed FIXED rect together. Public signed-
 `deployed_prop_tick9.png`, `deployed_k_signed_out.png`, `deployed_j_point_signed_out.png`;
 GitHub Actions run `46405440716` on `902f909` succeeded, and the public page loaded with 0
 cookies before the overlay and drill checks.
+
+## PART W — THE SLOT PRE-CONTACT SHOULDER-TURN POSE (2026-11-30, `preview/sprite-test`)
+
+**Ask.** Put the owner's shoulder-turn drawing into the BOX startup *immediately before* the palm
+contact, keyed to clean alpha like the other BOX PNGs, graded for the Night stage, preloaded
+statically, anchored on its measured lead Clarks sole, and given its own per-pose PROPOSED HURT
+rect in the overlay / `&rects=1` drill table — while keeping the exact 9 startup / 4 active / 18
+recovery ticks with palm contact strictly on tick 9.
+
+**The upload is a JPEG.** `5ce354f`/`fcc0252` ("Add files via upload") landed
+`godot/assets/sprites/legacy_feedback/box_03b_precontact.jpg` on top of `bc37b44`: 1264×848, RGB,
+no alpha, solid white paper (corner pixels 251–255). The request names a `.png`, so the JPEG is
+kept byte-identical as the source of record (SHA-256
+`70d915d5bb75c76a5e72ed3c3dd28db4adb43eebb053075c3c2b498967871783`) and
+`tools/key_white_background.py` writes `box_03b_precontact.png` beside it (SHA-256
+`d34d129e37b5dc6294e836a257fa643e3f00546a7dca8289d266ec896b622ffc`, 1264×848, 93.2 % fully
+transparent, 6.5 % fully opaque).
+
+**Keying rule, and why a flood fill was not enough.** The paper is white, and so are Feedback's
+sleeve stripes, his grin and the Clarks' crepe sole — a global luminance key would punch holes in
+all three. A border-connected flood fill was tried first and left a white hole between the legs
+and inside the mic-cable loops, because the pose and the cable enclose them. What works is a
+*TIGHT* white test (every channel ≥ 244, channel spread ≤ 6): the paper passes it, every drawn
+light detail fails it. So the tight white is background wherever it appears, the 3 px anti-aliased
+fringe gets an alpha ramp from its own darkness and is unpremultiplied against white, and isolated
+JPEG specks are dropped. Checked visually on magenta: stripes, teeth and sole intact, the leg
+pocket and both cable-loop holes empty. The tool carries its own `--check` (a fresh key must match
+the shipped PNG byte for byte), and the suite independently asserts the delivered alpha geometry
+below, so a hand-edited PNG cannot slip through unnoticed.
+
+**Night grade.** `tools/bake_night_fighter_grade.py` gained the frame (its own pivot and pixel
+scale) and re-baked `night_grade/`: 10 frames now, `grade.json` records the new source SHA-256,
+canvas, pivot (740.5, 743.0) and pixel size 0.003561200923787529. Measured on the pair: highlights
+−24.6 %, jacket −0.8 %, shadow b/R 0.527 → 0.705 — the same grade as its neighbours.
+
+**Anchor and scale.** The drawing is its own one-drawing set. Alpha ≥ 0.22 spans rows 315–747, so
+its figure is 433 px and its scale is 1.542 / 433 = **0.0035612 m/px** (it renders 1.542 m tall,
+like every other BOX frame). The pivot is the **LEAD Clarks sole**: its lowest row 743, centred on
+column 740.5 → `pivot = (740.5, 743.0)`, placed by the same `centered Sprite3D` maths as the rest.
+The REAR sole sits 4 px (1.4 cm) lower in the art, so the lead sole, not the rear, is what the
+frame stands on — which is what the ask specified. `qa/box_pose_measure.json` records: lead sole
+x 691–787 (97 px, 0.345 m), lowest row 743, gap 0.000 m (DOWN); weight-bearing = that same lead
+sole, anchor +0.0006 m from the actor origin.
+
+**Startup split (9 ticks, contact still on tick 9).** Four startup drawings now, and the variants
+were renamed to say what they are, because their old names described the old splits:
+
+| Variant | knee lift | stride | plant | pre-contact | total |
+| --- | --- | --- | --- | --- | --- |
+| **A · 3222** (default, HUD "A") | 3 (1/1/1 settle) | 2 | 2 | 2 | 9 |
+| **B · 4212** (HUD "B") | 4 (1/1/2) | 2 | 1 | 2 | 9 |
+| **F · 4311** (URL only) | 4 (1/1/2) | 3 | 1 | 1 | 9 |
+
+The authored tick starts in A are therefore 0 / 1 / 2 / 3 / 5 / 7 / 9 / 13 / 31 (knee ×3,
+stride, plant, **pre-contact ticks 7–8**, contact 9–12, recovery 13–30, rest 31). Palm contact is
+still tick 9 exactly, 4 active and 18 recovery are untouched, and `box_startup_ticks()` still
+returns 9. **`&box=432` is gone**: the URL fallback is now `&box=4311`. Nothing else about the
+attack, damage (15), hitstun (22), hitstop (6), the shipped hurt box or the match chain
+(12_backhand_windup / foot-off upload / 14_followthrough) changed.
+
+**The lead foot now lands two ticks early — on purpose.** `box_pose_measure.py` re-measured all six
+drawings: the plant still has the lead sole 8.97 cm up and the rear foot loaded, while the new
+drawing has the lead sole *on* the sand. So the lead lands on tick 7 rather than tick 9, and the
+airborne accounting in `qa/box_pose_measure.json` says so (7 / 7 / 8 airborne startup ticks for
+3222 / 4212 / 4311). The palm still arrives on tick 9; the foot simply gets there first, which is
+what the drawing depicts.
+
+**Shadows.** `BOX_SHADOW` gained a sixth pose entry for the new drawing (anchor +0.001 m,
+sole 0.345 m, measured), so the contact shadow sits under *its* landing lead sole. The tick-9
+handover now lerps from pose 3 (pre-contact) to pose 4 (contact) instead of 2 → 3 — same tick, same
+two-tick fade, same shader, same opacities. The candidate back-Clarks ellipse keys moved 5,6 → 6,7
+and deliberately **not** to the new drawing, whose lead sole has just landed and is already covered
+by the per-pose shadow.
+
+**Per-pose PROPOSED HURT.** The overlay's alpha measurement (`_proposed_body`: stance feet + the
+central torso run + the crown run near the torso axis, so the extended rear arm and the mic cable
+cannot widen it) measures the new drawing at **195.44 × 215.88 at (−171.76, −213.39) match px**
+relative to Feedback's root. It is painted as `PROPOSED HURT d6/8` in the review overlay and is
+index 5 of the drill's `&rects=1` HURT table (`_hurt_rects`), so with the switch on, Feedback's
+live `hurt_override` is that box while the pre-contact drawing is on screen. The drill's contact
+and palm indices moved with the insertion: contact drawing index 5 → 6, follow-through 6 → 7,
+`IDLE_DRAWING` 7 → 8, and the rear-shadow candidate keys with them.
+
+**Lighting, camera, stage, timings that must not move — did not.** No change to damage, hitstun,
+hitstop, the BOX window, lighting params, camera, stage, 132 BPM, Crowd Hype or the 31 Patois
+entries. `BaseFighter.gd` was not touched in this part.
+
+**Checks.** `tools/sprite_stage_check.gd` grew to **473 checks / 0 FAIL**: the eight preloads and
+nine timeline entries, the six-drawing order with `boxb` between plant and contact, the 9/4/18
+holds and the tick-9 contact, the three renamed variants and their start ticks, the URL gate on
+`&box=4311`, the measured pre-contact sole/pivot/height, the new shadow pose and the tick-9
+handover, the per-pose HURT widths (adding 195.44 px for the new drawing), the explicit
+pre-contact HURT rect, the Night-grade provenance for all eight drawings, the drill's pose track
+(ticks 0–2 knee, 3–4 stride, 5–6 plant, **7–8 pre-contact**, 9 contact, 13–30 follow-through) and
+the rear-shadow candidate staying on contact + follow-through only.
+
+Other suites: `headless_roster_check` **ALL CHECKS PASSED**, `live_match_check` **676 / 0**,
+`facing_audit` **310 / 0**, `animation_feel_audit` **444 / 0** (the known walk/taunt sole flake did
+not flip). Tool self-checks: `key_white_background.py --check` OK, `box_pose_measure.py --check` OK,
+`bake_night_fighter_grade.py --check` ("night_grade: 10 frames, OK").
+
+**Files.** New: `godot/assets/sprites/legacy_feedback/box_03b_precontact.png` (+ `.import`),
+`godot/assets/sprites/legacy_feedback/night_grade/box_03b_precontact.png` (+ `.import`),
+`godot/tools/key_white_background.py`, `godot/qa/gym_overlay/precontact_tick7_sequence.png`.
+Changed: `SpriteStageTest.gd`, `BoxDrill.gd`, `GymOverlay.gd`, `SpriteStageHud.gd`,
+`sprite_stage_check.gd`, `box_pose_measure.py` (+ `qa/box_pose_measure.json`),
+`bake_night_fighter_grade.py` (+ `night_grade/grade.json`), `box_pose_strips.py`,
+`sprite_stage_metrics.gd`, and this file (root and `godot/AGENTS.md`, byte-identical).
+
+**Not verified / known limits.** There is no GPU in the authoring container, so the rendered frame
+was checked in the exported Web build in a cloud browser at 540×623: the new pose appears between
+the plant and the contact with the contact shadow under the landing lead sole, and the overlay's
+`d6/8` HURT rect tracks the body. No full-size 1280×720 capture of the new frame was taken. The
+drill's `&rects=1` table now carries the new box, but its HIT/MISS spacings are still derived from
+the contact palm (unchanged). The uploaded JPEG stays in the repo as the source of record.

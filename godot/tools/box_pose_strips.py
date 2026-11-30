@@ -53,11 +53,13 @@ FRAMES = [
     ("box_01_knee_lift.png", 424.0, 1406.0, PITCHER_PX),
     ("box_02_stride_out.png", 220.0, 1351.0, PITCHER_PX),
     ("box_03_plant.png", 218.5, 1356.0, PITCHER_PX),
+    # 2026-11-30: the pre-contact drawing, between the plant and the palm contact.
+    ("box_03b_precontact.png", 740.5, 743.0, REFERENCE_HEIGHT_M / 433.0),
     ("box_04_contact.png", 901.0, 898.0, PACK_PX),
     ("box_05_followthrough.png", 912.0, 900.0, PACK_PX),
 ]
-VARIANTS = {"333": [3, 3, 3], "423": [4, 2, 3], "432": [4, 3, 2]}
-LABEL = {"333": "A · 333", "423": "B · 423", "432": "F · 432 (fallback)"}
+VARIANTS = {"3222": [3, 2, 2, 2], "4212": [4, 2, 1, 2], "4311": [4, 3, 1, 1]}
+LABEL = {"3222": "A · 3222", "4212": "B · 4212", "4311": "F · 4311 (fallback)"}
 
 INK = (245, 240, 228)
 DIM = (176, 172, 158)
@@ -145,7 +147,7 @@ def strip(variant, measure, ticks):
 
     start = 0
     for i, (name, px_x, px_y, px) in enumerate(FRAMES):
-        held = ticks[i] if i < 3 else (4 if i == 3 else 18)
+        held = ticks[i] if i < 4 else (4 if i == 4 else 18)
         frame = place(plate(), name, px_x, px_y, px, graded=True,
                       shadow=shadow_for(measure, i))
         cell = crop_around(frame, cell_w, cell_h, int(GROUND_ROW - 215))
@@ -175,8 +177,8 @@ def strip(variant, measure, ticks):
 def tick_sheet(variant, measure, ticks):
     """One cell per authored tick at 1.00x: the loop the owner will actually watch."""
     drawing_for_tick = []
-    for i in range(5):
-        held = ticks[i] if i < 3 else (4 if i == 3 else 18)
+    for i in range(6):
+        held = ticks[i] if i < 4 else (4 if i == 4 else 18)
         drawing_for_tick += [i] * held
     cell = 156
     cell_crop_w, cell_crop_h = 340, 470
@@ -211,8 +213,8 @@ def tick_sheet(variant, measure, ticks):
 
 
 def before_after(measure):
-    name, px_x, px_y, px = FRAMES[3]          # box_04_contact, authored tick 9
-    shadow = shadow_for(measure, 3)
+    name, px_x, px_y, px = FRAMES[4]          # box_04_contact, authored tick 9
+    shadow = shadow_for(measure, 4)
     base = plate()
     before = place(base, name, px_x, px_y, px, graded=False, shadow=shadow)
     after = place(base, name, px_x, px_y, px, graded=True, shadow=shadow)
@@ -259,9 +261,9 @@ def main():
         path = os.path.join(OUT_DIR, "box_timing_%s.png" % variant)
         img.save(path, optimize=True)
         print("wrote", os.path.relpath(path, GODOT), img.size)
-    for variant in ("333", "423"):
+    for variant in ("3222", "4212"):
         img = tick_sheet(variant, measure, VARIANTS[variant])
-        path = os.path.join(OUT_DIR, "box_1x_%s.png" % ("A" if variant == "333" else "B"))
+        path = os.path.join(OUT_DIR, "box_1x_%s.png" % ("A" if variant == "3222" else "B"))
         img.save(path, optimize=True)
         print("wrote", os.path.relpath(path, GODOT), img.size)
     img = before_after(measure)

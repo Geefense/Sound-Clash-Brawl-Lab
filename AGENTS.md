@@ -10500,9 +10500,12 @@ accepting that 196 px “clean miss” becomes a hit.
   swap is real and the match's light attack uses `open_slap`. **However, J does not play the point
   in the deployed drill.** Tested signed out (0 cookies) on the public link at 1280×720: K lands,
   but J at 100 ms and at 700 ms leaves the fighter in READY with THROWS 0 / LANDED 0 / MISS 0 and
-  no `09_point.png`. `BoxDrill._register_input()` registers a `drill_light` action on J, but no
-  code reads that action, so V6's “J plays the point” claim does not hold in this build. No fix
-  was attempted here (out of this task's scope); the point must be treated as not working.
+  no `09_point.png`. `BoxDrill` binds `p1.input_prefix = "drill_"` and `BaseFighter` reads
+  `drill_light`, and the headless check still passes; the public web build nevertheless did not
+  respond to J in three tries (tap, 100/700 ms, held 120 ms), and the fighter stayed in READY.
+  This is a browser-input discrepancy, not a roster failure; the root cause was not established
+  here and no fix was attempted (out of this task's scope). The point must be treated as not
+  working in the deployed signed-out browser.
 
 **Verified.** `sprite_stage_check` **446 / 0**; `headless_roster_check` **505 / 0**;
 `live_match_check` **676 / 0**; `facing_audit` **310 / 0**; `animation_feel_audit` **444 / 0**

@@ -10496,13 +10496,20 @@ accepting that 196 px “clean miss” becomes a hit.
   poses) used by that override; they are **not** in the match chain's 12/14 art, which a real
   match still plays.
 * **b) Roster swap.** `godot/scripts/fighters/FighterRoster.gd` lines **53–58**: the `attack_anims`
-  block, lines **55–57**, map Feedback's `jab` startup/active/recovery to `open_slap`. In the
-  drill J runs the shipped light attack but draws `09_point.png` for startup, active and recovery;
-  the deployed signed-out check is recorded below after publish.
+  block, lines **55–57**, map Feedback's `jab` startup/active/recovery to `open_slap`. The roster
+  swap is real and the match's light attack uses `open_slap`. **However, J does not play the point
+  in the deployed drill.** Tested signed out (0 cookies) on the public link at 1280×720: K lands,
+  but J at 100 ms and at 700 ms leaves the fighter in READY with THROWS 0 / LANDED 0 / MISS 0 and
+  no `09_point.png`. `BoxDrill._register_input()` registers a `drill_light` action on J, but no
+  code reads that action, so V6's “J plays the point” claim does not hold in this build. No fix
+  was attempted here (out of this task's scope); the point must be treated as not working.
 
 **Verified.** `sprite_stage_check` **446 / 0**; `headless_roster_check` **505 / 0**;
 `live_match_check` **676 / 0**; `facing_audit` **310 / 0**; `animation_feel_audit` **444 / 0**
 (the known WALK/TAUNT sole flake did not flip). Browser captures at 1280×720, fight camera, FX
 off, lit: `godot/qa/gym_overlay/prop_tick{2,9,10,11,12}_lit1.png`; off baselines and new-build
 off frames `f6a8de9_off_*` / `prop_off_*`; `prop_tick9_lit1.png` shows the current magenta rect,
-the cyan FOLLOW rect and the lavender dashed FIXED rect together.
+the cyan FOLLOW rect and the lavender dashed FIXED rect together. Public signed-out captures:
+`deployed_prop_tick9.png`, `deployed_k_signed_out.png`, `deployed_j_point_signed_out.png`;
+GitHub Actions run `46405440716` on `902f909` succeeded, and the public page loaded with 0
+cookies before the overlay and drill checks.

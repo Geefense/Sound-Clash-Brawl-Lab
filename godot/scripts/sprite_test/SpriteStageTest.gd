@@ -226,6 +226,7 @@ const PLATE_SRC_CROWN := 0.057
 ## (`tools/paint_booth_scale.py`); the owner's own file is never written to, and every pixel outside
 ## the rack's box — both stacks, the palms, the surf, the sand — is carried through bit for bit, so
 ## the stacks keep their size relative to the beach.
+const NIGHT_TIMBER_PLATE_TEX := preload("res://assets/stages/stage_night_timber_truss_clean.png")
 const NIGHT_PAINTED_PLATE_TEX := preload("res://assets/stages/stage_night_painted_booth95.png")
 ## The owner's painting the rack was lifted from, and the recomposite's own numbers. `BOX` is the
 ## only region the tool may touch (pixels of the 1672 x 941 canvas); `PIVOT_ROW` is the row it scaled
@@ -1938,7 +1939,7 @@ func night_painted_plate_width() -> float:
 
 ## The comparison profile's plate: the approved painting at 1:1 with the visible window.
 func night_painted_placement() -> Dictionary:
-	return _plate_placement_for(NIGHT_PAINTED_PLATE_TEX, night_painted_plate_width(),
+	return _plate_placement_for(_night_painted_texture(), night_painted_plate_width(),
 		NIGHT_PAINTED_SRC_HORIZON)
 
 
@@ -2180,7 +2181,7 @@ func _apply_night_mockup() -> void:
 			quad.size = painted_place["size"]
 			night_mockup_plate.position = painted_place["centre"]
 			if plate_mat != null:
-				plate_mat.albedo_texture = NIGHT_PAINTED_PLATE_TEX
+				plate_mat.albedo_texture = _night_painted_texture()
 		elif not _plate_placement.is_empty():
 			quad.size = _plate_placement["size"]
 			night_mockup_plate.position = _plate_placement["centre"]
@@ -2331,9 +2332,17 @@ func shot_night_painted_playing() -> void:
 ## BOX hitbox/hitstop/reaction. The review loop's own playback is frozen (the drill drives the
 ## pose from combat ticks instead of the loop clock), so the two links cannot disagree about
 ## what is on screen.
+var _use_timber_plate := false
+
+
+func _night_painted_texture() -> Texture2D:
+	return NIGHT_TIMBER_PLATE_TEX if _use_timber_plate else NIGHT_PAINTED_PLATE_TEX
+
+
 func start_drill() -> void:
 	if drill_on or drill != null:
 		return
+	_use_timber_plate = true
 	set_box_variant(BOX_VARIANT_DEFAULT)
 	set_night_painted(true)
 	set_night_fighter_light(true)

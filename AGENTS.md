@@ -10388,3 +10388,41 @@ byte-identical.
   K from there = `MISS`; **R** again = `1 OF 2 · IN REACH · 160 px`.
 * **Not verified here:** the owner's own hardware, and whether the point's 16-tick hold is the pose he
   wants (that is his call, not a measured result).
+
+### PART W. Gym overlay: live boxes, feet, rear-heel lock and pose readout — November 30, 2026
+
+**Commit `c4f3980` on `preview/sprite-test`.** A preview-only debug overlay in the existing
+gym/review view (`?sprite=1`). It is off at boot; `U` (a letter, no F-key), the new HUD
+`OVERLAY` button, or `&overlay=1` turns it on. The drill refuses it, and the match never loads
+the stage, so neither changes. With the overlay off the stage draws exactly what `f6ae207`
+drew: tick 2/9 × lit 0/1 clean captures are pixel-identical (diff bounding box `None`, max
+channel delta 0). The one always-visible addition is a HUD button in the previously empty 22nd
+grid cell (the panel does not resize), plus the layer panel only while the overlay is on.
+
+* **Layer 1 — boxes.** Collision (`stand_size`/`crouch_size`) and hurt (`hurt_rect()`) are read
+  from a live `BaseFighter.new()`, not a copied constant; the attack rectangle is read from
+  `attacks[&"strong"]` and drawn **only** on active ticks 9–12 (startup 9, active 4,
+  recovery 18). Cyan solid, green dashed, magenta solid, each labelled with size and offset.
+  The scene's stale `Hurtbox` (70×170) is deliberately not used; the fighter's `Body` shape is
+  60×160 at y −80.
+* **Layer 2 — feet.** One marker per foot at the measured sole centre, plus the contact
+  shadow's own anchor line (`contact_shadow_anchor`) and its height/gap.
+* **Layer 3 — rear heel.** A vertical line through the rear heel, locked on the knee-lift
+  drawing (entry 2, drawing 3) and held there while poses step; the label reports the lock and
+  drift in screen px from the current rear heel. Turning the layer back on re-locks.
+* **Layer 4 — soles.** Lowest opaque row per foot, from the drawing's alpha (bottom 32 % band,
+  8-connected blobs ≥ 2500 px, sole = lowest 12 rows), cached per file name. First enable
+  measures in ~65 ms.
+* **Layer 5 — pose HUD.** Tick, pose name/drawing/phase, chain (`A · 333` or `B · 423`), and
+  hat/shoulder px offsets from the rear heel, measured in drawing px at the 0.00316 m/px
+  drawing scale. The same overlay follows both BOX chains; B is checked in the suite.
+* **Each layer is switchable** from five touch buttons in a panel clear of the review grid;
+  works with 0.25×, Previous/Next and ghost. No gameplay, hit logic, BOX timing/lean/elbow
+  tuck, lighting, camera, stage, shadow or match value was changed.
+* **Verified:** `sprite_stage_check` 434/0, `headless_roster_check` 505/0, `live_match_check`
+  676/0, `facing_audit` 310/0. `animation_feel_audit` has a pre-existing flaky sole check
+  (WALK/TAUNT facing −1, 1.02–1.12 cm against a 1 cm tolerance) and was not touched.
+* **QA captures:** `godot/qa/gym_overlay/` (`overlay_tick{2,9}_lit{0,1}.png`,
+  `overlay_hud.png`, baseline and new-build off frames).
+* **Not verified:** the owner's hardware/touch; the public deploy is only reported after it is
+  loaded signed out.

@@ -160,6 +160,16 @@ var _rect_try_tick: int = -1000
 ## capture can be taken on the contact frame. Off (−1) by default; the drill is unchanged.
 var hold_tick: int = -1
 var _held: bool = false
+## TEMPORARY input debug (removed before the fix is committed): raw key events, actions that
+## fired and the fighter's state/animation, drawn in the drill HUD.
+var _dbg_key: String = "-"
+var _dbg_actions: PackedStringArray = PackedStringArray()
+var _dbg_ticks: int = 0
+var _dbg_trace: String = "-"
+var _dbg_cmd: String = "-"
+var _dbg_point: bool = false
+var _dbg_light_cmd: bool = false
+var _dbg_seq: String = ""
 
 var _throws: int = 0
 var _landed: int = 0
@@ -234,6 +244,10 @@ func _build_world() -> void:
 	world.add_child(p1)
 	p1.set_3d_presentation(true)
 	p1.strike_resolved.connect(_on_strike_resolved)
+	p1.state_changed.connect(func(old_s: int, new_s: int) -> void:
+		_dbg_seq += "%d>%d(L%dJ%dF%dvy%.0f) " % [old_s, new_s,
+			1 if p1.command.light else 0, 1 if p1.command.jump else 0,
+			1 if p1.is_on_floor() else 0, p1.velocity.y])
 
 	# The defender: no input, no AI, no guard. A stationary body with the shipped hurtbox.
 	p2 = FIGHTER_SCENE.instantiate()
@@ -265,6 +279,8 @@ func _register_input() -> void:
 		ev.physical_keycode = KEY_J
 		ev.keycode = KEY_J
 		InputMap.action_add_event(DRILL_LIGHT, ev)
+	if InputMap.action_get_events(DRILL_LIGHT).size() > 0:
+		print("DRILL light binding: ", InputMap.action_get_events(DRILL_LIGHT)[0].as_text())
 
 
 ## The defender's drawing and its contact shadow. The actor's own sprite and shadow are the
@@ -406,7 +422,43 @@ func is_attempt_done() -> bool:
 
 
 # ---------------------------------------------------------------- tick
+func _input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo:
+		_dbg_key = "kc %d pk %d u %d" % [k.keycode, k.physical_keycode, k.unicode]
+
+
+func _debug_actions() -> void:
+	if _dbg_ticks <= 0:
+		_dbg_actions.clear()
+	_dbg_ticks = 180
+	_dbg_ticks -= 1
+	if Input.is_action_just_pressed(DRILL_LIGHT):
+		_dbg_trace = ""
+		_dbg_seq = "J: "
+		_dbg_light_cmd = false
+	if p1 != null:
+		var cmd = p1.get("command")
+		if cmd != null:
+			_dbg_cmd = "L%d H%d" % [1 if cmd.light else 0, 1 if cmd.heavy else 0]
+			_dbg_light_cmd = _dbg_light_cmd or cmd.light
+		if int(p1.state) != 0:
+			_dbg_trace = "st%d %s f%d" % [int(p1.state), String(p1.get("_attack_id")),
+				int(p1.state_frame)]
+		_dbg_point = _dbg_point or (p1.get("sprite") != null \
+			and p1.get("sprite").get("texture") == TEX_POINT)
+	for suffix in DRILL_INPUTS:
+		var action: String = DRILL_PREFIX + String(suffix)
+		if Input.is_action_just_pressed(action) or Input.is_action_pressed(action):
+			var tag := action + ("↓" if Input.is_action_just_pressed(action) else "·")
+			if not _dbg_actions.has(tag):
+				_dbg_actions.append(tag)
+				if _dbg_actions.size() > 4:
+					_dbg_actions.remove_at(0)
+
+
 func _physics_process(_delta: float) -> void:
+	_debug_actions()
 	ensure_rects()
 	# The attempt counters are BOX counters: J's point/poke runs the shipped light attack but is
 	# not one of the two BOX attempts, so it must not log, count or change the spacing verdict.
@@ -418,7 +470,7 @@ func _physics_process(_delta: float) -> void:
 	if not boxing and _was_boxing:
 		_finish_attempt()
 	_was_boxing = boxing
-	if hold_tick >= 0 and not _held and boxing and combat_tick() >= hold_tick:
+	if hold_tick >= 0 and not _held and combat_tick() >= hold_tick:
 		_held = true
 		p1.set_physics_process(false)
 		p2.set_physics_process(false)
@@ -789,6 +841,18 @@ func _anchor_for(tex: Texture2D, pivot: Vector2, px: float) -> Vector3:
 ## The four HUD lines, in draw order: settings, attempt, result, counts.
 func hud_lines() -> PackedStringArray:
 	var lines := PackedStringArray()
+	var anim := "?"
+	if p1 != null and p1.get("sprite") != null:
+		anim = String(p1.get("sprite").get("animation"))
+	lines.append("DBG key %s · act %s · cmd %s · st %d %s · anim %s/%d" % [_dbg_key,
+		",".join(_dbg_actions), _dbg_cmd, int(p1.state), String(p1.get("_attack_id")), anim,
+		int(p1.state_frame)])
+	lines.append("DBG trace [%s] point %d lightcmd %d · seq %s · hp %d/%d · p2 st %d" % [
+		_dbg_trace, 1 if _dbg_point else 0, 1 if _dbg_light_cmd else 0, _dbg_seq,
+		int(p1.health), int(p1.max_health), int(p2.state)])
+	lines.append("DBG floor %d vy %.0f jump %d guard %d" % [1 if p1.is_on_floor() else 0,
+		p1.velocity.y, 1 if Input.is_action_just_pressed(DRILL_PREFIX + "jump") else 0,
+		1 if Input.is_action_pressed(DRILL_PREFIX + "guard") else 0])
 	lines.append("TIMING A · 333 · 9 startup / 4 active / 18 recovery · painted NIGHT · FX off · RECTS %s"
 		% ("ON" if rects_on else "OFF"))
 	var gap := spacing_px()

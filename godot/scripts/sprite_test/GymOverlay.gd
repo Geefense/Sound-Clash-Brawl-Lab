@@ -54,6 +54,10 @@ const POSE_PHASES := [
 
 var stage: Node = null
 var on: bool = false
+## True while the BOX practice drill's `?rects=1` mode is showing the overlay. Then only the
+## proposals are painted (the review boolean/feet/HUD layers would measure the drill's own
+## drawing in the wrong state), and the defender's measured hurt box joins them.
+var drill_mode: bool = false
 var show_bounds: bool = true
 var show_feet: bool = true
 var show_rear_heel: bool = true
@@ -154,6 +158,113 @@ func _process(_delta: float) -> void:
 		_painter.queue_redraw()
 
 
+# ---------------------------------------------------------------- drill hooks
+## The attack tick the DRILL is on, or the review loop's own tick. One accessor so the palm
+## proposal follows the real combat tick in the drill and the playback tick in the review.
+func _active_tick() -> int:
+	if stage == null:
+		return 0
+	if stage.has_method("overlay_tick"):
+		return int(stage.call("overlay_tick"))
+	return int(stage.get("tick"))
+
+
+## Only the proposals are painted in the drill: Feedback's per-drawing HURT, the palm ATTACK,
+## and the defender's own measured HURT. No review-only layer guesses at the drill's state.
+func _paint_drill(p: Control) -> void:
+	var camera: Camera3D = stage.get("camera")
+	if camera == null or not camera.is_inside_tree():
+		return
+	_ensure_data()
+	var cursor := int(stage.get("_cursor"))
+	var px_sizes: PackedFloat32Array = stage.get("_pixel_sizes")
+	var pivots: Array = stage.get("_pivots")
+	if cursor < 0 or cursor >= px_sizes.size() or cursor >= pivots.size():
+		return
+	var px := px_sizes[cursor]
+	var pivot: Vector2 = pivots[cursor]
+	var root_x := float(stage.get("root_x"))
+	var metrics := _ensure_metrics(cursor)
+	# Feedback's measured HURT for the BOX drawing on screen (the ready stance uses the drill's
+	# own idle art, which is not one of these seven drawings).
+	var idle := stage.has_method("overlay_drill_idle") and bool(stage.call("overlay_drill_idle"))
+	var body: Dictionary = metrics.get("proposed_body", {})
+	if not idle and not body.is_empty():
+		var r := _screen_match(camera, root_x, _canvas_rect(body, px, pivot))
+		p.draw_rect(r, Color(PROPOSED_HURT_COLOUR.r, PROPOSED_HURT_COLOUR.g,
+			PROPOSED_HURT_COLOUR.b, 0.05), true)
+		p.draw_rect(r, PROPOSED_HURT_COLOUR, false, 2.0)
+		var mrect := match_rect(body, px, pivot)
+		_label(p, r.position + Vector2(2, 13),
+			"PROPOSED HURT d%d/7 · %d×%d @ (%d,%d)" % [
+				mini(cursor, 6) + 1, int(round(mrect.size.x)), int(round(mrect.size.y)),
+				int(round(mrect.position.x)), int(round(mrect.position.y))],
+			PROPOSED_HURT_COLOUR, 10)
+	# The defender's own measured HURT, drawn even when no attack is running.
+	if stage.has_method("drill_proposed_defender"):
+		var d: Dictionary = stage.call("drill_proposed_defender")
+		if not d.is_empty():
+			var dr := _screen_match(camera, float(d["root_x"]), d["rect"] as Rect2)
+			p.draw_rect(dr, Color(PROPOSED_HURT_COLOUR.r, PROPOSED_HURT_COLOUR.g,
+				PROPOSED_HURT_COLOUR.b, 0.09), true)
+			p.draw_rect(dr, PROPOSED_HURT_COLOUR, false, 2.0)
+			var drect: Rect2 = d["rect"]
+			_label(p, Vector2(dr.position.x + 2, dr.end.y - 6),
+				"PROPOSED HURT (defender) · %d×%d @ (%d,%d)" % [
+					int(round(drect.size.x)), int(round(drect.size.y)),
+					int(round(drect.position.x)), int(round(drect.position.y))],
+				PROPOSED_HURT_COLOUR, 10)
+	# The palm ATTACK proposal only on the attack's own active ticks.
+	var tick := _active_tick()
+	var startup := int(_box.get("startup", 9))
+	if tick < startup or tick >= startup + int(_box.get("active", 4)):
+		return
+	var props := attack_proposals()
+	if props.is_empty():
+		return
+	var follow_rect: Rect2 = props["fixed"]
+	for entry in props["follow"]:
+		if int(entry["tick"]) == tick:
+			follow_rect = entry["rect"]
+			break
+	var fs := _screen_match(camera, root_x, follow_rect)
+	var xs := _screen_match(camera, root_x, props["fixed"] as Rect2)
+	p.draw_rect(fs, Color(FOLLOW_COLOUR.r, FOLLOW_COLOUR.g, FOLLOW_COLOUR.b, 0.05), true)
+	p.draw_rect(fs, FOLLOW_COLOUR, false, 3.0)
+	_draw_dashed_rect(p, xs, FIXED_COLOUR, 2.0, 7.0)
+	_label(p, fs.position + Vector2(2, 13),
+		"PROPOSED PALM · %d×%d @ (%d,%d) · active ticks %d-%d" % [
+			int(round(follow_rect.size.x)), int(round(follow_rect.size.y)),
+			int(round(follow_rect.position.x)), int(round(follow_rect.position.y)),
+			startup, startup + int(_box.get("active", 4)) - 1],
+		FOLLOW_COLOUR, 10)
+	_label(p, Vector2(xs.position.x + 2, xs.end.y - 5), "PROPOSED FIXED · one palm held",
+		FIXED_COLOUR, 10)
+
+
+## The overlay's own alpha measurement and canvas→match projection, exposed so the drill's
+## `?rects=1` mode uses exactly the numbers this overlay paints (one implementation, no drift).
+func measured_body(tex: Texture2D) -> Dictionary:
+	if tex == null:
+		return {}
+	var m := _cached_measure(tex)
+	var body: Dictionary = m.get("proposed_body", {})
+	return body.duplicate()
+
+
+func palm_rect_for(tex: Texture2D, px: float, pivot: Vector2) -> Rect2:
+	var palm := _palm_for(tex)
+	if palm.is_empty():
+		return Rect2()
+	return _canvas_rect(palm, px, pivot)
+
+
+func match_rect(canvas: Dictionary, px: float, pivot: Vector2) -> Rect2:
+	if canvas.is_empty():
+		return Rect2()
+	return _canvas_rect(canvas, px, pivot)
+
+
 # ---------------------------------------------------------------- live data
 func _ensure_data() -> void:
 	if _data_ready:
@@ -192,13 +303,23 @@ func _ensure_metrics(cursor: int) -> Dictionary:
 	var tex := textures[cursor] as Texture2D
 	if tex == null:
 		return {}
+	_last_metrics = _cached_measure(tex)
+	return _last_metrics
+
+
+## One alpha pass per file, but an EMPTY result is not kept: in the exported Web build a
+## texture can still be undecoded when the drill boots, and caching that empty pass would make
+## every later measurement of the drawing impossible.
+func _cached_measure(tex: Texture2D) -> Dictionary:
 	var key := tex.resource_path.get_file()
 	if key == "":
-		key = "entry_%d" % cursor
-	if not _cache.has(key):
-		_cache[key] = _measure(tex)
-	_last_metrics = _cache[key]
-	return _last_metrics
+		key = str(tex.get_instance_id())
+	if _cache.has(key) and not (_cache[key] as Dictionary).is_empty():
+		return _cache[key]
+	var m := _measure(tex)
+	if not m.is_empty():
+		_cache[key] = m
+	return m
 
 
 ## One alpha-channel pass per drawing, then cached. Reads the drawing the sprite actually
@@ -540,10 +661,11 @@ func _palm_for(tex: Texture2D) -> Dictionary:
 	var key := tex.resource_path.get_file()
 	if key == "":
 		key = str(tex.get_instance_id())
-	if _palm_cache.has(key):
+	if _palm_cache.has(key) and not (_palm_cache[key] as Dictionary).is_empty():
 		return _palm_cache[key]
 	var rect := _measure_palm(tex)
-	_palm_cache[key] = rect
+	if not rect.is_empty():
+		_palm_cache[key] = rect
 	return rect
 
 
@@ -745,6 +867,9 @@ func rear_heel_lock_x() -> float:
 func paint(p: Control) -> void:
 	if not on or stage == null:
 		return
+	if drill_mode:
+		_paint_drill(p)
+		return
 	var camera: Camera3D = stage.get("camera")
 	if camera == null or not camera.is_inside_tree():
 		return
@@ -867,14 +992,13 @@ func _paint_proposed(p: Control, camera: Camera3D, metrics: Dictionary, px: floa
 		p.draw_rect(r, Color(PROPOSED_HURT_COLOUR.r, PROPOSED_HURT_COLOUR.g,
 			PROPOSED_HURT_COLOUR.b, 0.05), true)
 		p.draw_rect(r, PROPOSED_HURT_COLOUR, false, 2.0)
+		var mrect := match_rect(body, px, pivot)
 		_label(p, r.position + Vector2(2, 13),
 			"PROPOSED HURT d%d/7 · %d×%d @ (%d,%d)" % [
-				mini(cursor, 6) + 1, int(round(r.size.x * PX_PER_M)),
-				int(round(r.size.y * PX_PER_M)),
-				int(round((float(body["left"]) - pivot.x) * px * PX_PER_M)),
-				-int(round((pivot.y - float(body["top"])) * px * PX_PER_M))],
+				mini(cursor, 6) + 1, int(round(mrect.size.x)), int(round(mrect.size.y)),
+				int(round(mrect.position.x)), int(round(mrect.position.y))],
 			PROPOSED_HURT_COLOUR, 10)
-	var tick := int(stage.get("tick")) if stage != null else 0
+	var tick := _active_tick()
 	var startup := int(_box.get("startup", 9))
 	if tick < startup or tick >= startup + int(_box.get("active", 4)):
 		return

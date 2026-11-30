@@ -38,9 +38,13 @@ const FIGHTERS := [&"feedback", &"lickshot", &"young_selecta"]
 ## reach of J and I (+39.3 % and +39.1 % of hitbox_size.x). Every frame count, damage, chip damage,
 ## hitstun, knockback and knockdown value is still checked field by field against literals in
 ## `headless_roster_check`, which is the stronger guard; this hash simply pins the new file.
+# BaseFighter.gd gained one inert hook for the drill's `?rects=1` proposal: `hurt_override`
+# (empty in every match) lets the gym paint/probe the stationary defender's measured HURT.
+# No frame table, damage, hitstun, hitstop or BOX value changed; the other 443 checks cover
+# those numbers directly.
 const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
-		"fb6565d5820df89f2c7f5676b6a97491f5f2b0b3a5b265611d2315dc1e447b17",
+		"2676689a8c0bbecb722267229cf899c840d7531b8bec75b397164fa5db00cd9c",
 	"res://scripts/fighters/FighterRoster.gd":
 		"25b9d82111e6ebacb4cfa02561ce85fc0b2953f5f16e76e43e954dc0c2ac6adb",
 }

@@ -985,10 +985,14 @@ func toggle_overlay() -> void:
 
 
 func set_overlay(value: bool) -> void:
-	if drill_on:
+	# The drill is a real-combat view, so it refuses the review overlay — unless its own
+	# `?rects=1` proposal mode is on, where the overlay is the only way to see the measured
+	# HURT/palm rects. With the proposals off this is the da93fcc refusal, unchanged.
+	if drill_on and not (drill != null and bool(drill.get("rects_on"))):
 		value = false
 	overlay_on = value
 	if overlay != null:
+		overlay.drill_mode = drill_on
 		overlay.set_on(value)
 	if hud != null:
 		hud.refresh()
@@ -1436,9 +1440,13 @@ func capture_sheet() -> void:
 	var cells: Array[Image] = []
 	var width := 0
 	for i in _textures.size():
+		# `get_image()` hands back the texture's OWN image; resizing it in place would shrink
+		# every later alpha measurement of that drawing (the overlay measured 107x160 instead
+		# of 1024x1536 after a contact sheet). The sheet works on a copy.
 		var img := _textures[i].get_image()
 		if img == null or img.is_empty():
 			continue
+		img = img.duplicate()
 		var scale := float(cell_h) / float(img.get_height())
 		var w := maxi(int(round(float(img.get_width()) * scale)), 1)
 		img.resize(w, cell_h, Image.INTERPOLATE_NEAREST)
@@ -2459,6 +2467,44 @@ func drill_reset() -> void:
 		drill.reset_drill()
 
 
+## The drill's PROPOSED RECTS switch (button or P). Drill only: the review loop never sets it.
+func drill_toggle_rects() -> void:
+	if drill == null:
+		return
+	drill.toggle_rects()
+	if overlay != null:
+		overlay.drill_mode = true
+		if bool(drill.get("rects_on")) and overlay_on:
+			overlay.set_on(true)
+		elif not bool(drill.get("rects_on")) and overlay_on:
+			set_overlay(false)
+	if hud != null:
+		hud.refresh()
+
+
+## The attack tick the drill's real BOX is on, or the review loop's own tick. The overlay's
+## palm proposal follows the drill's combat tick instead of the frozen playback clock.
+func overlay_tick() -> int:
+	if drill != null:
+		return int(drill.call("combat_tick"))
+	return tick
+
+
+func overlay_drill_idle() -> bool:
+	return drill != null and bool(drill.call("is_idle_drawing"))
+
+
+## The defender's measured HURT box, in match px relative to its own root, with the world x
+## the overlay needs to project it. Empty unless the drill's proposal switch is on.
+func drill_proposed_defender() -> Dictionary:
+	if drill == null:
+		return {}
+	var rect: Rect2 = drill.call("defender_proposed_rect")
+	if rect.size.x <= 0.0:
+		return {}
+	return {"rect": rect, "root_x": float(drill.call("defender_proposed_world_x"))}
+
+
 func _web_search_query() -> String:
 	if not OS.has_feature("web"):
 		return ""
@@ -2551,6 +2597,22 @@ static func drill_query(search_query: String) -> bool:
 	return false
 
 
+## `?rects=1` — the drill's proposed HURT/palm rects. Drill only and OFF by default; only the
+## exact value counts, so `rects=0` or a near miss leaves the shipped drill untouched.
+static func rects_query(search_query: String) -> bool:
+	var query := search_query.strip_edges()
+	if query.begins_with("?"):
+		query = query.substr(1)
+	if query == "":
+		return false
+	for pair in query.split("&", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() != 2 or parts[0].uri_decode() != "rects":
+			continue
+		return parts[1].uri_decode() == "1"
+	return false
+
+
 ## `?sprite=1&shot=night_painted&play=1` — plays instead of holding. Same strict parse as the other
 ## gates: only the exact value counts, so `play=0` or a near miss keeps the still.
 static func play_query(search_query: String) -> bool:
@@ -2597,6 +2659,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match key.keycode:
 			KEY_R:
 				drill_reset()
+			KEY_P:
+				drill_toggle_rects()
 			KEY_O:
 				toggle_hud()
 			_:

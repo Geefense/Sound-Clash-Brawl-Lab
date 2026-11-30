@@ -2476,6 +2476,7 @@ func _check_drill(stage) -> void:
 	_collect_buttons(panel, buttons)
 	var touch_box := false
 	var touch_reset := false
+	var touch_rects := false
 	var texts: PackedStringArray = PackedStringArray()
 	for b in buttons:
 		var text := (b as Button).text
@@ -2484,8 +2485,11 @@ func _check_drill(stage) -> void:
 			touch_box = true
 		if text.contains("SPACING") and text.contains("[R]"):
 			touch_reset = true
-	_check(buttons.size() == 2 and touch_box and touch_reset,
-		"BOX and Reset / Change spacing are both on-screen buttons (%s)" % " | ".join(texts))
+		if text.contains("RECTS") and text.contains("[P]"):
+			touch_rects = true
+	_check(buttons.size() == 3 and touch_box and touch_reset and touch_rects,
+		"BOX, Reset / Change spacing and Proposed rects are on-screen buttons (%s)"
+			% " | ".join(texts))
 
 	# Attempt 1: in reach, so the shipped hitbox and hurtbox overlap.
 	_check(await _wait_until(drill, "is_ready", 120),
@@ -2685,6 +2689,89 @@ func _check_drill(stage) -> void:
 	_check(await _wait_until(drill, "is_ready", 120)
 		and is_equal_approx(float(drill.call("spacing_px")), 160.0),
 		"the drill is left on attempt 1 at 160 px")
+
+	# ---- PROPOSED RECTS (`&rects=1`), drill only --------------------------------------------
+	print("\n-- drill proposed rects (&rects=1) --")
+	_check(bool(stage.call("rects_query", "?sprite=1&shot=night_painted&drill=1&rects=1"))
+		and not bool(stage.call("rects_query", "?rects=0"))
+		and not bool(stage.call("rects_query", "?rects=on"))
+		and not bool(stage.call("rects_query", "")),
+		"`rects` takes only the exact value 1; OFF is the boot state")
+	var off_probe: Dictionary = drill.call("probe")
+	_check(off_probe["rects"]["on"] == false
+		and is_equal_approx(float(off_probe["spacing_px"]), 160.0)
+		and (off_probe["attack_rect"] as Rect2) == Rect2(Vector2(42, -152), Vector2(108, 54))
+		and p2.hurt_override == Rect2() and p1.hurt_override == Rect2(),
+		"switched off, the drill keeps the shipped 108x54 BOX rect, the 60x160 hurt box and 160/196 px")
+	drill.call("toggle_rects")
+	_check(await _wait_until(drill, "is_ready", 120),
+		"the rects switch re-marks both fighters and they settle")
+	var on_probe: Dictionary = drill.call("probe")
+	var report: Dictionary = on_probe["rects"]
+	var palm: Rect2 = report["palm"]
+	var defender: Rect2 = report["defender"]
+	_check(bool(report["on"]), "the drill's own button / P turns the proposed rects on")
+	_check(absf(palm.position.x - 102.19) < 0.5 and absf(palm.position.y + 214.11) < 0.5
+		and absf(palm.size.x - 61.05) < 0.5 and absf(palm.size.y - 84.05) < 0.5,
+		"the drill's ATTACK is the measured palm: 61x84 at (102.19, -214.11) match px")
+	_check((on_probe["attack_rect"] as Rect2) == palm,
+		"the live BOX hitbox is the palm rect, not the shipped 108x54 (drill only)")
+	_check(absf(defender.position.x + 63.70) < 0.6 and absf(defender.position.y + 215.88) < 0.6
+		and absf(defender.size.x - 106.61) < 0.6 and absf(defender.size.y - 215.88) < 0.6,
+		"the defender's HURT is measured from its own alpha: %.2fx%.2f at (%.2f, %.2f)"
+			% [defender.size.x, defender.size.y, defender.position.x, defender.position.y])
+	_check(is_equal_approx((p2.hurt_override as Rect2).size.y, defender.size.y)
+		and p2.hurt_rect().size == defender.size,
+		"the defender's live hurt_rect() is that sprite box, head-high to the same height as the palm")
+	_check(float(report["overlap_pct"]) >= 50.0
+		and absf(float(report["overlap_pct"]) - 60.0) < 0.5,
+		"attempt 1's spacing puts %.1f%% of the palm's area on the defender (>= 50%%)"
+			% float(report["overlap_pct"]))
+	_check(absf(float(report["margin_px"]) - 24.0) < 0.5,
+		"attempt 2's spacing leaves a %.1f px margin past the palm's far edge (>= 20 px)"
+			% float(report["margin_px"]))
+	_check(is_equal_approx(float(on_probe["spacing_px"]), float(report["hit_px"]))
+		and bool(on_probe["would_land"]),
+		"the palm lands at the %.2f px HIT spacing" % float(report["hit_px"]))
+	drill.call("press_box")
+	_check(await _wait_until(drill, "is_attempt_done", 240), "the palm-ruled BOX resolves")
+	on_probe = drill.call("probe")
+	var palm_log: Array = on_probe["log"]
+	var first_hurt: Rect2 = Rect2()
+	for entry in palm_log:
+		if int(entry["state"]) == BaseFighter.State.ATTACK_ACTIVE:
+			first_hurt = entry["hurt_p1"]
+			break
+	_check(String(on_probe["result"]) == "LANDED" and int(on_probe["attempt_hits"]) == 1
+		and int(on_probe["attempt_damage"]) == 15 and int(on_probe["max_hitstop"]) == 6,
+		"a head-height palm lands: 1 hit, the shipped 15 damage and 6-tick hitstop")
+	_check(absf(first_hurt.size.x - 175.18) < 0.6 and absf(first_hurt.size.y - 215.44) < 0.6,
+		"Feedback's own HURT follows the drawing on screen (contact %.2fx%.2f)"
+			% [first_hurt.size.x, first_hurt.size.y])
+	drill.call("reset_drill")
+	_check(await _wait_until(drill, "is_ready", 120),
+		"Reset moves to the clean-miss spacing")
+	on_probe = drill.call("probe")
+	_check(is_equal_approx(float(on_probe["spacing_px"]), float(report["miss_px"]))
+		and not bool(on_probe["would_land"]),
+		"the palm is a clean miss at the %.2f px MISS spacing" % float(report["miss_px"]))
+	drill.call("press_box")
+	_check(await _wait_until(drill, "is_attempt_done", 240), "the missed palm BOX resolves")
+	on_probe = drill.call("probe")
+	_check(String(on_probe["result"]) == "MISS" and int(on_probe["attempt_hits"]) == 0
+		and p2.health == p2.max_health,
+		"the defender is untouched at the miss spacing, with a 24 px margin")
+
+	# The switch is drill-only and reversible: off restores the shipped rect exactly.
+	drill.call("toggle_rects")
+	_check(await _wait_until(drill, "is_ready", 120),
+		"switching the proposed rects off re-marks the drill")
+	var back: Dictionary = drill.call("probe")
+	_check(not bool(back["rects"]["on"])
+		and (back["attack_rect"] as Rect2) == Rect2(Vector2(42, -152), Vector2(108, 54))
+		and p2.hurt_override == Rect2() and p1.hurt_override == Rect2()
+		and is_equal_approx(float(back["spacing_px"]), 160.0),
+		"off restores the shipped 108x54 BOX, the 60x160 hurt box and 160 px exactly")
 
 
 func _tick() -> void:

@@ -68,6 +68,10 @@ class Command:
 @export var gravity: float = 2800.0            # [TODO] still to be ported from TS
 @export var stand_size: Vector2 = Vector2(60, 160)
 @export var crouch_size: Vector2 = Vector2(60, 96)
+## Drill-only sprite-based hurt box (`?rects=1` in the BOX practice drill). EMPTY everywhere
+## else, so the match and every normal drill still read the shipped stand/crouch rectangle;
+## the drill sets it from the drawing's own alpha and clears it when the switch is off.
+var hurt_override: Rect2 = Rect2()
 
 ## Roster identity (AGENTS.md §9 backlog item B1). The FSM, move table and beat hooks are
 ## shared; FighterRoster only supplies this fighter's numbers and sprite frames.
@@ -961,6 +965,9 @@ func _hitbox_rect() -> Rect2:
 
 ## Body rectangle opponents can hit. Simulation shape, independent of the sprite.
 func hurt_rect() -> Rect2:
+	# The drill's proposed sprite box wins while it is set; it is empty by default.
+	if hurt_override.size.x > 0.0 and hurt_override.size.y > 0.0:
+		return Rect2(global_position + hurt_override.position, hurt_override.size)
 	# A low-profile move (Likkle Moore's footwork sweep) ducks the whole hurtbox for the
 	# committed window, so a high jab whiffs over him while the sweep trips the opponent.
 	var low := state == State.CROUCH or (state in [State.ATTACK_STARTUP, State.ATTACK_ACTIVE,

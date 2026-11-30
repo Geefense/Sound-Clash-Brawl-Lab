@@ -47,6 +47,7 @@ var _drill_attempt: Label = null
 var _drill_result: Label = null
 var _drill_counts: Label = null
 var _drill_mode: bool = false
+var _drill_rects: Button = null
 ## PART W: the gym overlay's five layer switches. The panel exists only while the overlay is
 ## on; the master button lives in the review grid, so the HUD stays unchanged when it is off.
 var _overlay_panel: PanelContainer = null
@@ -307,6 +308,8 @@ func _build_drill_panel(root: Control) -> void:
 	column.add_child(stack)
 	stack.add_child(_drill_button("THROW THE BOX   [K]", true, _on_drill_box, 450.0))
 	stack.add_child(_drill_button("RESET / CHANGE SPACING   [R]", false, _on_drill_reset, 450.0))
+	_drill_rects = _drill_button("PROPOSED RECTS: OFF   [P]", false, _on_drill_rects, 450.0)
+	stack.add_child(_drill_rects)
 
 
 func _drill_button(text: String, primary: bool, handler: Callable, width: float) -> Button:
@@ -334,6 +337,18 @@ func _on_drill_box() -> void:
 func _on_drill_reset() -> void:
 	if stage != null:
 		stage.call("drill_reset")
+
+
+func _on_drill_rects() -> void:
+	if stage != null:
+		stage.call("drill_toggle_rects")
+
+
+## The drill switch's own label, rewritten by the drill's refresh (never per frame).
+func set_drill_rects(on: bool) -> void:
+	if _drill_rects != null:
+		_drill_rects.text = "PROPOSED RECTS: %s   [P]" % _on_off(on)
+		_drill_rects.add_theme_color_override("font_color", GOLD if on else INK)
 
 
 ## The overlay's own touch panel. It sits clear of the review panel and the VU strip, and it

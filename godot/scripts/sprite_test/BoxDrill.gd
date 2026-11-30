@@ -55,6 +55,15 @@ const START_X := 640.0
 const IN_REACH_PX := 160.0
 const OUT_OF_REACH_PX := 196.0
 
+## ---- PROPOSED RECTS (`?rects=1`, drill only; OFF by default) -------------------------------
+## The switch swaps the shipped BOX attack rect for the measured palm and gives the defender a
+## hurt box from its own drawing's alpha. Damage, hitstun, hitstop and the 9 / 4 / 18 window do
+## not change; with the switch off nothing here is applied and the drill is the da93fcc drill.
+## The two spacings are re-derived from the measured rects so the palm lands with at least half
+## its area on the defender at attempt 1 and misses by a clear margin at attempt 2.
+const RECTS_HIT_OVERLAP := 0.60
+const RECTS_MISS_MARGIN := 24.0
+
 ## The aligned pack's own grounding (the manifest's 1536 x 1024 canvas, 488 px standing figure,
 ## anchor row 900) — the same one-pixel-scale-per-art-set rule the preview loop documents.
 const PACK_FIGURE_PX := 488.0
@@ -129,6 +138,29 @@ var _drawings: Array = []
 ## Which spacing the next attempt starts from. FALSE = in reach (attempt 1).
 var _out_of_reach: bool = false
 
+## `?rects=1` / the drill's HUD button. OFF at boot, so a plain drill link is unchanged.
+var rects_on: bool = false
+## The shipped BOX rect, kept aside so switching the proposals off restores it exactly.
+var _shipped_strong: Dictionary = {}
+## One measured HURT rect per BOX drawing (index-aligned with `_drawings`), in match px
+## relative to Feedback's root, measured from that drawing's own alpha by the overlay.
+var _hurt_rects: Array = []
+## The palm's proposed ATTACK rect (middle of the palm to the fingertips) and the defender's
+## own measured HURT rect, both match px relative to their fighter's root.
+var _palm_rect: Rect2 = Rect2()
+var _defender_rect: Rect2 = Rect2()
+## The two spacings `&rects=1` uses; recomputed from the measured rects at boot.
+var _rects_hit_px: float = IN_REACH_PX
+var _rects_miss_px: float = OUT_OF_REACH_PX
+## The Web export can still be decoding a texture when the drill boots, so a boot-time
+## measurement may come back empty. Retrying is throttled and stops as soon as one pass has
+## every rect; the headless/editor run measures on the first pass.
+var _rect_try_tick: int = -1000
+## QA-only `?hold=<tick>`: freeze both fighters the moment the BOX reaches that tick so a
+## capture can be taken on the contact frame. Off (−1) by default; the drill is unchanged.
+var hold_tick: int = -1
+var _held: bool = false
+
 var _throws: int = 0
 var _landed: int = 0
 var _misses: int = 0
@@ -162,6 +194,13 @@ func _ready() -> void:
 	_build_defender_visual()
 	_build_rear_shadow()
 	get_tree().physics_frame.connect(_flush_queued_press)
+	var query: String = stage.call("_web_search_query")
+	rects_on = bool(stage.get_script().rects_query(query))
+	for pair in query.trim_prefix("?").split("&", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() == 2 and parts[0].uri_decode() == "hold":
+			hold_tick = int(parts[1].uri_decode())
+	_apply_rects(false)
 	_reset_marks()
 
 
@@ -285,12 +324,24 @@ func _attempt_ticks_clear() -> void:
 func press_box() -> void:
 	if not is_ready():
 		return
+	ensure_rects()
 	if p1.state == BaseFighter.State.ATTACK_STARTUP or p1.state == BaseFighter.State.ATTACK_ACTIVE:
 		return
 	_queued_press = true
 
 
+func _release_hold() -> void:
+	if not _held:
+		return
+	_held = false
+	if p1 != null:
+		p1.set_physics_process(true)
+	if p2 != null:
+		p2.set_physics_process(true)
+
+
 func reset_drill() -> void:
+	_release_hold()
 	_out_of_reach = not _out_of_reach
 	_reset_marks()
 
@@ -316,6 +367,8 @@ func _release_press() -> void:
 
 
 func spacing_target_px() -> float:
+	if rects_on:
+		return _rects_miss_px if _out_of_reach else _rects_hit_px
 	return OUT_OF_REACH_PX if _out_of_reach else IN_REACH_PX
 
 
@@ -342,12 +395,19 @@ func is_ready() -> bool:
 		and p1.is_on_floor() and not _attempt_active
 
 
+## True while the ready stance (or the point) is on screen: the overlay paints no measured
+## BOX HURT box then, because the stage cursor is parked on drawing 0, not on that stance.
+func is_idle_drawing() -> bool:
+	return _drawn_index == IDLE_DRAWING
+
+
 func is_attempt_done() -> bool:
 	return _attempt_serial > 0 and not _attempt_active and _result != ""
 
 
 # ---------------------------------------------------------------- tick
 func _physics_process(_delta: float) -> void:
+	ensure_rects()
 	# The attempt counters are BOX counters: J's point/poke runs the shipped light attack but is
 	# not one of the two BOX attempts, so it must not log, count or change the spacing verdict.
 	var attack_id: StringName = p1.get("_attack_id")
@@ -358,6 +418,10 @@ func _physics_process(_delta: float) -> void:
 	if not boxing and _was_boxing:
 		_finish_attempt()
 	_was_boxing = boxing
+	if hold_tick >= 0 and not _held and boxing and combat_tick() >= hold_tick:
+		_held = true
+		p1.set_physics_process(false)
+		p2.set_physics_process(false)
 
 	_update_feedback()
 	_update_defender()
@@ -421,6 +485,8 @@ func _log_tick() -> void:
 		"defender_health": p2.health,
 		"defender_drawing": _defender_texture_name(),
 		"defender_sprite_x": defender_sprite.position.x if defender_sprite != null else 0.0,
+		"hurt_p1": p1.hurt_override if p1 != null else Rect2(),
+
 	})
 	_log_ticks += 1
 
@@ -451,6 +517,149 @@ func drawing_for_tick(tick: int) -> int:
 		if tick >= int(_drawings[i]["start"]):
 			found = i
 	return found
+
+
+## The switch, read at boot and toggled from the drill's own button / P. It is only allowed
+## between attempts, so a live attack can never have its rect changed under it.
+func _rects_measured() -> bool:
+	return _palm_rect.size.x > 0.0 and _defender_rect.size.x > 0.0 \
+		and _hurt_rects.size() > 5 and (_hurt_rects[5] as Rect2).size.x > 0.0
+
+
+## Measure the rects once the drawings can actually be read. Called from the drill's own
+## tick; a failed pass waits 20 ticks before trying again.
+func ensure_rects() -> void:
+	if not rects_on or p1 == null or _rects_measured():
+		return
+	var now := Engine.get_physics_frames()
+	if now - _rect_try_tick < 20:
+		return
+	_rect_try_tick = now
+	_apply_rects(false)
+	# A boot-time pass can come back partial (the Web build may still be decoding the
+	# drawings) and leave the defender on the fallback spacing. Once the rects are real, put
+	# the marks where the measured values say, but never move a running attempt.
+	if _rects_measured() and not _attempt_active and is_ready():
+		_reset_marks()
+		_refresh_hud()
+
+
+func toggle_rects() -> void:
+	if p1 == null or _attempt_active or p1.state in [BaseFighter.State.ATTACK_STARTUP,
+			BaseFighter.State.ATTACK_ACTIVE, BaseFighter.State.ATTACK_RECOVERY]:
+		return
+	rects_on = not rects_on
+	_apply_rects(true)
+	_refresh_hud()
+
+
+## Measure once, then apply (or clear) the drill-only overrides. With the switch OFF the shipped
+## BOX rect is put back from `_shipped_strong` and both overrides are empty, so the drill is
+## exactly the da93fcc drill.
+func _apply_rects(re_mark: bool) -> void:
+	# Measure once, at boot: the imported texture's decoded image is the full drawing then, and
+	# the rects cannot change afterwards. A toggle only re-applies those measured values.
+	if _hurt_rects.is_empty() or _palm_rect.size.x <= 0.0 or _defender_rect.size.x <= 0.0:
+		_measure_rects()
+	if p1 != null and p1.attacks.has(&"strong"):
+		var hit: Dictionary = p1.attacks[&"strong"]
+		if rects_on and _palm_rect.size.x > 0.0:
+			hit["hitbox_size"] = _palm_rect.size
+			hit["hitbox_pos"] = _palm_rect.position + _palm_rect.size * 0.5
+		else:
+			hit["hitbox_size"] = _shipped_strong.get("hitbox_size", Vector2(108, 54))
+			hit["hitbox_pos"] = _shipped_strong.get("hitbox_pos", Vector2(96, -125))
+	if p2 != null:
+		p2.hurt_override = _defender_rect if rects_on else Rect2()
+	_sync_actor_hurt()
+	if re_mark:
+		_out_of_reach = false
+		_reset_marks()
+
+
+## One alpha pass per drawing through the overlay's own measurement (its cache is keyed by
+## file), projected with each drawing's authored scale and pivot. The palm comes from the
+## delivery drawing, not the graded copy, so the skin run is measured on the same pixels the
+## overlay measured the proposal on.
+func _measure_rects() -> void:
+	_hurt_rects.clear()
+	_palm_rect = Rect2()
+	_defender_rect = Rect2()
+	if p1 != null and _shipped_strong.is_empty():
+		_shipped_strong = (p1.attacks[&"strong"] as Dictionary).duplicate(true)
+	var overlay = stage.get("overlay")
+	if overlay == null or stage == null:
+		return
+	var textures: Array = stage.get("_textures")
+	var pivots: Array = stage.get("_pivots")
+	var sizes: PackedFloat32Array = stage.get("_pixel_sizes")
+	for i in _drawings.size():
+		if i >= textures.size() or i >= pivots.size() or i >= sizes.size():
+			_hurt_rects.append(Rect2())
+			continue
+		var body: Dictionary = overlay.call("measured_body", textures[i] as Texture2D)
+		var hurt: Rect2 = overlay.call("match_rect", body, float(sizes[i]), pivots[i])
+		_hurt_rects.append(hurt)
+	var defender_body: Dictionary = overlay.call("measured_body", TEX_IDLE_NIGHT)
+	_defender_rect = overlay.call("match_rect", defender_body, PACK_PIXEL_SIZE, PACK_PIVOT)
+	var contact := drawing_for_tick(int((p1.attacks[&"strong"] as Dictionary).get("startup", 9)))
+	if contact >= 0 and contact < textures.size() and contact < pivots.size() and contact < sizes.size():
+		_palm_rect = overlay.call("palm_rect_for", textures[contact] as Texture2D,
+			float(sizes[contact]), pivots[contact])
+	# The two spacings the measured rects ask for. HIT puts 60 % of the palm's width (its whole
+	# height) on the defender; MISS leaves a 24 px gap past the fingertips, over the 20 px ask.
+	if _palm_rect.size.x > 0.0 and _defender_rect.size.x > 0.0:
+		var def_left := _defender_rect.position.x
+		_rects_hit_px = snappedf(_palm_rect.end.x - def_left - _palm_rect.size.x * RECTS_HIT_OVERLAP, 0.01)
+		_rects_miss_px = snappedf(_palm_rect.end.x - def_left + RECTS_MISS_MARGIN, 0.01)
+
+
+## Feedback's own HURT is the measured box of the drawing on screen while the proposals are on;
+## with the switch off it is cleared and `hurt_rect()` reads the shipped 60 x 160 again.
+func _sync_actor_hurt() -> void:
+	if p1 == null:
+		return
+	if rects_on and _drawn_index >= 0 and _drawn_index < _hurt_rects.size():
+		p1.hurt_override = _hurt_rects[_drawn_index]
+	else:
+		p1.hurt_override = Rect2()
+
+
+## How much of the palm's own area sits on the defender's hurt box at attempt 1's authored
+## marks (not after a knockback), and the gap past its far edge at attempt 2.
+func rects_report() -> Dictionary:
+	var overlap := 0.0
+	var margin := 0.0
+	if _palm_rect.size.x > 0.0 and _defender_rect.size.x > 0.0:
+		var def_left_a := _rects_hit_px + _defender_rect.position.x
+		var overlap_w := maxf(0.0, _palm_rect.end.x - def_left_a)
+		var top := maxf(_palm_rect.position.y, _defender_rect.position.y)
+		var bottom := minf(_palm_rect.end.y, _defender_rect.end.y)
+		var overlap_h := maxf(0.0, bottom - top)
+		overlap = 100.0 * overlap_w * overlap_h / maxf(_palm_rect.size.x * _palm_rect.size.y, 0.001)
+		margin = (_rects_miss_px + _defender_rect.position.x) - _palm_rect.end.x
+	return {
+		"on": rects_on, "hit_px": _rects_hit_px, "miss_px": _rects_miss_px,
+		"palm": _palm_rect, "defender": _defender_rect, "hurt": _hurt_rects.duplicate(),
+		"overlap_pct": overlap, "margin_px": margin,
+	}
+
+
+func defender_proposed_rect() -> Rect2:
+	return _defender_rect if rects_on else Rect2()
+
+
+func defender_proposed_world_x() -> float:
+	return world_x(p2) if p2 != null else 0.0
+
+
+## The BOX hitbox as match space relative to Feedback (the live data, after any override).
+func _attack_rect() -> Rect2:
+	if p1 == null or not p1.attacks.has(&"strong"):
+		return Rect2()
+	var size: Vector2 = p1.attacks[&"strong"]["hitbox_size"]
+	var pos: Vector2 = p1.attacks[&"strong"]["hitbox_pos"]
+	return Rect2(pos - size * 0.5, size)
 
 
 func _update_feedback() -> void:
@@ -490,6 +699,7 @@ func _update_feedback() -> void:
 		# entry stands on the planted rear Clarks, which is the ready stance's shadow too.
 		stage.set("_cursor", 0)
 		stage.set("_frame_age", 0.0)
+	_sync_actor_hurt()
 	stage.call("_apply_contact_shadow")
 	_apply_rear_contact_shadow(-1 if pointing else tick)
 
@@ -579,7 +789,8 @@ func _anchor_for(tex: Texture2D, pivot: Vector2, px: float) -> Vector3:
 ## The four HUD lines, in draw order: settings, attempt, result, counts.
 func hud_lines() -> PackedStringArray:
 	var lines := PackedStringArray()
-	lines.append("TIMING A · 333 · 9 startup / 4 active / 18 recovery · painted NIGHT · FX off")
+	lines.append("TIMING A · 333 · 9 startup / 4 active / 18 recovery · painted NIGHT · FX off · RECTS %s"
+		% ("ON" if rects_on else "OFF"))
 	var gap := spacing_px()
 	var attempt := "1 OF 2 · IN REACH"
 	if is_equal_approx(gap, OUT_OF_REACH_PX):
@@ -598,7 +809,13 @@ func hud_lines() -> PackedStringArray:
 			lines.append("MISS · follow-through completed · Reset to bring attempt 1 back")
 		_:
 			lines.append("READY · press K to throw the BOX" if is_ready() else "SETTLING…")
-	lines.append("THROWS %d · LANDED %d · MISS %d · one hit per landed BOX" % [_throws, _landed, _misses])
+	if rects_on:
+		var report := rects_report()
+		lines.append("THROWS %d · L %d · M %d · palm %d×%d · %.0f%% on defender · miss margin %.1f px" % [
+			_throws, _landed, _misses, int(round(_palm_rect.size.x)), int(round(_palm_rect.size.y)),
+			float(report["overlap_pct"]), float(report["margin_px"])])
+	else:
+		lines.append("THROWS %d · LANDED %d · MISS %d · one hit per landed BOX" % [_throws, _landed, _misses])
 	return lines
 
 
@@ -608,6 +825,8 @@ func _refresh_hud() -> void:
 	var hud = stage.get("hud")
 	if hud != null and hud.has_method("refresh_drill"):
 		hud.call("refresh_drill", hud_lines())
+		if hud.has_method("set_drill_rects"):
+			hud.call("set_drill_rects", rects_on)
 
 
 ## Everything the headless suite reads, in one call.
@@ -625,6 +844,10 @@ func probe() -> Dictionary:
 		"spacing_px": spacing_px(),
 		"would_land": hitbox_would_land(),
 		"ready": is_ready(),
+		"rects": rects_report(),
+		"hurt_p1": p1.hurt_rect() if p1 != null else Rect2(),
+		"hurt_p2": p2.hurt_rect() if p2 != null else Rect2(),
+		"attack_rect": _attack_rect(),
 		"drill_on": true,
 		"log": _attempt_log.duplicate(),
 	}

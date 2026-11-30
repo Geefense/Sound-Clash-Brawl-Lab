@@ -135,6 +135,7 @@ func _run() -> void:
 	await _check_speaker_walls(stage)
 	await _check_led_vu(stage)
 	await _check_controls(stage)
+	await _check_overlay(stage)
 	await _check_capture(stage)
 	await _check_drill(stage)
 
@@ -2198,6 +2199,158 @@ func _alpha_bbox(img: Image, threshold: float) -> Rect2i:
 ## then a reset just outside reach for a clean miss with the follow-through completing, then the
 ## same two attempts again. No GPU: this proves state, timing, geometry and the drawing table,
 ## not the rendered pixels.
+## The gym overlay (PART W): OFF at boot, one master switch, five independent layers, the live
+## `BaseFighter` box data, both drawings' feet measured from their own alpha, and a rear-heel
+## line that does not move when the pose is stepped. There is no GPU here, so this proves the
+## data and state the painter uses, never the rendered lines.
+func _check_overlay(stage) -> void:
+	print("\n-- gym overlay (U / &overlay=1) --")
+	var overlay = stage.get("overlay")
+	_check(overlay != null and overlay is CanvasLayer,
+		"the gym overlay is its own CanvasLayer, built beside the preview")
+	if overlay == null:
+		return
+	var state: Dictionary = stage.call("overlay_state")
+	_check(state.get("on", true) == false and not (overlay as CanvasLayer).visible,
+		"the overlay is OFF and draws nothing at boot")
+	var layers: Dictionary = state.get("layers", {})
+	_check(layers.size() == 5 and bool(layers.get("bounds", false)) and bool(layers.get("feet", false))
+		and bool(layers.get("rear_heel", false)) and bool(layers.get("soles", false))
+		and bool(layers.get("pose_hud", false)),
+		"all five layers default ON for the first look: bounds, feet, rear heel, soles, pose HUD")
+	_check(bool(state.get("painter", false)), "the overlay owns a painter control")
+
+	stage.call("still_at", 2)
+	stage.call("set_overlay", true)
+	state = stage.call("overlay_state")
+	_check(bool(state.get("on")) and (overlay as CanvasLayer).visible,
+		"U / the HUD button turns the overlay on")
+	_check(bool(state.get("data_ready")), "the box data is read at enable time")
+	_check((state.get("body_size") as Vector2) == Vector2(60, 160)
+		and (state.get("body_pos") as Vector2) == Vector2(0, -80),
+		"the collision rectangle is the shipped Body shape (60×160 at y −80)")
+	_check((state.get("stand_size") as Vector2) == Vector2(60, 160)
+		and (state.get("crouch_size") as Vector2) == Vector2(60, 96),
+		"the hurt rectangle is the live `hurt_rect()` size (stand 60×160)")
+	var box: Dictionary = state.get("box", {})
+	_check(int(box.get("startup", 0)) == 9 and int(box.get("active", 0)) == 4
+		and int(box.get("recovery", 0)) == 18,
+		"the attack window is the shipped BOX 9 / 4 / 18")
+	_check((box.get("hitbox_size") as Vector2) == Vector2(108, 54)
+		and (box.get("hitbox_pos") as Vector2) == Vector2(96, -125),
+		"the attack rectangle is the shipped BOX 108×54 at (96, −125)")
+	_check(state.get("attack_active", true) == false,
+		"tick 2 is startup: no active attack rectangle is drawn")
+	var tick2: Dictionary = state.get("metrics", {})
+	_check(String(tick2.get("file", "")) == "box_01_knee_lift_lean100.png",
+		"tick 2 measures the drawing on screen (%s)" % tick2.get("file"))
+	var feet2: Array = tick2.get("feet", [])
+	_check(feet2.size() == 2, "two separate feet were found in the drawing (the cord is dropped)")
+	if feet2.size() == 2:
+		var rear: Dictionary = tick2.get("rear", {})
+		var lead: Dictionary = tick2.get("lead", {})
+		_check(int(rear.get("low", 0)) == 1406 and int(rear.get("x_min", 0)) == 371,
+			"the rear sole is the planted Clarks at row 1406, heel column 371")
+		_check(int(lead.get("low", 0)) == 1101,
+			"the lifted lead sole is at row 1101 — the gap the sole line exposes")
+		_check(float(tick2.get("hat_x", 0)) > float(rear.get("x_min", 0))
+			and float(tick2.get("hat_x", 0)) < float(lead.get("x_max", 0)),
+			"the hat landmark sits inside the feet's span (%0.1f px)" % float(tick2.get("hat_x", 0)))
+		_check(float(tick2.get("shoulder_x", 0)) > 0.0,
+			"the shoulder landmark was measured (%0.1f px)" % float(tick2.get("shoulder_x", 0)))
+	var lock := float(state.get("rear_heel_lock_x", 0.0))
+	_check(not is_zero_approx(lock), "enabling the overlay locks the rear-heel line")
+
+	# Stepping must not drag the line: the pose changes, the lock does not.
+	stage.call("still_at", 5)
+	state = stage.call("overlay_state")
+	_check(int(stage.get("tick")) == 9 and state.get("attack_active", false) == true,
+		"tick 9 is the first active tick: the attack rectangle is now drawn")
+	_check(is_equal_approx(float(state.get("rear_heel_lock_x", 0.0)), lock),
+		"stepping from tick 2 to tick 9 leaves the rear-heel line fixed")
+	var tick9: Dictionary = state.get("metrics", {})
+	_check(String(tick9.get("file", "")) == "box_04_contact.png",
+		"tick 9 measures the palm-contact drawing")
+	var feet9: Array = tick9.get("feet", [])
+	_check(feet9.size() == 2 and int((tick9.get("rear", {}) as Dictionary).get("low", 0)) == 895
+		and int((tick9.get("lead", {}) as Dictionary).get("low", 0)) == 898,
+		"contact measures two soles: rear row 895, lead row 898")
+	_check(float(tick9.get("hat_x", 0)) > 700.0 and float(tick9.get("hat_x", 0)) < 860.0,
+		"the hat landmark stays on the hat, not on the oversized palm (%0.1f px)"
+			% float(tick9.get("hat_x", 0)))
+	_check(int(state.get("cache_size", 0)) >= 2,
+		"each drawing is measured once and cached (cache: %d)" % int(state.get("cache_size", 0)))
+
+	# Both BOX timing chains use the same five drawings, so the same overlay must follow B · 423
+	# as well: the pose/feet readout is the drawing's, and contact still starts on tick 9.
+	stage.call("set_box_variant", "423")
+	stage.call("still_at", 2)
+	var bstate: Dictionary = stage.call("overlay_state")
+	_check(String(stage.call("box_variant_label")).begins_with("B")
+		and String((bstate.get("metrics", {}) as Dictionary).get("file", "")) == "box_01_knee_lift_lean100.png",
+		"the same overlay follows BOX chain B · 423 (drawing 3, tick 2)")
+	stage.call("still_at", 5)
+	bstate = stage.call("overlay_state")
+	_check(int(stage.get("tick")) == 9 and bstate.get("attack_active", false) == true,
+		"chain B still opens the active rectangle on tick 9")
+	stage.call("set_box_variant", "333")
+
+	# Each layer is independent, and the rear-heel layer re-locks when it is turned back on.
+	for id in ["bounds", "feet", "rear_heel", "soles", "pose_hud"]:
+		stage.call("toggle_overlay_layer", id)
+		var off: Dictionary = stage.call("overlay_state")
+		_check(bool((off.get("layers", {}) as Dictionary).get(id, true)) == false,
+			"layer %s switches off on its own" % id)
+		stage.call("toggle_overlay_layer", id)
+		var back: Dictionary = stage.call("overlay_state")
+		_check(bool((back.get("layers", {}) as Dictionary).get(id, false)) == true,
+			"layer %s switches back on" % id)
+
+	# HUD: the master button and five touch switches exist, and the layer panel appears only
+	# while the overlay is on.
+	stage.call("set_overlay", true)
+	var buttons: Array = []
+	_collect_buttons(stage.get("hud"), buttons)
+	var master := 0
+	var layer_buttons := 0
+	for b in buttons:
+		if String((b as Button).text).begins_with("OVERLAY:"):
+			master += 1
+		elif String((b as Button).text).contains(": ON") and not String((b as Button).text).contains("OVERLAY"):
+			layer_buttons += 1
+	_check(master == 1, "the review grid has one OVERLAY master button")
+	_check(layer_buttons >= 5, "the overlay's touch panel exposes all five layer switches")
+	stage.call("set_overlay", false)
+	state = stage.call("overlay_state")
+	_check(state.get("on", true) == false and not (overlay as CanvasLayer).visible,
+		"the master switch turns every layer off and hides the painter")
+
+	# The touch button and the U key are the two entry points the owner asked for.
+	stage.call("set_overlay", false)
+	(stage.get("hud") as Node).call("_on_button", "overlay")
+	_check(bool(stage.get("overlay_on")), "the HUD OVERLAY button turns the overlay on")
+	(stage.get("hud") as Node).call("_on_overlay_layer", "feet")
+	var touch: Dictionary = stage.call("overlay_state")
+	_check(bool((touch.get("layers", {}) as Dictionary).get("feet", true)) == false,
+		"a touch layer button toggles its own layer")
+	(stage.get("hud") as Node).call("_on_overlay_layer", "feet")
+	stage.call("set_overlay", false)
+	var u_event := InputEventKey.new()
+	u_event.keycode = KEY_U
+	u_event.physical_keycode = KEY_U
+	u_event.pressed = true
+	stage.call("_unhandled_input", u_event)
+	_check(bool(stage.get("overlay_on")), "U is the keyboard toggle (a letter, not an F-key)")
+	stage.call("set_overlay", false)
+
+	_check(overlay.call("overlay_query", "?overlay=1") == true,
+		"`&overlay=1` is the reproducible capture gate")
+	_check(overlay.call("overlay_query", "?overlay=0") == false
+		and overlay.call("overlay_query", "?overlay=10") == false
+		and overlay.call("overlay_query", "") == false,
+		"only the exact value 1 enables the overlay")
+
+
 func _check_drill(stage) -> void:
 	print("\n-- BOX practice drill --")
 	_check(bool(stage.call("drill_query", "?sprite=1&shot=night_painted&drill=1")),
@@ -2212,6 +2365,9 @@ func _check_drill(stage) -> void:
 	var drill = stage.get("drill")
 	_check(drill != null and bool(stage.get("drill_on")),
 		"the drill starts inside the same approved stage scene")
+	stage.call("set_overlay", true)
+	_check(not bool(stage.get("overlay_on")) and not (stage.get("overlay") as CanvasLayer).visible,
+		"the normal drill refuses the review overlay (never drawn in a combat view)")
 	if drill == null:
 		return
 	var p1: BaseFighter = drill.get("p1")

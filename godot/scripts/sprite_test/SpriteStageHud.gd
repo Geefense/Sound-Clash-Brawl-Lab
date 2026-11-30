@@ -47,6 +47,10 @@ var _drill_attempt: Label = null
 var _drill_result: Label = null
 var _drill_counts: Label = null
 var _drill_mode: bool = false
+## PART W: the gym overlay's five layer switches. The panel exists only while the overlay is
+## on; the master button lives in the review grid, so the HUD stays unchanged when it is off.
+var _overlay_panel: PanelContainer = null
+var _overlay_layer_buttons: Dictionary = {}
 
 
 func _ready() -> void:
@@ -111,6 +115,8 @@ func _ready() -> void:
 	_add_button(grid, "ghost", "H")
 	_add_button(grid, "capture", "P")
 	_add_button(grid, "hud", "O")
+	# Fills the empty last grid cell: same panel size, no reflow of the existing controls.
+	_add_button(grid, "overlay", "U")
 
 	_add_slider(column, "manual speed (m/s)", 0.0, 3.0, 0.01,
 		float(stage.get("manual_speed")) if stage != null else 1.62, _on_manual_speed)
@@ -214,6 +220,7 @@ func _ready() -> void:
 	root.add_child(_restore)
 
 	_build_drill_panel(root)
+	_build_overlay_panel(root)
 
 	_sheet = TextureRect.new()
 	_sheet.name = "ContactSheet"
@@ -329,6 +336,65 @@ func _on_drill_reset() -> void:
 		stage.call("drill_reset")
 
 
+## The overlay's own touch panel. It sits clear of the review panel and the VU strip, and it
+## only appears with the overlay, so the OFF state draws nothing new.
+func _build_overlay_panel(root: Control) -> void:
+	var panel := PanelContainer.new()
+	panel.name = "OverlayLayers"
+	panel.position = Vector2(510, 560)
+	panel.custom_minimum_size = Vector2(320, 0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 8
+	style.content_margin_right = 8
+	style.content_margin_top = 6
+	style.content_margin_bottom = 6
+	panel.add_theme_stylebox_override("panel", style)
+	panel.visible = false
+	_overlay_panel = panel
+	root.add_child(panel)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	panel.add_child(column)
+
+	var title := Label.new()
+	title.text = "GYM OVERLAY · layers · [U] off"
+	title.add_theme_font_override("font", FONT)
+	title.add_theme_font_size_override("font_size", 11)
+	title.add_theme_color_override("font_color", GOLD)
+	column.add_child(title)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	column.add_child(grid)
+	_add_overlay_layer(grid, "bounds", "BOXES")
+	_add_overlay_layer(grid, "feet", "FEET + SHADOW")
+	_add_overlay_layer(grid, "rear_heel", "REAR HEEL")
+	_add_overlay_layer(grid, "soles", "SOLE ROWS")
+	_add_overlay_layer(grid, "pose_hud", "POSE HUD")
+
+
+func _add_overlay_layer(grid: GridContainer, id: String, label: String) -> void:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(150, 34)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_override("font", FONT)
+	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_color_override("font_color", INK)
+	b.pressed.connect(_on_overlay_layer.bind(id))
+	grid.add_child(b)
+	_overlay_layer_buttons[id] = b
+
+
+func _on_overlay_layer(id: String) -> void:
+	if stage != null:
+		stage.call("toggle_overlay_layer", id)
+
+
 ## Switch the panel that is drawn. The review controls belong to the loop; the drill gets its
 ## own two buttons, so no timing or stage gate is reachable while the drill is live.
 func set_drill_mode(on: bool) -> void:
@@ -414,6 +480,7 @@ func _on_button(id: String) -> void:
 		"ghost": stage.call("toggle_ghost")
 		"capture": stage.call("capture_sheet")
 		"hud": toggle_hud()
+		"overlay": stage.call("toggle_overlay")
 
 
 func _on_manual_speed(v: float) -> void:
@@ -475,6 +542,19 @@ func refresh() -> void:
 	_set_button("ghost", "GHOST 30%%: %s" % _on_off(stage.get("ghost_on")), "H")
 	_set_button("capture", "CAPTURE CONTACT SHEET", "P")
 	_set_button("hud", "HUD: %s" % _on_off(hud_visible), "O")
+	var overlay_on := bool(stage.get("overlay_on"))
+	_set_button("overlay", "OVERLAY: %s" % _on_off(overlay_on), "U")
+	var layers: Dictionary = {}
+	if overlay_on:
+		var state: Dictionary = stage.call("overlay_state")
+		layers = state.get("layers", {})
+	for id in _overlay_layer_buttons:
+		var b: Button = _overlay_layer_buttons[id]
+		var shown := String(id).replace("_", " ").to_upper()
+		var on := bool(layers.get(id, true))
+		b.text = "%s: %s" % [shown, _on_off(on)]
+		b.add_theme_color_override("font_color", GOLD if on else DIM)
+	_apply_hud_visible()
 
 
 func _pick(value: Variant, names: Array) -> String:
@@ -523,6 +603,8 @@ func _apply_hud_visible() -> void:
 	var review := hud_visible and not _drill_mode
 	if _panel != null:
 		_panel.visible = review
+	if _overlay_panel != null:
+		_overlay_panel.visible = review and stage != null and bool(stage.get("overlay_on"))
 	if _vu != null:
 		_vu.visible = review
 	if _vu_caption != null:

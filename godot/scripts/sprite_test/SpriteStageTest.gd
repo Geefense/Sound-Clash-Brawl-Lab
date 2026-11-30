@@ -382,6 +382,10 @@ const HUD_SCRIPT := preload("res://scripts/sprite_test/SpriteStageHud.gd")
 ## loop. It is handed the stage's approved drawings and camera, and drives the stage's own
 ## sprite and contact shadow; the review loop's link and timing are untouched.
 const DRILL_SCRIPT := preload("res://scripts/sprite_test/BoxDrill.gd")
+## Preview-only gym debug overlay (U, touch button, or `&overlay=1`). It reads the live box data
+## from `BaseFighter` and the drawings' own alpha; it is invisible and idle while off, and the
+## drill and the match never draw it.
+const GYM_OVERLAY_SCRIPT := preload("res://scripts/sprite_test/GymOverlay.gd")
 
 ## Live-measured reference, `tools/sprite_stage_metrics.gd` (2026-11-28):
 ##   `FighterModel3D.measured_height()` on the real TestArena p1 = 1.542 m
@@ -533,6 +537,10 @@ var sprite: Sprite3D = null
 var ghost: Sprite3D = null
 var ellipse: MeshInstance3D = null
 var hud = null
+## The gym debug overlay. OFF at boot; `U` or the HUD's OVERLAY button toggles it. The same
+## object is the only overlay in the scene, and the drill turns it off rather than building one.
+var overlay = null
+var overlay_on: bool = false
 ## The BOX practice drill (`?sprite=1&shot=night_painted&drill=1`). NULL in the review loop, so
 ## nothing about the existing preview boots differently.
 var drill = null
@@ -670,6 +678,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_night_mockup()
 	_build_hud()
+	_build_overlay()
 	_set_frame(0, true)
 	_apply_stage_mode()
 	_apply_lighting()
@@ -707,6 +716,10 @@ func _ready() -> void:
 	# `&drill=1` swaps the loop for the practice drill on the same approved stage.
 	if drill_query(_web_search_query()):
 		start_drill()
+	# `&overlay=1` is the reproducible capture door. It is parsed AFTER the drill switch, so a
+	# drill link can never turn the overlay on.
+	if GYM_OVERLAY_SCRIPT.overlay_query(_web_search_query()):
+		set_overlay(true)
 
 
 # ---------------------------------------------------------------- construction
@@ -953,6 +966,51 @@ func _build_hud() -> void:
 	# about which texture the delivered file became.
 	hud.vu_texture = TEX_LED_VU
 	add_child(hud)
+
+
+## The gym overlay is its own CanvasLayer at 7 (under the HUD at 8). Building it does not draw
+## anything: `set_on(false)` is the boot state, so the previous build's frame is unchanged.
+func _build_overlay() -> void:
+	overlay = GYM_OVERLAY_SCRIPT.new()
+	overlay.name = "GymOverlay"
+	overlay.stage = self
+	add_child(overlay)
+	overlay.set_on(false)
+
+
+# ---------------------------------------------------------------- gym overlay
+## U / the HUD button. The drill is not a review view, so it refuses the overlay entirely.
+func toggle_overlay() -> void:
+	set_overlay(not overlay_on)
+
+
+func set_overlay(value: bool) -> void:
+	if drill_on:
+		value = false
+	overlay_on = value
+	if overlay != null:
+		overlay.set_on(value)
+	if hud != null:
+		hud.refresh()
+
+
+## One layer at a time: bounds, feet, rear_heel, soles, pose_hud. Called by the HUD's touch
+## buttons; re-enabling the rear-heel layer re-locks the line on the pose on screen.
+func toggle_overlay_layer(id: String) -> void:
+	if overlay == null:
+		return
+	var layers: Dictionary = overlay.layer_state()
+	if not layers.has(id):
+		return
+	overlay.set_overlay_layer(id, not bool(layers[id]))
+	if hud != null:
+		hud.refresh()
+
+
+func overlay_state() -> Dictionary:
+	if overlay == null:
+		return {}
+	return overlay.probe()
 
 
 # ---------------------------------------------------------------- playback
@@ -2342,6 +2400,9 @@ func _night_painted_texture() -> Texture2D:
 func start_drill() -> void:
 	if drill_on or drill != null:
 		return
+	# The drill is a real-combat view: the review overlay is not part of it, even if the URL
+	# asked for one or the button was left on.
+	set_overlay(false)
 	_use_timber_plate = true
 	set_box_variant(BOX_VARIANT_DEFAULT)
 	set_night_painted(true)
@@ -2551,6 +2612,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_S: toggle_speed()
 		KEY_Z: toggle_speed()
 		KEY_H: toggle_ghost()
+		# U — the gym overlay. A letter, not an F-key, so it reaches the browser/Chromebook.
+		KEY_U: toggle_overlay()
 		KEY_O: toggle_hud()
 		KEY_P: capture_sheet()
 		KEY_M: toggle_night_mockup()

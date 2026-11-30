@@ -107,6 +107,8 @@ const REAR_SHADOW_Y := 0.0075
 ## stays on his mark with the shared `p1_*` defaults untouched. Nothing in BaseFighter.gd changed
 ## for this drill.
 const DRILL_PREFIX := "drill_"
+const TEX_POINT := preload("res://assets/sprites/legacy_feedback/09_point.png")
+const DRILL_LIGHT := "drill_light"
 const DRILL_HEAVY := "drill_heavy"
 const DRILL_INPUTS := ["left", "right", "jump", "guard", "light", "heavy", "tump",
 	"upper_box", "crouch", "taunt", "grab"]
@@ -208,7 +210,7 @@ func _build_world() -> void:
 	p2.duel_opponent = p1
 
 
-## One action per command BaseFighter polls, and exactly one event: K on heavy.
+## Bind K for BOX and J for the illustrated point.
 func _register_input() -> void:
 	for suffix in DRILL_INPUTS:
 		var action: String = DRILL_PREFIX + String(suffix)
@@ -219,6 +221,11 @@ func _register_input() -> void:
 		ev.physical_keycode = KEY_K
 		ev.keycode = KEY_K
 		InputMap.action_add_event(DRILL_HEAVY, ev)
+	if InputMap.action_get_events(DRILL_LIGHT).is_empty():
+		var ev := InputEventKey.new()
+		ev.physical_keycode = KEY_J
+		ev.keycode = KEY_J
+		InputMap.action_add_event(DRILL_LIGHT, ev)
 
 
 ## The defender's drawing and its contact shadow. The actor's own sprite and shadow are the
@@ -246,6 +253,7 @@ func _build_defender_visual() -> void:
 func _reset_marks() -> void:
 	var gap := spacing_target_px()
 	Input.action_release(DRILL_HEAVY)
+	Input.action_release(DRILL_LIGHT)
 	_queued_press = false
 	_release_in = 0
 	p1.reset_for_round(Vector2(START_X, FLOOR_Y))
@@ -419,7 +427,10 @@ func _log_tick() -> void:
 ## Read from the attack's OWN frame data and the fighter's own state frame, so the drawing can
 ## never disagree with the hitbox (the first active tick is tick `startup`, whatever it is).
 func combat_tick() -> int:
-	var a: Dictionary = p1.attacks[&"strong"]
+	var attack_id: StringName = p1.get("_attack_id")
+	if not p1.attacks.has(attack_id):
+		return -1
+	var a: Dictionary = p1.attacks[attack_id]
 	match p1.state:
 		BaseFighter.State.ATTACK_STARTUP:
 			return p1.state_frame
@@ -444,7 +455,15 @@ func _update_feedback() -> void:
 	if s == null or _drawings.is_empty():
 		return
 	var tick := combat_tick()
-	if tick >= 0:
+	var pointing := tick >= 0 and p1.get("_attack_id") == &"jab"
+	if pointing and p1.state == BaseFighter.State.ATTACK_ACTIVE:
+		_drawn_index = IDLE_DRAWING
+		s.texture = TEX_POINT
+		s.pixel_size = PACK_PIXEL_SIZE
+		s.position = _anchor_for(TEX_POINT, PACK_PIVOT, PACK_PIXEL_SIZE)
+		stage.set("_cursor", 0)
+		stage.set("_frame_age", 0.0)
+	elif tick >= 0 and not pointing:
 		var index := drawing_for_tick(tick)
 		_drawn_index = index
 		var d: Dictionary = _drawings[index]
@@ -463,7 +482,7 @@ func _update_feedback() -> void:
 		stage.set("_cursor", 0)
 		stage.set("_frame_age", 0.0)
 	stage.call("_apply_contact_shadow")
-	_apply_rear_contact_shadow(tick)
+	_apply_rear_contact_shadow(-1 if pointing else tick)
 
 
 ## The cursor/frame-age pair that makes the stage's own `authored_tick()` read `tick`, so the

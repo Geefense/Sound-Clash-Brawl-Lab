@@ -2225,11 +2225,12 @@ func _check_drill(stage) -> void:
 		"the HUD names timing A on the same screen")
 	var heavy_events := InputMap.action_get_events(String(p1.input_prefix) + "heavy")
 	var other_events := 0
-	for suffix in ["left", "right", "jump", "guard", "light", "tump", "upper_box",
+	for suffix in ["left", "right", "jump", "guard", "tump", "upper_box",
 			"crouch", "taunt", "grab"]:
 		other_events += InputMap.action_get_events(String(p1.input_prefix) + suffix).size()
-	_check(p1.use_local_input and heavy_events.size() == 1 and other_events == 0,
-		"Feedback takes the real K action on his own local input; only heavy is bound")
+	var light_events := InputMap.action_get_events(String(p1.input_prefix) + "light")
+	_check(p1.use_local_input and heavy_events.size() == 1 and light_events.size() == 1 and other_events == 0,
+		"Feedback takes the real K action on his own local input; only BOX and point are bound")
 	_check(p1.get_script() == preload("res://scripts/BaseFighter.gd")
 		and p1.input_prefix != "p1_",
 		"the drill binds its own action set, so the shared p1_* controls are untouched")

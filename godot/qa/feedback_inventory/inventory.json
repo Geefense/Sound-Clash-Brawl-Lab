@@ -1,0 +1,4035 @@
+{
+ "generated": "2026-12-01",
+ "standing_height_m": 1.542,
+ "sheets": [
+  "01_walk-swagger.png",
+  "02_sway-dodge-guard.png",
+  "03_hit-reactions-other.png",
+  "04_walk-video-study-frames.png"
+ ],
+ "totals": {
+  "images_scanned": 217,
+  "unique_blobs": 173,
+  "drawings": 106,
+  "composites": 32,
+  "walk_video_frames": 35
+ },
+ "drawings": [
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/comparison/pass-b-prepared.png",
+   "sha256": "7afbc7b7f1bb15d6f9bbc62d9d5014dc118a76a486f3816fb4e0678d7f1d7aff",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGBA",
+   "bytes": 140518,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    123,
+    111,
+    354,
+    573
+   ],
+   "figure_px": 462,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "PASS B prepared splice",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "comparison splice, keep distinct from the poses/ keys",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/comparison/pass-b-prepared.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/pass-b-redraw-v1.png",
+   "sha256": "1f21bd531047067fc33bd084da943c26cdb42f0ad54231de127a975ba6a3250c",
+   "px": [
+    1079,
+    1457
+   ],
+   "mode": "RGBA",
+   "bytes": 865827,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    25,
+    10,
+    1078,
+    1437
+   ],
+   "figure_px": 1427,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "PASS B redraw v1",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "rejected/redrawn candidate - not an approved frame",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/pass-b-redraw-v1.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/pass-b-redraw-v1-aligned.png",
+   "sha256": "742ab9e85ba0a1c86482c8eb7237972afbca6eb820fdf3d15bb64a4660ef53c1",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGBA",
+   "bytes": 125080,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    76,
+    109,
+    411,
+    568
+   ],
+   "figure_px": 459,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "PASS B redraw v1 (aligned)",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "rejected/redrawn candidate - not an approved frame",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/pass-b-redraw-v1-aligned.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/pass-b-redraw-v1-aligned-micscale.png",
+   "sha256": "2f0a455dfcd54c01644ec02da2b784f4a615d7c8fd33b2f3bf0914c76653009f",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGBA",
+   "bytes": 188660,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    30,
+    0,
+    455,
+    568
+   ],
+   "figure_px": 568,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "PASS B redraw v1 (mic scale)",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "rejected/redrawn candidate - not an approved frame",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/pass-b-redraw-v1-aligned-micscale.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/pass-b-redraw-v1-salvaged.png",
+   "sha256": "4e6872d08eb42fff0b96024b26154944fac083793a131d1449ec19aeb90642a9",
+   "px": [
+    1079,
+    1457
+   ],
+   "mode": "RGBA",
+   "bytes": 840726,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    25,
+    10,
+    1078,
+    1437
+   ],
+   "figure_px": 1427,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "PASS B redraw v1 (salvaged)",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "rejected/redrawn candidate - not an approved frame",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/pass-b-redraw-v1-salvaged.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/15_skank.png",
+   "sha256": "6858754406b9eac913992f6b967c213c846008344c9fd6147b2a9807252ea654",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 221109,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    522,
+    371,
+    980,
+    891
+   ],
+   "figure_px": 520,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.643,
+   "height_delta_pct": 6.5,
+   "category": "a",
+   "pose": "skank (pack)",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "standing skank illustration from the 17-pose pack",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/15_skank.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/imported-poses/03_skank_bounce.png",
+   "sha256": "6b94a7aa604c01c72d6497773914a2fe1ca44579f91aa94fa2d86eed2485b8e3",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 749071,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    466,
+    70,
+    1134,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "skank - skank bounce",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/imported-poses/03_skank_bounce.png",
+    "godot/assets/sprites/feedback/imported-poses/03_skank_bounce.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/references/Feedback_Forward_Prepared_Transparent.zip::03_skank_bounce.png",
+   "sha256": "b96788638ac0601e603238f89251de879c88b4cbd4e0686afa47393ac99229de",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 810143,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    466,
+    70,
+    1134,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "skank - skank bounce (ZIP original)",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "unprepared original inside Feedback_Forward_Prepared_Transparent.zip",
+   "copies": [
+    "artifacts/sound-clash/art-source/references/Feedback_Forward_Prepared_Transparent.zip::03_skank_bounce.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/imported-poses/05_skank_point.png",
+   "sha256": "49f110068a68499195d35ae39b9a8687fb90491907b78849b7691477507b7508",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 800291,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    437,
+    70,
+    1163,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "skank - skank point",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/imported-poses/05_skank_point.png",
+    "godot/assets/sprites/feedback/imported-poses/05_skank_point.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/references/Feedback_Forward_Prepared_Transparent.zip::05_skank_point.png",
+   "sha256": "f11b4eee428d29fa22f289fb3e76a48d0dd413414245fcdc3e096ed210c9fd46",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 860608,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    437,
+    70,
+    1163,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "skank - skank point (ZIP original)",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "unprepared original inside Feedback_Forward_Prepared_Transparent.zip",
+   "copies": [
+    "artifacts/sound-clash/art-source/references/Feedback_Forward_Prepared_Transparent.zip::05_skank_point.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/skank/01.png",
+   "sha256": "481cf95619cd72ac022cb14bd5644fbce7c3ff3433fcf386a07f5def321c0e62",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 356755,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    508,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "skank cycle 1/6",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "six-key skank cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/skank/01.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/skank/01.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/skank/02.png",
+   "sha256": "27fa00a55d3f37de9511f41e51b3d15bb8a0015266565957871cc9707f1d0e03",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 361223,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    9,
+    23,
+    512,
+    502
+   ],
+   "figure_px": 479,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "skank cycle 2/6",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "six-key skank cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/skank/02.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/skank/02.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/skank/03.png",
+   "sha256": "03d0b2347a458e98d84fb0a2067dcd43329c1e9e416c0ee913d41733bd372a7f",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 348485,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    19,
+    0,
+    494,
+    510
+   ],
+   "figure_px": 510,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "skank cycle 3/6",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "six-key skank cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/skank/03.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/skank/03.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/skank/04.png",
+   "sha256": "880e6abf02ebeab58bc6a683b62fdb49d52a3cb72420cf9ac068be07666f81f2",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 357282,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    65,
+    3,
+    492,
+    498
+   ],
+   "figure_px": 495,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "skank cycle 4/6",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "six-key skank cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/skank/04.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/skank/04.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/skank/05.png",
+   "sha256": "017b9657e5dcaf85b7771c647b21de246fad2381b444d4a201daaa665ac039df",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 363546,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    1,
+    0,
+    510,
+    498
+   ],
+   "figure_px": 498,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "skank cycle 5/6",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "six-key skank cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/skank/05.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/skank/05.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/skank/06.png",
+   "sha256": "0847d3567d1ea3cf89613e1f6f60c06c9b8eb71fe233f7f492801ca92f4561ea",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 356947,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    11,
+    11,
+    492,
+    497
+   ],
+   "figure_px": 486,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "skank cycle 6/6",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "six-key skank cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/skank/06.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/skank/06.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/references/Feedback_Forward_Prepared_Transparent.zip::06_come_here_swagger.png",
+   "sha256": "fabbf97ca87ffe9e71e536175c02f61181f9f7ca60666c5d234d0524e3ab3b71",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 825753,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    406,
+    70,
+    1194,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "swagger - come here swagger (ZIP original)",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "unprepared original inside Feedback_Forward_Prepared_Transparent.zip",
+   "copies": [
+    "artifacts/sound-clash/art-source/references/Feedback_Forward_Prepared_Transparent.zip::06_come_here_swagger.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/imported-poses/06_come_here_swagger.png",
+   "sha256": "8a2e896b17c0a98c0ab359cacd82ba3e690633682ff91bed56cb3b23c02396d1",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 795407,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    406,
+    70,
+    1194,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "swagger - come-here swagger",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/imported-poses/06_come_here_swagger.png",
+    "godot/assets/sprites/feedback/imported-poses/06_come_here_swagger.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/imported-poses/01_point_swagger.png",
+   "sha256": "b06d30693103e9068891745809b1fac0febc8e0869ffe0e25cb30fa5ed60d578",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 803219,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    411,
+    70,
+    1188,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "swagger - point swagger",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/imported-poses/01_point_swagger.png",
+    "godot/assets/sprites/feedback/imported-poses/01_point_swagger.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/references/Feedback_Forward_Prepared_Transparent.zip::01_point_swagger.png",
+   "sha256": "83a27b2603974c9a489b336953c5d2b8e309673fb9fbae9c2c76fde20a4399d4",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 865905,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    411,
+    70,
+    1188,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "swagger - point swagger (ZIP original)",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "unprepared original inside Feedback_Forward_Prepared_Transparent.zip",
+   "copies": [
+    "artifacts/sound-clash/art-source/references/Feedback_Forward_Prepared_Transparent.zip::01_point_swagger.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/imported-poses/04_swagger_challenge.png",
+   "sha256": "0c93a5e05c490f7ac8fe56b8af2ced5bdaaa8b6932cadf74f53c81c95923c401",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 800964,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    387,
+    70,
+    1213,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "swagger - swagger challenge",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/imported-poses/04_swagger_challenge.png",
+    "godot/assets/sprites/feedback/imported-poses/04_swagger_challenge.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/references/Feedback_Forward_Prepared_Transparent.zip::04_swagger_challenge.png",
+   "sha256": "c1b2c04a42c22ac3f762999cf5b4dc97966c710f2ab6c0c03b5a8e14b5373a49",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 847741,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    387,
+    70,
+    1213,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "swagger - swagger challenge (ZIP original)",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "unprepared original inside Feedback_Forward_Prepared_Transparent.zip",
+   "copies": [
+    "artifacts/sound-clash/art-source/references/Feedback_Forward_Prepared_Transparent.zip::04_swagger_challenge.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/imported-poses/02_swagger_step.png",
+   "sha256": "d828fa9d8de045d803a35c26146deb2840287fbbe70db7dbbd466039166946fe",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 717943,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    431,
+    70,
+    1169,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "swagger - swagger step",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/imported-poses/02_swagger_step.png",
+    "godot/assets/sprites/feedback/imported-poses/02_swagger_step.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/references/Feedback_Forward_Prepared_Transparent.zip::02_swagger_step.png",
+   "sha256": "5558027acbfc2767e9957d39231ca730414821a9409660e14fbe0f31de65e6f7",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 763305,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    431,
+    70,
+    1169,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "swagger - swagger step (ZIP original)",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "unprepared original inside Feedback_Forward_Prepared_Transparent.zip",
+   "copies": [
+    "artifacts/sound-clash/art-source/references/Feedback_Forward_Prepared_Transparent.zip::02_swagger_step.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/walk-four-keys/poses/01_contact_a.png",
+   "sha256": "e946d6e1cd1598df452baeae31dd1f4dbc4a3b8f1b770ca8c8f0611a880fce34",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGBA",
+   "bytes": 143607,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    66,
+    112,
+    409,
+    572
+   ],
+   "figure_px": 460,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.454,
+   "height_delta_pct": -5.7,
+   "category": "a",
+   "pose": "walk CONTACT A",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "four-key walk, unapproved movement test",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/poses/01_contact_a.png",
+    "godot/assets/sprites/feedback/walk-four-keys/poses/01_contact_a.png",
+    "godot/assets/sprites/legacy_feedback/walk_01_contact_a.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/chat-movement-transfer-2026-11-13/movement-reference/01_contact_a.webp",
+   "sha256": "4762f5717b96d831e630fa74ab1ea8b8951aec774d4cac3501611a8c90bfb4dd",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGBA",
+   "bytes": 92282,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    66,
+    112,
+    409,
+    572
+   ],
+   "figure_px": 460,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "walk CONTACT A",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "webp copy of the four-key walk",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/chat-movement-transfer-2026-11-13/movement-reference/01_contact_a.webp"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/walk-four-keys/poses/03_contact_b.png",
+   "sha256": "5f1d8a276a9135e393b7f25d35930d235af234613ed215d818b18001db2edf22",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGBA",
+   "bytes": 147326,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    58,
+    102,
+    420,
+    572
+   ],
+   "figure_px": 470,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.485,
+   "height_delta_pct": -3.7,
+   "category": "a",
+   "pose": "walk CONTACT B",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "four-key walk, unapproved movement test",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/poses/03_contact_b.png",
+    "godot/assets/sprites/feedback/walk-four-keys/poses/03_contact_b.png",
+    "godot/assets/sprites/legacy_feedback/walk_03_contact_b.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/chat-movement-transfer-2026-11-13/movement-reference/03_contact_b.webp",
+   "sha256": "d0712be3096c7858a0238da0be398711f08da7b35510ee6b1a51076a2f855621",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGBA",
+   "bytes": 97618,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    58,
+    102,
+    420,
+    572
+   ],
+   "figure_px": 470,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "walk CONTACT B",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "webp copy of the four-key walk",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/chat-movement-transfer-2026-11-13/movement-reference/03_contact_b.webp"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/walk-four-keys/poses/02_pass_a.png",
+   "sha256": "51bcf134ab7602f547004c0554e4570112cfda87ebaddd3e0cf2e28700483258",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGBA",
+   "bytes": 133218,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    129,
+    120,
+    351,
+    573
+   ],
+   "figure_px": 453,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.431,
+   "height_delta_pct": -7.2,
+   "category": "a",
+   "pose": "walk PASS A",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "four-key walk, unapproved movement test",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/poses/02_pass_a.png",
+    "godot/assets/sprites/feedback/walk-four-keys/poses/02_pass_a.png",
+    "godot/assets/sprites/legacy_feedback/walk_02_pass_a.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/chat-movement-transfer-2026-11-13/movement-reference/02_pass_a.webp",
+   "sha256": "93a27e55c214c5bc5c2d4a4279485d0953589e2adac4f951959d65fb8f4a3d1e",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGBA",
+   "bytes": 88760,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    129,
+    120,
+    351,
+    573
+   ],
+   "figure_px": 453,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "walk PASS A",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "webp copy of the four-key walk",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/chat-movement-transfer-2026-11-13/movement-reference/02_pass_a.webp"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/walk-four-keys/poses/04_pass_b.png",
+   "sha256": "3ced3bdf9e20466d40623ef5bc01a2649c5aa77ebdb025c04a7eba3a6f8d2612",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGBA",
+   "bytes": 132189,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    123,
+    111,
+    354,
+    571
+   ],
+   "figure_px": 460,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.454,
+   "height_delta_pct": -5.7,
+   "category": "a",
+   "pose": "walk PASS B",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "four-key walk, unapproved movement test",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/poses/04_pass_b.png",
+    "godot/assets/sprites/feedback/walk-four-keys/poses/04_pass_b.png",
+    "godot/assets/sprites/legacy_feedback/walk_04_pass_b.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/chat-movement-transfer-2026-11-13/movement-reference/04_pass_b_rear_arm.png",
+   "sha256": "732bebcbca0ab89d39e4d7fb83711e926f8002589c08e4564ec450d1d4f0aeb1",
+   "px": [
+    1080,
+    1456
+   ],
+   "mode": "RGBA",
+   "bytes": 564551,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    25,
+    37,
+    1012,
+    1408
+   ],
+   "figure_px": 1371,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "a",
+   "pose": "walk PASS B (rear free arm)",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "source drawing for the rear-arm PASS B",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/chat-movement-transfer-2026-11-13/movement-reference/04_pass_b_rear_arm.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/07_crouch.png",
+   "sha256": "79e3c18859f6a3ce9a976c2e03edbd98339cb18eeb786cdb876de182c6cd986c",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 208577,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    537,
+    507,
+    1046,
+    902
+   ],
+   "figure_px": 395,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.248,
+   "height_delta_pct": -19.1,
+   "category": "b",
+   "pose": "crouch / low guard",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "low posture - legitimately shorter than 1.542 m",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/07_crouch.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/08_block-cable-v1.png",
+   "sha256": "f4f2b9fcbab42f8e2b6f1d6640fa769b0e688a2deec30aa4f090b85713604851",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 186506,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    587,
+    402,
+    928,
+    900
+   ],
+   "figure_px": 498,
+   "figure_source": "alpha bbox (pack frame, cable redrawn)",
+   "m_per_px": 0.00315984,
+   "height_m": 1.574,
+   "height_delta_pct": 2.1,
+   "category": "b",
+   "pose": "guard + jacket-entry cable v1",
+   "mic": "1 mic; cord into the jacket (approved treatment)",
+   "note": "cable-only candidate, pose unchanged",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/08_block-cable-v1.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/08_block.png",
+   "sha256": "50856507ec85a780f5b2e634442877f5831a0619e6e1037b6c498b468e91b7ed",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 192309,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    587,
+    402,
+    928,
+    900
+   ],
+   "figure_px": 498,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.574,
+   "height_delta_pct": 2.1,
+   "category": "b",
+   "pose": "guard / block (pack)",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "standing guard illustration from the 17-pose pack",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/08_block.png",
+    "godot/assets/sprites/legacy_feedback/guard_01.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-18/02_lean-back-groove.png",
+   "sha256": "471a75e4f05369d9e4407145244c166f9671de6806e51b6e2e1c939ccd6382c2",
+   "px": [
+    432,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 248512,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    432,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "b",
+   "pose": "lean-back groove / sway",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "processed 512-crop of the 2026-11-18 sheet",
+   "copies": [
+    "godot/assets/sprites/feedback/selected-frames-2026-11-18/02_lean-back-groove.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/01.png",
+   "sha256": "12a7d2626e15ea3ae9831231825fd4c4d23c1aae831ad7d5f060921c8a62417c",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 388210,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "b",
+   "pose": "mic-squeak defence 1/6",
+   "mic": "1 mic; short cord run into the jacket",
+   "note": "six-key defence cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/mic-defence/01.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/01.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/02.png",
+   "sha256": "38c531d3b52fdd7cf0f07632ae6b0504187c015e518ea6c1f2a3d7656ce7a700",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 381570,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "b",
+   "pose": "mic-squeak defence 2/6",
+   "mic": "1 mic; short cord run into the jacket",
+   "note": "six-key defence cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/mic-defence/02.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/02.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/03.png",
+   "sha256": "896b9a239695dedbd9941101cd77428302dba6d73bdb7fb1a8b8afb0b4ac1b0e",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 376346,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    511,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "b",
+   "pose": "mic-squeak defence 3/6",
+   "mic": "1 mic; short cord run into the jacket",
+   "note": "six-key defence cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/mic-defence/03.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/03.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/04.png",
+   "sha256": "851e140c26e4cc69d753cf624f56e753c9434e267da5b299b7006225fad6d433",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 384637,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "b",
+   "pose": "mic-squeak defence 4/6",
+   "mic": "1 mic; short cord run into the jacket",
+   "note": "six-key defence cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/mic-defence/04.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/04.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/05.png",
+   "sha256": "7ca5e9861cff253eebe4d6b881f3869c025f2b990bbdb8d9e378a08cdbdf4c53",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 385396,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "b",
+   "pose": "mic-squeak defence 5/6",
+   "mic": "1 mic; short cord run into the jacket",
+   "note": "six-key defence cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/mic-defence/05.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/05.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/06.png",
+   "sha256": "1b79a75db486ea850713fe3b3f7f7c5295a20c1a8dfb52535bf30119dd4c41fb",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 387397,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "b",
+   "pose": "mic-squeak defence 6/6",
+   "mic": "1 mic; short cord run into the jacket",
+   "note": "six-key defence cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/mic-defence/06.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/06.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/03_c_recoil.png",
+   "sha256": "238b4a272f97fdb210dbdc1a4b9d3a7636a189b2c9af7e91c418f131c2046538",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 242110,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    621,
+    311,
+    1299,
+    741
+   ],
+   "figure_px": 430,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.359,
+   "height_delta_pct": -11.9,
+   "category": "c",
+   "pose": "C-shape recoil",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "launch recoil - legitimately not standing",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/03_c_recoil.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/05_dizzy_bogle.png",
+   "sha256": "356860bed3077050cb836e516db7323a288a9ade6ea8514faaa8601ea02aac68",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 195662,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    517,
+    451,
+    935,
+    901
+   ],
+   "figure_px": 450,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.422,
+   "height_delta_pct": -7.8,
+   "category": "c",
+   "pose": "dizzy bogle",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "dizzy reaction",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/05_dizzy_bogle.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/16_gut_punch.png",
+   "sha256": "be4f56c4bf69f8e67bfb0b09af6be599b5d926d80b37ee3efc70312534ed9195",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 199773,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    518,
+    385,
+    906,
+    835
+   ],
+   "figure_px": 450,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.422,
+   "height_delta_pct": -7.8,
+   "category": "c",
+   "pose": "gut-punch fold",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "body-hit reaction",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/16_gut_punch.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/night_grade/16_gut_punch.png",
+   "sha256": "876ddc285072abfd53ee470590feaf31d700d0f235405e77ca6b38fdd859dafa",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 197873,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    518,
+    385,
+    906,
+    835
+   ],
+   "figure_px": 450,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "c",
+   "pose": "gut-punch fold (night grade)",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "the same drawing with the NIGHT grade baked in",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/night_grade/16_gut_punch.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-18/feedback_hit_reaction_leanback.png",
+   "sha256": "9743b9c3f2a0f5fc4d3146613d137a62d1c6c31a8ee9521744d6010fd33234dc",
+   "px": [
+    1199,
+    1312
+   ],
+   "mode": "RGBA",
+   "bytes": 1724904,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    10,
+    2,
+    1110,
+    1306
+   ],
+   "figure_px": 1304,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "c",
+   "pose": "hit reaction leanback",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "original sheet, not re-cropped",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-18/feedback_hit_reaction_leanback.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/04_inverted_c.png",
+   "sha256": "db33aea464371f8a4d1a1bf99462bd44a24d53483c546030f792195cc2041c54",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 239876,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    258,
+    491,
+    905,
+    913
+   ],
+   "figure_px": 422,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.333,
+   "height_delta_pct": -13.6,
+   "category": "c",
+   "pose": "inverted C tumble",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "airborne tumble - legitimately not standing",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/04_inverted_c.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/02_knockout.png",
+   "sha256": "ccd5636c80c352693acad93ba754eb9350cecad2ac7140339c46bd97e186de69",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 209731,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    441,
+    634,
+    1070,
+    928
+   ],
+   "figure_px": 294,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 0.929,
+   "height_delta_pct": -39.8,
+   "category": "c",
+   "pose": "knockout",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "KO illustration - legitimately not standing",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/02_knockout.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/17_seated_landing.png",
+   "sha256": "607572acbb950e8053fc00f61478e09bbdd267d5a7e6d4e054b11dfe586878b8",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 265879,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    404,
+    507,
+    1113,
+    903
+   ],
+   "figure_px": 396,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.251,
+   "height_delta_pct": -18.9,
+   "category": "c",
+   "pose": "seated landing",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "landing - legitimately not standing",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/17_seated_landing.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/13_box_palm.png",
+   "sha256": "40fd81c2efec60b918a8db253fb2dd52e96b0dd74ed7d10c73dbf522d28e95f2",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 319195,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    496,
+    410,
+    1335,
+    904
+   ],
+   "figure_px": 494,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.561,
+   "height_delta_pct": 1.2,
+   "category": "d",
+   "pose": "BOX contact",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "palm contact drawing of the shipped BOX chain",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/13_box_palm.png",
+    "godot/assets/sprites/legacy_feedback/box_04_contact.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/night_grade/box_04_contact.png",
+   "sha256": "15589e8c69bd591dbb2ee9c2699cfea58bcab97d5fb9a7d7a6564b883944dc22",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 315204,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    496,
+    410,
+    1335,
+    904
+   ],
+   "figure_px": 487.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.00316632,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX contact (legacy copy) (night grade)",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "NIGHT-grade texture swap of legacy_feedback/box_04_contact.png; the same drawing, re-graded",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/night_grade/box_04_contact.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/13_box_palm-cable-v1.png",
+   "sha256": "116e1abf8dd435b1307a038317b3adfae69bddaa750d3155777d2fc5eae84f54",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 311967,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    496,
+    410,
+    1335,
+    904
+   ],
+   "figure_px": 494,
+   "figure_source": "alpha bbox (pack frame, cable redrawn)",
+   "m_per_px": 0.00315984,
+   "height_m": 1.561,
+   "height_delta_pct": 1.2,
+   "category": "d",
+   "pose": "BOX contact + cable v1",
+   "mic": "1 mic; cord routed on the contact hand",
+   "note": "cable-only candidate",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/13_box_palm-cable-v1.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/box_01_knee_lift.png",
+   "sha256": "66503f8e41cfef8853ea89c2e9d23c55a23c2c0e56f22f5ee898cc9e4f832efc",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1539275,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    79,
+    19,
+    988,
+    1506
+   ],
+   "figure_px": 1204.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.00128073,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX delivery - knee lift (foot-off contact)",
+   "mic": "1 mic; cord coiled above the crown",
+   "note": "the frame SpriteStageTest plots; same blob as the owner-approved foot-off upload",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Subtle lean knee-lift sprite.png",
+    "artifacts/sound-clash/art-source/references/Feedback_Baseball_Pitch_BOX_Foot_Off_Ground.png",
+    "godot/assets/sprites/feedback/box-footoff-ground-2026-11-15/Feedback_Baseball_Pitch_BOX_Foot_Off_Ground.png",
+    "godot/assets/sprites/legacy_feedback/box_01_knee_lift.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/night_grade/box_01_knee_lift.png",
+   "sha256": "07eca4796981a854e9ed87424c947b932b5f07f7361cebcc4ccdc590bedc65db",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1415927,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    79,
+    19,
+    988,
+    1506
+   ],
+   "figure_px": 1204.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.00128073,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX delivery - knee lift (foot-off contact) (night grade)",
+   "mic": "1 mic; cord coiled above the crown",
+   "note": "NIGHT-grade texture swap of legacy_feedback/box_01_knee_lift.png; the same drawing, re-graded",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/night_grade/box_01_knee_lift.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/box_01_knee_lift_lean50.png",
+   "sha256": "4fae416f503362929a8c8663bb31879fcfe29f09d8c409e4f6ec6744ea275099",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1515852,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    79,
+    19,
+    978,
+    1506
+   ],
+   "figure_px": 1204.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.00128073,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX delivery - knee lift, 50 % lean",
+   "mic": "1 mic; cord coiled above the crown",
+   "note": "foot-off-ground BOX family",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/box_01_knee_lift_lean50.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean50.png",
+   "sha256": "0ba632eaca94b1028868e922a4342e568e63c5165e31b4ef5c7f36a05a37af76",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1414380,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    79,
+    19,
+    978,
+    1506
+   ],
+   "figure_px": 1204.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.00128073,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX delivery - knee lift, 50 % lean (night grade)",
+   "mic": "1 mic; cord coiled above the crown",
+   "note": "NIGHT-grade texture swap of legacy_feedback/box_01_knee_lift_lean50.png; the same drawing, re-graded",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean50.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/box_01_knee_lift_lean100.png",
+   "sha256": "14aa7df5139125d338d32f07628167e003e534d78b373bcc4678152bad22fa0e",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1513696,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    79,
+    19,
+    970,
+    1506
+   ],
+   "figure_px": 1204.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.00128073,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX delivery - knee lift, full lean",
+   "mic": "1 mic; cord coiled above the crown",
+   "note": "foot-off-ground BOX family",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/box_01_knee_lift_lean100.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean100.png",
+   "sha256": "dcb4f4fac1a0c8a0d59440294ed3cf514b27e866efba89f3fcf99d1f1f7d77f4",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1412458,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    79,
+    19,
+    970,
+    1506
+   ],
+   "figure_px": 1204.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.00128073,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX delivery - knee lift, full lean (night grade)",
+   "mic": "1 mic; cord coiled above the crown",
+   "note": "NIGHT-grade texture swap of legacy_feedback/box_01_knee_lift_lean100.png; the same drawing, re-graded",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean100.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/14_followthrough.png",
+   "sha256": "83345247bad8d195e96cda35ef916f58174bd34f352708b47eb2fda66c0c31b3",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 229821,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    421,
+    412,
+    1228,
+    903
+   ],
+   "figure_px": 491,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.551,
+   "height_delta_pct": 0.6,
+   "category": "d",
+   "pose": "BOX follow-through",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "recovery drawing of the shipped BOX chain",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/14_followthrough.png",
+    "godot/assets/sprites/legacy_feedback/box_05_followthrough.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/night_grade/box_05_followthrough.png",
+   "sha256": "79cb799abc6c6fc944ee45af71219e755117991939730a400250c24e5b1ce57a",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 225023,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    421,
+    412,
+    1228,
+    903
+   ],
+   "figure_px": 486.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.00317284,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX follow-through (legacy copy) (night grade)",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "NIGHT-grade texture swap of legacy_feedback/box_05_followthrough.png; the same drawing, re-graded",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/night_grade/box_05_followthrough.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/14_followthrough-cable-v1.png",
+   "sha256": "2facce355da0192e6196242a22841fa3d5ee0c0848bacda04c908cb8664d4a1c",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 224004,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    421,
+    412,
+    1228,
+    903
+   ],
+   "figure_px": 491,
+   "figure_source": "alpha bbox (pack frame, cable redrawn)",
+   "m_per_px": 0.00315984,
+   "height_m": 1.551,
+   "height_delta_pct": 0.6,
+   "category": "d",
+   "pose": "BOX follow-through + cable v1",
+   "mic": "1 mic; cord cut in open air (superseded)",
+   "note": "cable-only candidate",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/14_followthrough-cable-v1.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/14_followthrough-cable-v2.png",
+   "sha256": "5bb4f37d9f435784ce3df6a3fa7b433bf2aa0ad26103e06f81ae9f197510d087",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 224764,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    421,
+    412,
+    1228,
+    903
+   ],
+   "figure_px": 491,
+   "figure_source": "alpha bbox (pack frame, cable redrawn)",
+   "m_per_px": 0.00315984,
+   "height_m": 1.551,
+   "height_delta_pct": 0.6,
+   "category": "d",
+   "pose": "BOX follow-through + cable v2",
+   "mic": "1 mic; return around the arm (approved)",
+   "note": "cable-only candidate",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/14_followthrough-cable-v2.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Knee-Lift Pitcher with Coiled Mic Cable.png",
+   "sha256": "e5bba7ccbe671089b682f3860f4ea9e10d52a19037b3bf899758dadc2dbe229e",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1540434,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    107,
+    167,
+    858,
+    1411
+   ],
+   "figure_px": 1244,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "BOX handoff - knee lift (coiled cable)",
+   "mic": "1 mic; cable drawn per frame",
+   "note": "2026-11-13 owner handoff reference media",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Knee-Lift Pitcher with Coiled Mic Cable.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Rear-view windup sprite with cable wraps.png",
+   "sha256": "f303e91c858d84327d8494ddc2dee0d49ff7b6febe874057d6d2d70bf1920da1",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 1380225,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    25,
+    27,
+    1512,
+    1000
+   ],
+   "figure_px": 973,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "BOX handoff - rear-view windup, cable wraps",
+   "mic": "1 mic; cable drawn per frame",
+   "note": "2026-11-13 owner handoff reference media",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Rear-view windup sprite with cable wraps.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Stride pose with two loose mic loops.png",
+   "sha256": "f65877a667b886b3d96c547a00c2f50ccc2675aa789764f6dbc1848cdb60ebc5",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 2083776,
+   "alpha": false,
+   "alpha_kind": "4/4 corners opaque (baked background)",
+   "bbox": [
+    0,
+    0,
+    1024,
+    1536
+   ],
+   "figure_px": 1536,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "BOX handoff - stride, two loose cable loops",
+   "mic": "1 mic; cable drawn per frame",
+   "note": "2026-11-13 owner handoff reference media",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Stride pose with two loose mic loops.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Subtle Lean Knee-Lift Windup.png",
+   "sha256": "a5900b35df98c302ce8415f1a671c68ad02621c79bc76120ac4d585a28233f6a",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1552283,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    19,
+    980,
+    1488
+   ],
+   "figure_px": 1469,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "BOX handoff - subtle lean knee lift",
+   "mic": "1 mic; cable drawn per frame",
+   "note": "2026-11-13 owner handoff reference media",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Subtle Lean Knee-Lift Windup.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/box_03_plant.png",
+   "sha256": "822c9cb19b412b369164c994fedea410d7b416ca2a671dd21bb93c776a52325d",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1717516,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    25,
+    34,
+    978,
+    1518
+   ],
+   "figure_px": 1182.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.00130457,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX plant",
+   "mic": "1 mic; cable loops behind the stride",
+   "note": "foot-off-ground BOX family; lead sole still off the sand",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Rear-view stride with looping mic cable.png",
+    "godot/assets/sprites/legacy_feedback/box_03_plant.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/night_grade/box_03_plant.png",
+   "sha256": "3195fbc45f5e8d37aea61d7650de315bac6b35ca2a353c2b6bdbef92281e8c3c",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1581743,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    25,
+    34,
+    978,
+    1518
+   ],
+   "figure_px": 1182.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.00130457,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX plant (night grade)",
+   "mic": "1 mic; cable loops behind the stride",
+   "note": "NIGHT-grade texture swap of legacy_feedback/box_03_plant.png; the same drawing, re-graded",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/night_grade/box_03_plant.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/box_03b_precontact.png",
+   "sha256": "d34d129e37b5dc6294e836a257fa643e3f00546a7dca8289d266ec896b622ffc",
+   "px": [
+    1264,
+    848
+   ],
+   "mode": "RGBA",
+   "bytes": 211300,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    392,
+    314,
+    814,
+    748
+   ],
+   "figure_px": 433.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.0035612,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX pre-contact",
+   "mic": "1 mic; cable loop at the hip",
+   "note": "authored tick 7; lead sole on the sand",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/box_03b_precontact.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/night_grade/box_03b_precontact.png",
+   "sha256": "7db261581c58496fa6ad8bc34d0df87575679e70a9ce5b6e716d120ef0d4c472",
+   "px": [
+    1264,
+    848
+   ],
+   "mode": "RGBA",
+   "bytes": 209583,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    392,
+    314,
+    814,
+    748
+   ],
+   "figure_px": 433.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.0035612,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX pre-contact (night grade)",
+   "mic": "1 mic; cable loop at the hip",
+   "note": "NIGHT-grade texture swap of legacy_feedback/box_03b_precontact.png; the same drawing, re-graded",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/night_grade/box_03b_precontact.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/box_03b_precontact.jpg",
+   "sha256": "70d915d5bb75c76a5e72ed3c3dd28db4adb43eebb053075c3c2b498967871783",
+   "px": [
+    1264,
+    848
+   ],
+   "mode": "RGB",
+   "bytes": 240664,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "BOX pre-contact (uploaded JPEG)",
+   "mic": "1 mic; cable loop at the hip",
+   "note": "the delivered upload: no alpha at all, white background baked in - source of record only",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/box_03b_precontact.jpg"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/box_02_stride_out.png",
+   "sha256": "649dc9571a5907e0f4881eed98e60ad2fe3a3cc188cf0885a706c968863f48ad",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1716595,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    17,
+    31,
+    1010,
+    1513
+   ],
+   "figure_px": 1156.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.00133391,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX stride out",
+   "mic": "1 mic; cord coiled above the crown",
+   "note": "foot-off-ground BOX family",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Pitcher-inspired stride-out windup pose.png",
+    "godot/assets/sprites/legacy_feedback/box_02_stride_out.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/night_grade/box_02_stride_out.png",
+   "sha256": "8e0216c250299d79c3b06a6a4f142ea1c4359b8d9204017b7df0fc9636bb0f12",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1573050,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    17,
+    31,
+    1010,
+    1513
+   ],
+   "figure_px": 1156.0,
+   "figure_source": "declared in tools/sprite_stage_check.gd",
+   "m_per_px": 0.00133391,
+   "height_m": 1.542,
+   "height_delta_pct": 0.0,
+   "category": "d",
+   "pose": "BOX stride out (night grade)",
+   "mic": "1 mic; cord coiled above the crown",
+   "note": "NIGHT-grade texture swap of legacy_feedback/box_02_stride_out.png; the same drawing, re-graded",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/night_grade/box_02_stride_out.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/12_backhand_windup.png",
+   "sha256": "6532d7788974f8fb7231478e9965852b067826fb36c184ff8ccbec17b7b3ed28",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 218838,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    443,
+    405,
+    1221,
+    905
+   ],
+   "figure_px": 500,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.58,
+   "height_delta_pct": 2.5,
+   "category": "d",
+   "pose": "BOX windup",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "windup of the shipped (non-knee-lift) BOX chain",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/12_backhand_windup.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/12_backhand_windup-cable-v1.png",
+   "sha256": "19cf0cdf2ce005a825e15557c876b565760412f9e3378690edfa9acf7aee9f8c",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 212581,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    443,
+    405,
+    1221,
+    905
+   ],
+   "figure_px": 500,
+   "figure_source": "alpha bbox (pack frame, cable redrawn)",
+   "m_per_px": 0.00315984,
+   "height_m": 1.58,
+   "height_delta_pct": 2.5,
+   "category": "d",
+   "pose": "BOX windup + cable v1",
+   "mic": "1 mic; cord cut in open air (superseded)",
+   "note": "cable-only candidate",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/12_backhand_windup-cable-v1.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/12_backhand_windup-cable-v2.png",
+   "sha256": "56b6d334f412da1eb9ff2d709980d9c119c92512d8ea109ceac06a33254a6659",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 213122,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    443,
+    405,
+    1221,
+    905
+   ],
+   "figure_px": 500,
+   "figure_source": "alpha bbox (pack frame, cable redrawn)",
+   "m_per_px": 0.00315984,
+   "height_m": 1.58,
+   "height_delta_pct": 2.5,
+   "category": "d",
+   "pose": "BOX windup + cable v2",
+   "mic": "1 mic; lead enters the sleeve (approved)",
+   "note": "cable-only candidate",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/12_backhand_windup-cable-v2.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-18/04_clarks-kick.png",
+   "sha256": "0ea38cd624255c6f63e73da7028f62227c9886ceb16d47f256a563f19745252c",
+   "px": [
+    447,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 206818,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    447,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "Clarks kick",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "processed 512-crop of the 2026-11-18 sheet",
+   "copies": [
+    "godot/assets/sprites/feedback/selected-frames-2026-11-18/04_clarks-kick.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/10_fire_airborne.png",
+   "sha256": "e43c27d579f35185010cdd6452e8b1eccb2d25228cee30555debc0f891faa619",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 216225,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    525,
+    375,
+    1007,
+    855
+   ],
+   "figure_px": 480,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.517,
+   "height_delta_pct": -1.6,
+   "category": "d",
+   "pose": "Lightah fire (airborne)",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "airborne fire pose",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/10_fire_airborne.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/11_fire_grounded.png",
+   "sha256": "e1202adead536ea3478feb2a4ae18b55ac317e25f50f571592dbe858626bb6b2",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 213999,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    494,
+    453,
+    1085,
+    903
+   ],
+   "figure_px": 450,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.422,
+   "height_delta_pct": -7.8,
+   "category": "d",
+   "pose": "Lightah fire (grounded)",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "grounded fire pose",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/11_fire_grounded.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/lightah/03.png",
+   "sha256": "a99b993d7f2cd7044f563df60a9c2b30952c8eb00c4aed8e923d435331a5463b",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 341396,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    9,
+    484,
+    512
+   ],
+   "figure_px": 503,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "Lightah fire 3",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "Lightah cycle, two surviving keys",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/lightah/03.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/lightah/03.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/lightah/04.png",
+   "sha256": "8dee3fe6f1ce4f853f64917d8f6efe2c673d19614d7200f440f94b2661e06c6e",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 348937,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "Lightah fire 4",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "Lightah cycle, two surviving keys",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/lightah/04.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/lightah/04.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/01.png",
+   "sha256": "bf8943980925bf5d0ce5b613493bf93f55c587192498aef80eaec3389cf6baf9",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 369243,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "Sparta stomach kick 1/6",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "six-key kick cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/sparta-kick/01.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/01.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/02.png",
+   "sha256": "d97b9807a4256bcde6aadeb281be70a4d5ebd1f7d31b96ef33e4bfd186b26f2c",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 369197,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "Sparta stomach kick 2/6",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "six-key kick cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/sparta-kick/02.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/02.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/03.png",
+   "sha256": "d010919842f6a7512f9a0b17dff66999f195c6d635105762ae5ef297c71fbf5d",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 351729,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "Sparta stomach kick 3/6",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "six-key kick cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/sparta-kick/03.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/03.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/04.png",
+   "sha256": "67ed7cc2e572fd388306e534105a110b583cdaca36e966f0ed1fc63c64bbcb9a",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 358179,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "Sparta stomach kick 4/6",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "six-key kick cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/sparta-kick/04.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/04.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/05.png",
+   "sha256": "24c1c3be4a2af2c87452360b36915f94f678fd66c36bb8b394dd27c74a4f6b51",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 353522,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "Sparta stomach kick 5/6",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "six-key kick cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/sparta-kick/05.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/05.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/06.png",
+   "sha256": "2533820ece754bd5696b14fc4f0d7858105b2d46cb642aed663f64719ca430b8",
+   "px": [
+    512,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 370475,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "Sparta stomach kick 6/6",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "six-key kick cycle",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-15/sparta-kick/06.png",
+    "godot/assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/06.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/feedback-crossed-arms-approved.jpeg",
+   "sha256": "87ad79e132713f77c2cd5d4cc2a3371302c8edfa3f10661e837a5929432e1ef8",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGB",
+   "bytes": 229763,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "crossed arms (approved)",
+   "mic": "not readable at sheet size",
+   "note": "owner-approved crossed-arms study, JPEG so no alpha",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/feedback-crossed-arms-approved.jpeg"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-18/01_double-palm-shove.png",
+   "sha256": "41bb360b8d919d08da75df1a21f087ad5069b4e73c2c5e13f76d17fa4301b8c0",
+   "px": [
+    512,
+    511
+   ],
+   "mode": "RGBA",
+   "bytes": 240276,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    511
+   ],
+   "figure_px": 511,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "double-palm shove",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "processed 512-crop of the 2026-11-18 sheet",
+   "copies": [
+    "godot/assets/sprites/feedback/selected-frames-2026-11-18/01_double-palm-shove.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-18/feedback_extended_shove.png",
+   "sha256": "446fa280170c5d053645c23b05bf4fdce91e58779bf5072f5fd8b44f4f0be418",
+   "px": [
+    1024,
+    1536
+   ],
+   "mode": "RGBA",
+   "bytes": 1548016,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    12,
+    119,
+    993,
+    1477
+   ],
+   "figure_px": 1358,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "extended shove",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "original sheet, not re-cropped",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-18/feedback_extended_shove.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Five-pose microphone and slap continuity sheet.png",
+   "sha256": "03eba8d15194c03e94537a59916e83c1a094fd0bbacb12027d17517443997fe2",
+   "px": [
+    2172,
+    724
+   ],
+   "mode": "RGBA",
+   "bytes": 1190296,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    17,
+    19,
+    2144,
+    710
+   ],
+   "figure_px": 691,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "five-pose continuity sheet",
+   "mic": "1 mic, 1 cable across five poses",
+   "note": "a SHEET of five drawings, not a playable frame",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/box-handoff-2026-11-13/Five-pose microphone and slap continuity sheet.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-18/feedback_front_kick.png",
+   "sha256": "666644db26433a47835f7c0983616795c8263761133e37f88b60668788d02530",
+   "px": [
+    1179,
+    1334
+   ],
+   "mode": "RGBA",
+   "bytes": 1292212,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    24,
+    4,
+    1157,
+    1303
+   ],
+   "figure_px": 1299,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "front kick",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "original sheet, not re-cropped",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-18/feedback_front_kick.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-18/06_hand-reach.png",
+   "sha256": "50082b4d860af9ed237d766efefe4164d854781803687cc08349c81baf7a1617",
+   "px": [
+    512,
+    454
+   ],
+   "mode": "RGBA",
+   "bytes": 198044,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    512,
+    454
+   ],
+   "figure_px": 454,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "hand reach",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "processed 512-crop of the 2026-11-18 sheet",
+   "copies": [
+    "godot/assets/sprites/feedback/selected-frames-2026-11-18/06_hand-reach.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-18/feedback_high_uppercut_anti_air.png",
+   "sha256": "3bae56d65f6bbe30247dac2e2f40aaa1b4337da75b21602f621b4177243dcdce",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 1182568,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    148,
+    11,
+    1282,
+    1018
+   ],
+   "figure_px": 1007,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "high uppercut / anti-air",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "original sheet, not re-cropped",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-18/feedback_high_uppercut_anti_air.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/01_idle.png",
+   "sha256": "d2e47bb73ca0676b73abb9529f194bd50ecd3fe0158a9ced035162c7c53dbdf2",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 158283,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    620,
+    410,
+    900,
+    903
+   ],
+   "figure_px": 493,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.558,
+   "height_delta_pct": 1.0,
+   "category": "d",
+   "pose": "idle",
+   "mic": "1 mic; cord into the jacket (approved v1)",
+   "note": "proposed working appearance reference",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/01_idle.png",
+    "godot/assets/sprites/legacy_feedback/idle_01.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/feedback-idle-1600x1280.png",
+   "sha256": "91b4eca0676da5ec95caf65f6dca976d3ce254eac19dd18cbe4521a397805b10",
+   "px": [
+    1600,
+    1280
+   ],
+   "mode": "RGBA",
+   "bytes": 581072,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    592,
+    70,
+    1009,
+    1170
+   ],
+   "figure_px": 1100,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "idle (1600 x 1280 render)",
+   "mic": "not readable at sheet size",
+   "note": "loose idle render in art-source/feedback/",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/feedback-idle-1600x1280.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/legacy_feedback/night_grade/idle_01.png",
+   "sha256": "93095767caea288f49e8f3ad3d12b13311189e011ea3750c3be17faacc58799e",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 155309,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    620,
+    410,
+    900,
+    903
+   ],
+   "figure_px": 493,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "idle (legacy copy) (night grade)",
+   "mic": "1 mic; cord into the jacket (approved v1)",
+   "note": "NIGHT-grade texture swap of legacy_feedback/idle_01.png; the same drawing, re-graded",
+   "copies": [
+    "godot/assets/sprites/legacy_feedback/night_grade/idle_01.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/01_idle-jacket-entry-v1.png",
+   "sha256": "5390f11654b609faafbb596db0d824a546606fc48fa627d7fc7520fc3e4a9ad9",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 152456,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    620,
+    410,
+    900,
+    903
+   ],
+   "figure_px": 493,
+   "figure_source": "alpha bbox (pack frame, cable redrawn)",
+   "m_per_px": 0.00315984,
+   "height_m": 1.558,
+   "height_delta_pct": 1.0,
+   "category": "d",
+   "pose": "idle + jacket-entry cable v1",
+   "mic": "1 mic; cord into the jacket (approved, preferred)",
+   "note": "cable-only candidate",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/01_idle-jacket-entry-v1.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/01_idle-jacket-entry-v2.png",
+   "sha256": "85bbe483309b9c9e7b17b886348b4647ffd43f1dc6906a78392a3602a410cd48",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 152808,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    620,
+    410,
+    900,
+    903
+   ],
+   "figure_px": 493,
+   "figure_source": "alpha bbox (pack frame, cable redrawn)",
+   "m_per_px": 0.00315984,
+   "height_m": 1.558,
+   "height_delta_pct": 1.0,
+   "category": "d",
+   "pose": "idle + jacket-entry cable v2",
+   "mic": "1 mic; cord into the jacket (explicit route, not preferred)",
+   "note": "cable-only candidate",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/01_idle-jacket-entry-v2.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/09_point.png",
+   "sha256": "4b2a56c97e90df1af770e459e08d0fad6f0438bf318b3fb625ea40afe0fa0da5",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 207734,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    538,
+    400,
+    1018,
+    900
+   ],
+   "figure_px": 500,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.58,
+   "height_delta_pct": 2.5,
+   "category": "d",
+   "pose": "mic point / poke",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "the drill's delivered J point/poke",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/09_point.png",
+    "godot/assets/sprites/legacy_feedback/09_point.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-18/feedback_open_hand_strike.png",
+   "sha256": "581671507f97010211876ef42bfb979c316c6ba0cd730376f23acdedd7684a6d",
+   "px": [
+    1230,
+    1278
+   ],
+   "mode": "RGBA",
+   "bytes": 1551984,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    2,
+    7,
+    1219,
+    1277
+   ],
+   "figure_px": 1270,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "open-hand strike",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "original sheet, not re-cropped",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-18/feedback_open_hand_strike.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-18/03_open-palm-slap.png",
+   "sha256": "04a3246417c9b2c7c65030f584995949f2dbd7ab4ee33be7ef2563f59414d354",
+   "px": [
+    491,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 226055,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    491,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "open-palm slap",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "processed 512-crop of the 2026-11-18 sheet",
+   "copies": [
+    "godot/assets/sprites/feedback/selected-frames-2026-11-18/03_open-palm-slap.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-18/feedback_palm_push_approved.png",
+   "sha256": "0196fbe2b2dffebcbe881a35b1bff102a8b0be353a862d121f77ef6d4da94909",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 1274128,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    178,
+    3,
+    1195,
+    1020
+   ],
+   "figure_px": 1017,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "palm push (owner-approved)",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "the drawing the processed palm-push 512-crop derives from",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/selected-frames-2026-11-18/feedback_palm_push_approved.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/aligned/06_rear_salute.png",
+   "sha256": "3e1da06f339cbfcf2ea62434d19b34625a053da9fdecb046d41d97f980a55cd3",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGBA",
+   "bytes": 206816,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    602,
+    274,
+    997,
+    868
+   ],
+   "figure_px": 594,
+   "figure_source": "alpha bbox",
+   "m_per_px": 0.00315984,
+   "height_m": 1.877,
+   "height_delta_pct": 21.7,
+   "category": "d",
+   "pose": "rear salute (taunt)",
+   "mic": "1 mic; cord trails past the sole to the canvas edge",
+   "note": "a front-facing salute was rejected; this is the rear three-quarter one",
+   "copies": [
+    "godot/assets/sprites/feedback/aligned/06_rear_salute.png"
+   ]
+  },
+  {
+   "file": "godot/assets/sprites/feedback/selected-frames-2026-11-18/05_sky-fist.png",
+   "sha256": "81b97e91902350ca4b949f09881b35effa97da2711df9901923d3e0092e38312",
+   "px": [
+    370,
+    512
+   ],
+   "mode": "RGBA",
+   "bytes": 207103,
+   "alpha": true,
+   "alpha_kind": "clean alpha",
+   "bbox": [
+    0,
+    0,
+    370,
+    512
+   ],
+   "figure_px": 512,
+   "figure_source": "alpha bbox",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "d",
+   "pose": "sky fist",
+   "mic": "1 mic; cord loops back into the jacket",
+   "note": "processed 512-crop of the 2026-11-18 sheet",
+   "copies": [
+    "godot/assets/sprites/feedback/selected-frames-2026-11-18/05_sky-fist.png"
+   ]
+  }
+ ],
+ "composites": [
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-08_block-vs-v1.png",
+   "sha256": "cfa9fdfc01c20f75fd0f2c149a9502abb189f2224eef677d5c6c438ec72ab1ce",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGB",
+   "bytes": 125089,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-08_block-vs-v1.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-12_backhand_windup-v1-vs-v2.png",
+   "sha256": "4d6e3701a96c7dcd4f3565fc9a4224c50888cb73c424392e5cbbdff2e888b34b",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGB",
+   "bytes": 132595,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-12_backhand_windup-v1-vs-v2.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-12_backhand_windup-vs-v1.png",
+   "sha256": "7c25d44e808573ccf7f8cce66757bc04da45edbd3dccf5f1e1cf937d68c12423",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGB",
+   "bytes": 139128,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-12_backhand_windup-vs-v1.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-13_box_palm-vs-v1.png",
+   "sha256": "85e58f6f9770d6ff1676c37268af4908660233dfa7b683d550976a906995224e",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGB",
+   "bytes": 198253,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-13_box_palm-vs-v1.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-14_followthrough-v1-vs-v2.png",
+   "sha256": "97f347cc89df2ed7b4772207ff0add3542e8ae39259e84d8490b6149219972bd",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGB",
+   "bytes": 142488,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-14_followthrough-v1-vs-v2.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-14_followthrough-vs-v1.png",
+   "sha256": "f9201ee6542dc0caf22173acc18e4c8736f8941b33f826674729a0c8543e51aa",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGB",
+   "bytes": 147429,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-14_followthrough-vs-v1.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-original-vs-v1.png",
+   "sha256": "7d9bb95a4b017782189a221c0efdd14f98cd3bffbf8f7b53a63b0490a2e2b2f7",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGB",
+   "bytes": 105552,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-original-vs-v1.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-v1-vs-v2.png",
+   "sha256": "e8a4779637b116345e4ab37d728d12ca1dbb4d6fd50f9bd8cb15ca42d3f8d173",
+   "px": [
+    1536,
+    1024
+   ],
+   "mode": "RGB",
+   "bytes": 107400,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/cable-candidates/diff-v1-vs-v2.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/feedback-gameplay-comparison.png",
+   "sha256": "b799e2fe5feb114c5657a2dec1903485b7a4cc7162b2f0a3436044546bb8c7e4",
+   "px": [
+    1280,
+    720
+   ],
+   "mode": "RGB",
+   "bytes": 258403,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/feedback-gameplay-comparison.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/review-2026-11-13/all-17-uniform-scale.png",
+   "sha256": "73c1ba9140dc3af9120f3ccc36a0549a9080e5e5e19753b505f2879f21dae3a7",
+   "px": [
+    2095,
+    1300
+   ],
+   "mode": "RGB",
+   "bytes": 337772,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/review-2026-11-13/all-17-uniform-scale.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/review-2026-11-13/hands-and-cable-2x.png",
+   "sha256": "4271dafea930b4469c5891aea661299f2cf10f1a8863aba7a9404cc4836db90d",
+   "px": [
+    3052,
+    1260
+   ],
+   "mode": "RGB",
+   "bytes": 1274511,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/review-2026-11-13/hands-and-cable-2x.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/review-2026-11-13/shoes-and-cable-terminal.png",
+   "sha256": "65174e85686495e0493838900e3a3fd315c9a75df3a3d23bb61226b0e4b04c27",
+   "px": [
+    5484,
+    864
+   ],
+   "mode": "RGB",
+   "bytes": 1118896,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/review-2026-11-13/shoes-and-cable-terminal.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/sprite-test-2026-11-28/contact-box-hand-growth.png",
+   "sha256": "581a364cf99a26560251ece6393ca3acad726a2dd4eea2d448a63416326add35",
+   "px": [
+    748,
+    602
+   ],
+   "mode": "RGB",
+   "bytes": 94104,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/sprite-test-2026-11-28/contact-box-hand-growth.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/sprite-test-2026-11-28/contact-sprite-sets.png",
+   "sha256": "454050a5d7d79f2ac53df20f2f08180e59c593f72fd7d8992f29aacfe86e22c7",
+   "px": [
+    6184,
+    4204
+   ],
+   "mode": "RGB",
+   "bytes": 1430961,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/sprite-test-2026-11-28/contact-sprite-sets.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-cycle-preview/refs/approved-idle.png",
+   "sha256": "2d1ca21753dd7693f535ab9b9a80b60c1468a12af954d3dbb7927b5455899eec",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGB",
+   "bytes": 99076,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-cycle-preview/refs/approved-idle.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-cycle-preview/refs/approved-pose-point-swagger.png",
+   "sha256": "66aefee41225beb17b46a5b6453577ee13fc9ae7101765c356bb3c0cedb0231b",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGB",
+   "bytes": 148841,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-cycle-preview/refs/approved-pose-point-swagger.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-cycle-preview/seam-diff.png",
+   "sha256": "d394f28e9864344b0133f05986b2a86e23df3b9e74779fe32a5eac6ee4887d35",
+   "px": [
+    460,
+    620
+   ],
+   "mode": "RGB",
+   "bytes": 89300,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-cycle-preview/seam-diff.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/cable-per-key.png",
+   "sha256": "a49889862685e4e47ac82a79f726a5fbb1b21958d90ceb54143aa2a2dd7dab61",
+   "px": [
+    1445,
+    554
+   ],
+   "mode": "RGB",
+   "bytes": 787859,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/cable-per-key.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/candidate-v1-crossing-4x.png",
+   "sha256": "488c734314e9719bc7ca81cf657b0d44884fb3ec2d58e00cc192f2e0f3ddeb75",
+   "px": [
+    1520,
+    952
+   ],
+   "mode": "RGB",
+   "bytes": 697823,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/candidate-v1-crossing-4x.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/candidate-v1-trace.png",
+   "sha256": "3228b53bbd441ec17769544cc8b7f9ab58bf78b1463ff1d11635cce558f66765",
+   "px": [
+    1079,
+    1457
+   ],
+   "mode": "RGB",
+   "bytes": 694601,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/candidate-v1-trace.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/compare-redraw-v1.png",
+   "sha256": "eeefb012e8262d05b181d83771ed55a82c930bcc656b5b154958119d57dcbedc",
+   "px": [
+    2018,
+    3714
+   ],
+   "mode": "RGB",
+   "bytes": 1325732,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/candidates/compare-redraw-v1.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/compare-side-by-side.png",
+   "sha256": "13d86e231e5ba0f1d279908efde708353012312551e28451815103dced06ecf3",
+   "px": [
+    2018,
+    3286
+   ],
+   "mode": "RGB",
+   "bytes": 1219695,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/compare-side-by-side.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/crossing-6x.png",
+   "sha256": "c90a7300d64bf505b5bb3cb6579c39d9cdaf65febc53ebc91398cb3ad5df3dd1",
+   "px": [
+    2538,
+    866
+   ],
+   "mode": "RGB",
+   "bytes": 694095,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/crossing-6x.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/grip-thumb-side-5x.png",
+   "sha256": "2f093400ac6dd7526116b6aef92256d4fe73d6103c94e1066f7b07515ad33f4b",
+   "px": [
+    975,
+    1055
+   ],
+   "mode": "RGB",
+   "bytes": 673540,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/grip-thumb-side-5x.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/keys-aligned.png",
+   "sha256": "351046226f45f5c80e2cb69bea7f43565170abd37279d504016155a4a0f1f614",
+   "px": [
+    1920,
+    686
+   ],
+   "mode": "RGB",
+   "bytes": 459035,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/keys-aligned.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/leg-trace.png",
+   "sha256": "8f2ee2cd3badcf3c730d48a0cdd7c98f25b3c14b15ca9f835a41ea67b8586675",
+   "px": [
+    956,
+    1306
+   ],
+   "mode": "RGB",
+   "bytes": 465108,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/leg-trace.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/pass-b-compare.png",
+   "sha256": "de40c9da6626aeedc85aa27fcf69e3950369f956a445820f74990dff4d1d46f0",
+   "px": [
+    938,
+    648
+   ],
+   "mode": "RGB",
+   "bytes": 158759,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/pass-b-compare.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/pass-b-seam-4x.png",
+   "sha256": "1817dba16fea35ce86a94e2e532a9f940ff00bcfd6f57f5c695c8520d3da5e6f",
+   "px": [
+    1878,
+    630
+   ],
+   "mode": "RGB",
+   "bytes": 455136,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/pass-b-seam-4x.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-four-keys/source-sheet.jpeg",
+   "sha256": "fb5194830d77bfa89aacbd914da6bb2ad4b994d9dffd6823513768a6a06ec0d5",
+   "px": [
+    1199,
+    1312
+   ],
+   "mode": "RGB",
+   "bytes": 285760,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-four-keys/source-sheet.jpeg"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-video-review/contact-sheet-01-frames-001-118.png",
+   "sha256": "1253a94a25ea9c3a4efbe23ea06deb4a0c3471b5af4becb577d06b28bb98b30b",
+   "px": [
+    2454,
+    1020
+   ],
+   "mode": "RGB",
+   "bytes": 909150,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-video-review/contact-sheet-01-frames-001-118.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-video-review/contact-sheet-02-frames-120-237.png",
+   "sha256": "8bea3273d93dd0810a0f591a591baeaa330fc60f5078cea64641488c57ba97bc",
+   "px": [
+    2454,
+    1020
+   ],
+   "mode": "RGB",
+   "bytes": 1074992,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-video-review/contact-sheet-02-frames-120-237.png"
+   ]
+  },
+  {
+   "file": "artifacts/sound-clash/art-source/feedback/walk-video-review/zoom-sheet-hand-and-cable.png",
+   "sha256": "6eb5ba5fcf55b1ed00e7ca86422fa757747b97e4a5cbb0ddc5c2fb4289051b07",
+   "px": [
+    2096,
+    2878
+   ],
+   "mode": "RGB",
+   "bytes": 3415141,
+   "alpha": false,
+   "alpha_kind": "baked background (no alpha channel)",
+   "bbox": null,
+   "figure_px": null,
+   "figure_source": "n/a",
+   "m_per_px": null,
+   "height_m": null,
+   "height_delta_pct": null,
+   "category": "composite",
+   "pose": "review composite / diff / sheet",
+   "mic": "-",
+   "note": "",
+   "copies": [
+    "artifacts/sound-clash/art-source/feedback/walk-video-review/zoom-sheet-hand-and-cable.png"
+   ]
+  }
+ ]
+}

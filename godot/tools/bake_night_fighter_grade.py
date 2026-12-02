@@ -41,27 +41,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GODOT = os.path.dirname(HERE)
 SRC_DIR = os.path.join(GODOT, "assets/sprites/legacy_feedback")
 OUT_DIR = os.path.join(SRC_DIR, "night_grade")
-# PART XI: the sprites baked from the rigged GLB (`tools/bake_3d_to_2d_sprites.gd`) are graded with
-# the SAME parameters, so the 2.5D bake sits on the Night beach like the hand-drawn kit. Their
-# placement is read from the bake manifest instead of being retyped here: one canvas, one measured
-# m/px, one sole row for the whole set.
-BAKED_DIR = os.path.join(GODOT, "assets/sprites/feedback_baked")
-BAKED_NIGHT_DIR = os.path.join(BAKED_DIR, "night_grade")
-BAKED_MANIFEST = os.path.join(GODOT, "qa/feedback_baked_measure.json")
-
-
-def baked_frames():
-    if not os.path.exists(BAKED_MANIFEST):
-        return []
-    manifest = json.load(open(BAKED_MANIFEST))
-    width = float(manifest["canvas"][0])
-    ground = float(manifest["ground_row"])
-    px = float(manifest["m_per_px"])
-    out = []
-    for frame in manifest["frames"]:
-        name = frame["file"]
-        out.append((name, "assets/sprites/feedback_baked/" + name, width * 0.5, ground, px))
-    return out
 
 REFERENCE_HEIGHT_M = 1.542
 PIVOT_SIZE_WINDUP = REFERENCE_HEIGHT_M / 1204.0     # the pitcher set's 1204 px standing figure
@@ -298,11 +277,6 @@ def _mean(values):
     return float(values.mean()) if getattr(values, "size", 0) else 0.0
 
 
-def _max(values):
-    """Max of a possibly-empty selection: 0.0, for the same reason `_mean` exists."""
-    return float(values.max()) if getattr(values, "size", 0) else 0.0
-
-
 def metrics(src, baked, pivot_y, px):
     """Before/after numbers for the report, measured on the same masks in both images."""
     a = src[..., :3].astype(np.float32) / 255.0
@@ -331,16 +305,16 @@ def metrics(src, baked, pivot_y, px):
         & (la > 0.32) & (height_m < RIM_TOP_M)
     out = {
         "highlight_px": int(hi.sum()),
-        "highlight_luma": [round(_mean(la[hi]), 4), round(_mean(lb[hi]), 4)],
+        "highlight_luma": [round(float(la[hi].mean()), 4), round(float(lb[hi].mean()), 4)],
         "red_px": int(red.sum()),
-        "red_luma": [round(_mean(la[red]), 4), round(_mean(lb[red]), 4)],
-        "shadow_b_over_r": [round(_mean(a[dark][:, 2] / np.maximum(a[dark][:, 0], 1e-3)), 4),
-                            round(_mean(b[dark][:, 2] / np.maximum(b[dark][:, 0], 1e-3)), 4)],
+        "red_luma": [round(float(la[red].mean()), 4), round(float(lb[red].mean()), 4)],
+        "shadow_b_over_r": [round(float((a[dark][:, 2] / np.maximum(a[dark][:, 0], 1e-3)).mean()), 4),
+                            round(float((b[dark][:, 2] / np.maximum(b[dark][:, 0], 1e-3)).mean()), 4)],
         "shoe_px": int(shoe.sum()),
-        "shoe_luma_max": [round(_max(la[shoe]), 4), round(_max(lb[shoe]), 4)],
-        "shoe_luma": [round(_mean(la[shoe]), 4), round(_mean(lb[shoe]), 4)],
-        "shoe_r_minus_b": [round(_mean(a[shoe][:, 0] - a[shoe][:, 2]), 4),
-                           round(_mean(b[shoe][:, 0] - b[shoe][:, 2]), 4)],
+        "shoe_luma_max": [round(float(la[shoe].max()), 4), round(float(lb[shoe].max()), 4)],
+        "shoe_luma": [round(float(la[shoe].mean()), 4), round(float(lb[shoe].mean()), 4)],
+        "shoe_r_minus_b": [round(float((a[shoe][:, 0] - a[shoe][:, 2]).mean()), 4),
+                           round(float((b[shoe][:, 0] - b[shoe][:, 2]).mean()), 4)],
         "crown_r_minus_b": [round(_mean(a[crown][:, 0] - a[crown][:, 2]), 4),
                             round(_mean(b[crown][:, 0] - b[crown][:, 2]), 4)],
         # The rim itself: the outermost texels of the crown band, which is where the amber edge
@@ -360,25 +334,6 @@ def metrics(src, baked, pivot_y, px):
 
 def bake_all():
     results = []
-    baked_results = []
-    os.makedirs(BAKED_NIGHT_DIR, exist_ok=True)
-    for name, source, px_x, px_y, px in baked_frames():
-        path = os.path.join(GODOT, source)
-        img = Image.open(path).convert("RGBA")
-        src = np.asarray(img)
-        baked = grade(src, px_x, px_y, px)
-        out_path = os.path.join(BAKED_NIGHT_DIR, name)
-        Image.fromarray(baked, "RGBA").save(out_path, optimize=True)
-        baked_results.append({
-            "file": name,
-            "source": source,
-            "source_sha256": hashlib.sha256(open(path, "rb").read()).hexdigest(),
-            "baked_sha256": hashlib.sha256(open(out_path, "rb").read()).hexdigest(),
-            "canvas": list(img.size),
-            "pivot": [px_x, px_y],
-            "pixel_size": float(px),
-            "metrics": metrics(src, baked, px_y, px),
-        })
     for name, source, px_x, px_y, px in FRAMES:
         path = os.path.join(GODOT, source)
         img = Image.open(path).convert("RGBA")
@@ -420,7 +375,6 @@ def bake_all():
             "shoe_warm_amount": SHOE_WARM_AMOUNT, "shoe_warm_fade_m": SHOE_WARM_FADE_M,
         },
         "frames": results,
-        "baked_frames": baked_results,
     }
     with open(os.path.join(OUT_DIR, "grade.json"), "w") as fh:
         json.dump(manifest, fh, indent=2)
@@ -431,14 +385,6 @@ def bake_all():
 def check():
     manifest = json.load(open(os.path.join(OUT_DIR, "grade.json")))
     bad = []
-    for record in manifest.get("baked_frames", []):
-        name = record["file"]
-        src_path = os.path.join(GODOT, record["source"])
-        src = np.asarray(Image.open(src_path).convert("RGBA"))
-        want = grade(src, record["pivot"][0], record["pivot"][1], record["pixel_size"])
-        got = np.asarray(Image.open(os.path.join(BAKED_NIGHT_DIR, name)).convert("RGBA"))
-        if got.shape != want.shape or not np.array_equal(got, want):
-            bad.append("baked %s differs from a fresh bake" % name)
     for record in manifest["frames"]:
         name = record["file"]
         src_path = os.path.join(GODOT, record["source"])
@@ -451,9 +397,8 @@ def check():
         if record["source_sha256"] != hashlib.sha256(
                 open(src_path, "rb").read()).hexdigest():
             bad.append("%s: the delivery PNG changed since the bake" % name)
-    print("night_grade: %d frames + %d baked, %s" % (len(manifest["frames"]),
-                                                    len(manifest.get("baked_frames", [])),
-                                                    "OK" if not bad else "STALE"))
+    print("night_grade: %d frames, %s" % (len(manifest["frames"]),
+                                         "OK" if not bad else "STALE"))
     for line in bad:
         print("  " + line)
     return 0 if not bad else 1

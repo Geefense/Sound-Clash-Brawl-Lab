@@ -10964,126 +10964,56 @@ verdict), the walk keeps its drawn bob, and the showcase never touches `BaseFigh
 attacks' frame data, damage, hitstun, hitstop, the 132 BPM reference, Crowd Hype or the 31 Patois
 entries.
 
-## PART XI — BAKING KOF-STYLE 2D SPRITES FROM THE RIGGED GLB (2026-12-02, `preview/sprite-test`)
+## PART XI — THE 3D BAKE IS REMOVED AND THE 2D BOX BASELINE IS RESTORED (2026-12-02, `preview/sprite-test`)
 
-**Ask.** Take the owner's rigged Feedback GLB, inspect its skeleton and clips, render it at a fight
-angle into transparent PNGs with flat arcade colour bands and a dark ink silhouette, apply the
-Night grade, normalise the set to 1.542 m with the soles on Y = 0, and add `&move=baked` plus a
-BAKED 2.5D button so the owner can review it on the Night beach — without touching the approved
-BOX, `&drill=1`, `&rects=1`, `&overlay=1`, combat or the Patois.
+Owner decision: the rigged-GLB bake is out. The approved hand-drawn Feedback is the only Feedback in
+the sprite stage again, and nothing in the repo, the URL parser, the HUD or the headless check still
+knows the bake existed. The bake was shipped in `6fa2296` ("Bake KOF-style 2.5D sprites from the
+rigged Feedback GLB") and this rollback is the commit after it — its own write-up went out with the
+code, so there is no PART for it any more; this section is the record of what it was and why it went.
 
-**The source.** `https://files.catbox.moe/2qwea3.glb` → `/tmp/feedback_rigged_v2.glb`,
-34,681,884 bytes, `glTF` magic, version 2, declared length equal to the real length, JSON chunk
-820,284 bytes. Fifteen embedded clips, one skinned mesh, one material, nothing missing:
+**How it was removed.** `git revert --no-commit 6fa2296`, then committed as one rollback. The tree
+after the revert is byte-identical to `58a65d8` ("Add the consistent Feedback kit and a Move
+Showcase"), which is the approved 2D baseline: 248 files, **16 insertions / 10,888 deletions**. No
+history rewrite, no force-push: the rollback is a new commit, so `main`, `feature/3d-cel-shaded` and
+the production `gh-pages` are untouched and the bake stays recoverable in history if it is ever
+wanted back.
 
-| Clip | Length | Clip | Length | Clip | Length |
-| --- | --- | --- | --- | --- | --- |
-| `Running` | 0.633 s | `Walking` | 1.033 s | `Walk_Backward` | 0.867 s |
-| `Block4` | 1.500 s | `Left_Jab_from_Guard` | 1.733 s | `Charged_Upward_Slash` | 3.167 s |
-| `Spartan_Kick` | 1.400 s | `Skill_03` | 1.633 s | `Hit_Reaction` | 1.633 s |
-| `Shot_and_Blown_Back` | 2.667 s | `falling_down` | 2.267 s | `Idle_10` | 3.667 s |
-| `Stylish_Walk` | 3.500 s | `penguin_walk` | 2.000 s | `FunnyDancing_01` | 7.733 s |
+**Deleted.** `godot/assets/sprites/feedback_baked/` (118 PNGs — 59 cel frames + 59 Night twins — and
+their 110 `.import` files), `scripts/sprite_test/BakedFrames.gd` (the generated 118-`preload`
+table), `tools/bake_3d_to_2d_sprites.gd` (the 673-line CPU skinner/rasteriser), `tools/
+frame_baked_showcase.py` (its generator), and `qa/feedback_baked_measure.json` (the m/px, ground-row
+and per-frame alpha table). No `baked_*.png` twin was ever written into
+`assets/sprites/legacy_feedback/night_grade/` — the bake kept its graded copies inside its own
+folder, so that directory is back to the 21 illustrated Night frames and nothing else.
 
-Skeleton `Armature` → `Skeleton3D` with **28 Mixamo bones** (`mixamorig_Hips` … `mixamorig_RightHand`),
-mesh `Mesh0` with **43,017 vertices / 62,698 triangles** (`POSITION`, `NORMAL`, `TANGENT`,
-`TEXCOORD_0`, `JOINTS_0`, `WEIGHTS_0`), skin binds 28, and one material (`BPY_PBRSource`) carrying a
-4096² albedo, a normal map and an ORM map — all three imported cleanly, **zero missing materials**.
+**Wiring removed.** `MoveShowcase.gd` loses `BAKED`, `BAKED_NAME`, `is_move()`, the baked frame
+table, `_apply_baked_frame()`, the panel's BAKED row and the pose-height readout;
+`SpriteStageTest.gd` loses `set_move_mode()`'s baked branch, `toggle_baked()` and **key 7**;
+`SpriteStageHud.gd` loses the **BAKED 2.5D** button and its state label. `&move=baked` is no longer
+a value: `&move=box`, any near miss and a bare `?sprite=1` all boot the approved BOX, exactly as
+before. `&drill=1&rects=1`, `&overlay=1`, the Night painted stage, the 0.55×/1.00× toggle and keys
+1–6 / S / ←→ are unchanged — the revert touched none of them.
 
-**Why the baker is software, not a SubViewport.** This authoring container has no GL and no Vulkan
-driver (no `libGL*`, no `libvulkan*`, no X server), no root and no package repositories, so
-`godot --headless` substitutes the dummy renderer: a SubViewport renders transparent black — blank
-sprites. `tools/bake_3d_to_2d_sprites.gd` therefore does on the CPU exactly what the GPU would:
-sample the clip at stepped keys, skin the mesh with the 28-bone skeleton, project it through a fixed
-fight camera and rasterise flat bands + ink into an RGBA image. Same rig, same clips, same pixels,
-no GPU required — and reproducible byte for byte. Every frame is a deterministic function of the
-GLB and this script.
+**The grade tool is 2D-only again.** `tools/bake_night_fighter_grade.py` loses the `feedback_baked`
+pass and the `_max()` empty-selection guard that only the knocked-down baked frame needed, and
+`night_grade/grade.json` is back to its pre-bake bytes. `--check` → **"night_grade: 21 frames, OK"**
+(10 BOX + the 11 move drawings), i.e. it grades the illustrated sprites and nothing else.
 
-**How a frame is made.** Canvas 512×768, rendered at 2× and box-downsampled (crisp edges, no muddy
-blur); a **12° lens from 10.2 m** (near-orthographic, so a step toward camera cannot change the
-figure's screen height and the soles never sink into the sand); fixed camera for every pose; model
-yaw +0.95 rad (3/4 toward screen-right); key light (-0.4, 0.8, 0.45); **three flat cel bands**
-(0.68 / 0.86 / 1.06 at N·L 0.26 / 0.60) over a 1.10 exposure lift, so the arcade colour blocks read
-instead of a muddy 3D render; albedo sampled **once per triangle** (a flat faceted fill, which is
-what gives the KOF look its clean colour planes); a **3 px dark ink silhouette** plus a 0.72 inner
-contour; no baked shadows. Stepped keys only: each clip is sampled at 3–4 authored fractions
-(startup / contact / recovery), never interpolated, so a strike reads in three pictures.
+**Checks.** `tools/sprite_stage_check.gd` drops the `_check_baked()` block (102 lines) and is back to
+**593 checks / 0 FAIL, ALL SPRITE STAGE CHECKS PASSED** — every 2D BOX frame still loads as a real
+texture, each pivot is still the measured lowest alpha row, each sole still maps to Y = 0, the BOX
+key order and hold, the Night grade following the stage switch, the actor/shadow hand-over in both
+directions, the HUD's MOVES button, the drill HUD and the `&move=` parser (including `box` and a
+near miss) all pass. Other suites: `headless_roster_check` **ALL CHECKS PASSED**, `live_match_check`
+**676 / 0**, `facing_audit` **310 / 0**, `animation_feel_audit` **444 / 0** (the known WALK/TAUNT
+sole flake did not flip this run). Zero per-frame allocations were introduced — the rollback only
+deletes code.
 
-**Two rig facts that had to be handled, and are worth knowing.**
-* The glTF importer writes **one typed track per bone addressed by bone name**
-  (`Armature/Skeleton3D:mixamorig_Head`), not `bones/<idx>`, and the Hips also carries a position
-  track. The baker resolves bones by name and evaluates the tracks itself, because in `--headless`
-  `Skeleton3D` only refreshes its cached global poses during tree processing — reading
-  `get_bone_global_pose()` after seeking returns the REST pose, and the first attempt baked 59
-  identical rest-pose frames. Local→global bone maths is therefore done in the baker.
-* `Skin.get_bind_bone(i)` returns **-1 for every bind** on this import and the bind order is the
-  bone order; the skinning matrix is `bone_global_pose[i] * bind_pose[i]`.
-* `Projection.create_perspective()` takes **degrees**, not radians (the C++ signature); passing
-  radians produced a 58× zoom that filled the canvas on the first attempt.
+**Branch note.** After the bake push, `origin/preview/sprite-test` was found rewound to `f13df2d`
+(a strict ancestor of `6fa2296`), so the rollback was pushed fast-forward from `6fa2296` with no
+force. Anyone reading the remote's reflog will see the bake arrive and then the rollback land on top.
 
-**Root motion and facing.** `Shot_and_Blown_Back` travels metres and `Stylish_Walk` walks out of a
-fixed camera, which baked five completely **empty** frames; a sprite is baked **in place**, so the
-hips' horizontal travel is locked to the rest column and only the vertical bob is kept (the baker
-now fails loudly on an empty frame). Several clips also *turn* the root — the guard and the jab are
-authored facing the other way — so each pose is yaw-aligned to the first pose using the hips' own
-forward vector. That is a Y rotation of the presentation direction, **never a mirror**: the mic hand
-stays the mic hand. `--raw-facing` keeps the clips' own direction; `--yaw=` overrides the view.
-
-**Placement (1.542 m, soles on Y = 0).** One camera, one canvas, one scale for the whole set:
-`m_per_px = 1.542 / 570 = 0.002705263`, i.e. the idle's own 570 px standing height. The ground
-anchor is that idle's measured sole row (**714**), so the canvas is 768 × 0.002705263 = **2.078 m**
-tall and the sprite's anchor puts row 714 exactly on Y = 0. Because the camera never moves, every
-other pose lands on the same plane with zero per-frame tuning: 59/59 measured sole rows, 59/59
-within a pixel of the anchor, no shrinking and no floating. The lying knockdown (`falling_down`)
-is 128 px tall and sits on the same ground row — it is short because it is on the floor, not
-because it was rescaled. (The projected world origin is row 691; the anchor uses the *drawn* sole
-row, which is what the sand actually meets.)
-
-**Night grade.** `tools/bake_night_fighter_grade.py` now also grades the bake with the SAME
-parameters the hand-drawn kit uses (cool shadows, highlight knee, hat/shoulder rim, Clarks ramp),
-reading the pivot, sole row and m/px from `qa/feedback_baked_measure.json` instead of retyping
-them: 59 twins in `assets/sprites/feedback_baked/night_grade/`, `--check` reports
-"21 frames + 59 baked, OK". It also gained `_max()` beside the PART X `_mean()`, because a lying
-pose has no pixels in the shoe band and `np.max([])` crashed the tool.
-
-**Wiring.** `tools/frame_baked_showcase.py` generates `scripts/sprite_test/BakedFrames.gd` from the
-bake manifest: 59 `preload`s and 59 Night `preload`s (so a Web export cannot ship without them), the
-measured `M_PER_PX`, `GROUND_ROW`, `CANVAS_M` and `ANCHOR`, and one hold per frame. `MoveShowcase.gd`
-plays it as `&move=baked` (key **7**, the panel's own **BAKED 2.5D** button, and the HUD's new
-**BAKED 2.5D** button), at the same 0.55× / 1.00× rates; the panel names the clip and key. The
-approved BOX is still the default for `?sprite=1`, `&play=1`, `&drill=1`, `&overlay=1`, and every
-other showcase move is unchanged.
-
-**Checks.** `tools/sprite_stage_check.gd` grew from 593 to **732 checks / 0 FAIL**: 59 frames load
-as real 512×768 textures (never a placeholder), each carries alpha and dark ink, each seats on its
-measured sole row, the whole set shares the one 1.542 m m/px, the anchor maps row 714 to Y = 0, every
-Night twin exists at the same canvas, `&move=baked` switches in and out (and back to the visible BOX
-actor), the HUD button and the URL parse. Other suites unchanged: `headless_roster_check` ALL
-PASSED, `live_match_check` 676/0, `facing_audit` 310/0, `animation_feel_audit` 444/0. Tool
-self-checks: `bake_night_fighter_grade.py --check` OK, and the baker logs every frame's height and
-sole row so a regression is visible in one line.
-
-**Flagged for the owner — this GLB is NOT the approved hand-drawn Feedback.** The rig is a slim
-fighter with dreadlocks, but it wears a **straw/bucket-style sun hat** (not the maroon bucket hat),
-a **rasta-striped brown track jacket** (not the burgundy striped tracksuit), and **green and red
-Clarks** (not tan Wallabees); most clips hold **no microphone and no cable**, and the face is bare
-rather than concealed. It is internally consistent and bakes beautifully, but it is a different
-character sheet from `legacy_feedback/` — the owner must decide whether to re-skin the rig or keep
-the 2.5D bake as an alternate look. Also: only 3–4 stepped keys per clip (no in-betweens), the view
-is a 3/4 from the front-right, and the walk/jab/guard root turns are normalised to one facing.
-
-**Files.** New: `tools/bake_3d_to_2d_sprites.gd`, `tools/frame_baked_showcase.py`,
-`scripts/sprite_test/BakedFrames.gd`, `qa/feedback_baked_measure.json`,
-`assets/sprites/feedback_baked/*.png` (59) and `…/night_grade/*.png` (59). Changed:
-`MoveShowcase.gd` (baked mode, panel button, measured pose height in the panel),
-`SpriteStageTest.gd` (`is_move` guard, `toggle_baked`, key 7), `SpriteStageHud.gd` (BAKED 2.5D
-button), `bake_night_fighter_grade.py` (baked pass), `tools/sprite_stage_check.gd` (`_check_baked`),
-and this file (root and `godot/AGENTS.md`, byte-identical). The 34.7 MB GLB is **not** committed:
-it is imported from `godot/qa/_bake_input/` (local, ignored) and deleted after the bake, so the
-repository carries only the lightweight PNGs and the code, as instructed.
-
-**Not verified / limits.** No GPU in this container, so the whole set was reviewed in the exported
-Web build in a cloud browser at 540×623 (idle, walk, guard, knockdown captured): it proves the
-sprites draw, seat, grade and switch — not that every one of the 59 frames reads well at 1280×720.
-The bake is a stills set (no interpolation, no squash/stretch), the punch/knockdown contact timing
-is not authored against the attack frame data, and nothing here touches `BaseFighter.gd`, the
-attacks' frame data, combat, 132 BPM, Crowd Hype or the 31 Patois entries.
+**Not verified.** The deployed signed-out page after this rollback was checked for load and console
+errors in the cloud browser only (this container has no GPU, so review is at 540×623); the 2D kit's
+own look was approved in earlier parts and is unchanged by a revert.

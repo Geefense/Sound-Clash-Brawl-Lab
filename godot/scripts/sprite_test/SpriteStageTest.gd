@@ -1032,10 +1032,18 @@ func toggle_moves() -> void:
 	set_move_mode("" if move_on else "all")
 
 
+## PART XI: straight into (or out of) the baked 2.5D set, from the HUD's BAKED button or `&move=baked`.
+func toggle_baked() -> void:
+	if move_on and String(move_state().get("move", "")) == "baked":
+		set_move_mode("")
+	else:
+		set_move_mode("baked")
+
+
 ## `name` is one of the showcase moves (`idle`, `walk`, `sway`, `hit`, `point`, `all`); an empty
 ## name turns the showcase off and gives the stage back to the BOX loop untouched.
 func set_move_mode(name: String) -> void:
-	var on := name != "" and MOVE_SCRIPT.RANGES.has(name)
+	var on := name != "" and MOVE_SCRIPT.is_move(name)
 	move_on = on
 	if moves != null:
 		moves.call("set_active", on)
@@ -2794,8 +2802,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	# shortcut keeps working, so the stage can still be changed under the move preview.
 	if move_on and moves != null:
 		match key.keycode:
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
-				var pick: String = ["idle", "walk", "sway", "hit", "point", "all"][int(key.keycode - KEY_1)]
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7:
+				var pick: String = ["idle", "walk", "sway", "hit", "point", "all", "baked"][int(key.keycode - KEY_1)]
 				moves.call("set_move", pick)
 				_refresh_hud()
 				get_viewport().set_input_as_handled()

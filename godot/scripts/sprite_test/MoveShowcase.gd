@@ -36,6 +36,12 @@ extends Node3D
 
 const FONT := preload("res://assets/fonts/ChakraPetch-Bold.ttf")
 
+## PART XI: the rigged-GLB bake. `tools/frame_baked_showcase.py` generates this table from
+## `qa/feedback_baked_measure.json`, so the preload list, the holds and the measured m/px can
+## never drift from the PNGs that were actually baked.
+const BAKED := preload("res://scripts/sprite_test/BakedFrames.gd")
+const BAKED_NAME := "baked"
+
 const PANEL := Color(0.05, 0.04, 0.07, 0.84)
 const INK := Color(0.96, 0.94, 0.86, 1.0)
 const DIM := Color(0.72, 0.70, 0.64, 1.0)
@@ -44,9 +50,10 @@ const GOLD := Color(1.0, 0.86, 0.32, 1.0)
 ## The strict URL door: `?sprite=1&shot=night_painted&move=all`. Only these exact values count, so
 ## `move=box` (the default preview) and a near miss both leave everything as it was.
 const MOVE_BOX := "box"
-const MOVE_NAMES := ["box", "idle", "walk", "sway", "hit", "point", "all"]
+const MOVE_NAMES := ["box", "idle", "walk", "sway", "hit", "point", "all", "baked"]
 const MOVE_LABELS := {
 	"box": "BOX (approved)",
+	"baked": "BAKED 2.5D",
 	"idle": "IDLE",
 	"walk": "WALK / SWAGGER",
 	"sway": "SWAY / GUARD",
@@ -281,6 +288,7 @@ func _build_panel() -> void:
 	_add_button(grid, "hit", "HIT   [4]")
 	_add_button(grid, "point", "POINT   [5]")
 	_add_button(grid, "all", "ALL   [6]")
+	_add_button(grid, "baked", "BAKED 2.5D   [7]")
 
 	var hint := Label.new()
 	hint.text = "← →  step the hold · 1–6  pick a move · S  speed · M  back to BOX"
@@ -335,6 +343,14 @@ func toggle() -> void:
 
 
 func set_move(name: String) -> void:
+	if name == BAKED_NAME:
+		move_name = name
+		cursor = 0
+		_age = 0.0
+		_shown_index = -1
+		_apply_frame()
+		_refresh()
+		return
 	if not RANGES.has(name):
 		return
 	move_name = name
@@ -344,6 +360,23 @@ func set_move(name: String) -> void:
 	_shown_index = -1
 	_apply_frame()
 	_refresh()
+
+
+## True while the mode plays the baked 2.5D sprite set rather than the hand-drawn kit.
+func is_baked() -> bool:
+	return move_name == BAKED_NAME
+
+
+## Frames in the active mode: 12 hand-drawn drawings, or the whole baked moveset.
+func active_frame_count() -> int:
+	return BAKED.FRAMES.size() if is_baked() else FRAMES.size()
+
+
+## The hold of frame `index` in the active mode.
+func _hold_of(index: int) -> float:
+	if is_baked():
+		return maxf(float(BAKED.FRAMES[index]["hold"]), 0.0001)
+	return maxf(float(FRAMES[index]["hold"]), 0.0001)
 
 
 func cycle_rate() -> void:
@@ -357,6 +390,8 @@ func playback_rate() -> float:
 
 
 func span() -> Array:
+	if is_baked():
+		return [0, BAKED.FRAMES.size()]
 	return RANGES.get(move_name, [0, 1])
 
 
@@ -396,13 +431,13 @@ func _process(delta: float) -> void:
 		return
 	_age += delta * playback_rate()
 	var span: Array = span()
-	var hold := maxf(float(FRAMES[cursor]["hold"]), 0.0001)
+	var hold := _hold_of(cursor)
 	while _age >= hold:
 		_age -= hold
 		cursor += 1
 		if cursor >= int(span[1]):
 			cursor = int(span[0])
-		hold = maxf(float(FRAMES[cursor]["hold"]), 0.0001)
+		hold = _hold_of(cursor)
 		_apply_frame()
 	if _shown_index != cursor:
 		_refresh()
@@ -410,6 +445,9 @@ func _process(delta: float) -> void:
 
 func _apply_frame() -> void:
 	if _sprite == null:
+		return
+	if is_baked():
+		_apply_baked_frame()
 		return
 	var tex: Texture2D = _textures[cursor]
 	if _night:
@@ -424,6 +462,21 @@ func _apply_frame() -> void:
 	_shown_index = cursor
 
 
+## Baked frames all share one canvas, one camera and one measured m/px, so the placement is a
+## constant: the sole row maps to Y = 0 and no pose can float or shrink relative to another.
+func _apply_baked_frame() -> void:
+	var spec: Dictionary = BAKED.FRAMES[cursor]
+	var file := String(spec["file"])
+	var tex: Texture2D = BAKED.TEX_NIGHT.get(file, BAKED.TEX[file]) if _night else BAKED.TEX[file]
+	_sprite.texture = tex
+	_sprite.pixel_size = BAKED.M_PER_PX
+	_sprite.position = BAKED.ANCHOR
+	var width := BAKED.CANVAS_M.x
+	_shadow.scale = Vector3(maxf(width, 0.25) * 0.42, maxf(width, 0.25) * 0.42 * 0.46, 1.0)
+	_shadow.position = Vector3(0.0, 0.006, 0.02)
+	_shown_index = cursor
+
+
 func set_night(on: bool) -> void:
 	if _night == on:
 		return
@@ -433,6 +486,17 @@ func set_night(on: bool) -> void:
 
 func _refresh() -> void:
 	if _line == null:
+		return
+	if is_baked():
+		var spec: Dictionary = BAKED.FRAMES[cursor]
+		var total := BAKED.FRAMES.size()
+		_line.text = "BAKED 2.5D · %d/%d  %s" % [cursor + 1, total, String(spec["clip"]).to_upper()]
+		_sub.text = "%s · key %d/%d · pose %.3f m · %s · %d baked frames from feedback_rigged_v2.glb" % [
+			String(spec["file"]), int(spec["key"]), int(spec["keys"]),
+			float(spec["height_px"]) * BAKED.M_PER_PX, RATE_LABELS[rate_index], total]
+		for id in _buttons:
+			if id == "rate":
+				_buttons[id].text = "SPEED: %s   [S]" % ("1.00×" if rate_index == 1 else "0.55×")
 		return
 	var span: Array = span()
 	var at := cursor - int(span[0]) + 1
@@ -454,15 +518,32 @@ func _refresh() -> void:
 ## figure. Read from the delivered texture, so the panel can never print a number the picture
 ## does not have.
 func _measured_height(index: int) -> float:
+	if is_baked():
+		return BAKED.CANVAS_M.y
 	var spec: Dictionary = FRAMES[index]
 	return float(spec["px"]) * float(spec["figure_px"])
 
 
 func state() -> Dictionary:
+	if is_baked():
+		var b: Dictionary = BAKED.FRAMES[cursor] if cursor < BAKED.FRAMES.size() else {}
+		return {
+			"active": active,
+			"move": move_name,
+			"source": "baked",
+			"label": String(b.get("clip", "")),
+			"file": String(b.get("file", "")),
+			"index": cursor,
+			"count": BAKED.FRAMES.size(),
+			"rate": playback_rate(),
+			"night": _night,
+			"pixel_size": BAKED.M_PER_PX,
+		}
 	var spec: Dictionary = FRAMES[cursor] if cursor < FRAMES.size() else {}
 	return {
 		"active": active,
 		"move": move_name,
+		"source": "kit",
 		"label": String(spec.get("label", "")),
 		"file": String(spec.get("file", "")),
 		"index": cursor,
@@ -493,3 +574,8 @@ static func move_query(search_query: String) -> String:
 ## True when the URL asks for one of the showcase moves (anything but `box`, the default preview).
 static func wants_showcase(value: String) -> bool:
 	return value != "" and value != MOVE_BOX
+
+
+## True for every move name the showcase can actually play (the six kit moves and the bake).
+static func is_move(value: String) -> bool:
+	return RANGES.has(value) or value == BAKED_NAME

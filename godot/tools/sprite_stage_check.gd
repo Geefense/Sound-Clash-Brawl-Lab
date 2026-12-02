@@ -51,6 +51,7 @@ const DRILL_IDLE_INDEX := 8
 const MOVE_PACK_PX := 1.542 / 488.0
 const MOVE_WALK_PX := 1.542 / 460.0
 const MOVE_SCRIPT := preload("res://scripts/sprite_test/MoveShowcase.gd")
+const BAKED_SCRIPT := preload("res://scripts/sprite_test/BakedFrames.gd")
 ## The mounted 2D walls' declared placement (the scene's `SPEAKER_WALL_X` / `SPEAKER_WALL_Z`).
 ## The height, sole row and scale are NOT repeated here: they are measured off the delivered PNG
 ## below, which is what makes this a check rather than a restatement.
@@ -146,6 +147,7 @@ func _run() -> void:
 	await _check_overlay(stage)
 	await _check_capture(stage)
 	await _check_moves(stage)
+	await _check_baked(stage)
 	await _check_drill(stage)
 
 	stage.queue_free()
@@ -2372,6 +2374,111 @@ func _check_moves(stage) -> void:
 	_check(MOVE_SCRIPT.move_query("?move=banana") == ""
 		and MOVE_SCRIPT.move_query("?move=") == "",
 		"URL: a near miss boots the default preview, never a broken showcase")
+
+
+## PART XI — the baked 2.5D set. `tools/bake_3d_to_2d_sprites.gd` software-skins the rigged GLB,
+## samples its clips at stepped keys, flat-shades them into cel bands and inks a silhouette. These
+## checks prove the delivery, not the intent: every frame is a real preloaded texture at the one
+## canvas, its alpha really contains a figure, that figure really carries dark ink, its measured
+## sole row is the one the placement uses, the whole set shares one 1.542 m m/px, and `&move=baked`
+## switches in and out without disturbing the approved BOX default.
+func _check_baked(stage) -> void:
+	print("\n-- baked 2.5D sprites (&move=baked) --")
+	var frames: Array = BAKED_SCRIPT.FRAMES
+	_check(frames.size() == 59, "the bake delivers 59 stepped key poses (%d)" % frames.size())
+	var clips := {}
+	for spec in frames:
+		clips[String(spec["clip"])] = int(clips.get(String(spec["clip"]), 0)) + 1
+	_check(clips.size() == 15, "over all 15 embedded clips (%d)" % clips.size())
+	var m_per_px := float(BAKED_SCRIPT.M_PER_PX)
+	var ground := int(BAKED_SCRIPT.GROUND_ROW)
+
+	var loaded := 0
+	var seated := 0
+	var inked := 0
+	var idle_h := 0
+	for spec in frames:
+		var file := String(spec["file"])
+		var path := "res://assets/sprites/feedback_baked/" + file
+		var tex := ResourceLoader.load(path) as Texture2D
+		var ok := tex != null and not (tex is PlaceholderTexture2D) and tex.get_width() > 0
+		# One assertion per family of fact instead of four per frame: 59 frames x 4 would bury
+		# the suite in noise, and the counters below still make a single bad frame fail loudly.
+		if not ok or tex.get_width() != 512 or tex.get_height() != 768:
+			_check(false, "%s loads as a 512x768 texture (%s)" % [file, "NULL" if tex == null else "%dx%d" % [tex.get_width(), tex.get_height()]])
+			continue
+		loaded += 1
+		var img := Image.load_from_file(path)
+		if img == null or img.is_empty():
+			img = tex.get_image()
+		var small := img.duplicate()
+		small.resize(128, 192, Image.INTERPOLATE_NEAREST)
+		var box := _alpha_bbox(small, 0.22)
+		var lowest := (box.position.y + box.size.y - 1) * 4
+		if absi(lowest - int(spec["sole_row"])) <= 6:
+			seated += 1
+		if String(spec["clip"]) == "Idle_10" and int(spec["key"]) == 1:
+			idle_h = int(spec["height_px"])
+		# Dark-ink census on the same quarter-scale copy: the outline is 3 px at full size, so a
+		# quarter copy still shows it, and a thin sample is enough to prove it is there.
+		var dark := 0
+		var drawn := 0
+		for y in range(0, 192, 2):
+			for x in range(0, 128, 2):
+				var c: Color = small.get_pixel(x, y)
+				if c.a > 0.9:
+					drawn += 1
+					if c.r < 0.16 and c.g < 0.14 and c.b < 0.18:
+						dark += 1
+		_check(drawn > 40 and dark > 8,
+			"%s: alpha carries a figure with dark ink (%d drawn, %d ink samples at 1/4)"
+				% [file, drawn, dark])
+		if drawn > 40 and dark > 8:
+			inked += 1
+		var night := ResourceLoader.load("res://assets/sprites/feedback_baked/night_grade/" + file) as Texture2D
+		_check(night != null and night.get_width() == 512 and night.get_height() == 768,
+			"%s has a Night-graded twin at the same canvas" % file)
+	_check(loaded == frames.size(), "every baked PNG loads non-null (%d/%d)" % [loaded, frames.size()])
+	_check(inked == frames.size(), "every baked PNG carries its ink silhouette (%d/%d)" % [inked, frames.size()])
+	_check(seated == frames.size(), "every baked pose seats on its measured sole row (%d/%d)" % [seated, frames.size()])
+	_check(idle_h > 0 and absf(m_per_px - 1.542 / float(idle_h)) < 0.000002,
+		"one m/px for the whole set: 1.542 m over the idle's %d px = %.9f" % [idle_h, m_per_px])
+	var anchor: Vector3 = BAKED_SCRIPT.ANCHOR
+	_check(absf(anchor.x) < 0.0001 and absf(anchor.y - (ground - 384.0) * m_per_px) < 0.0005,
+		"the anchor puts the sole row %d on Y = 0 (%.4f m below centre)" % [ground, anchor.y])
+	_check(is_equal_approx((BAKED_SCRIPT.CANVAS_M as Vector2).y, 768.0 * m_per_px),
+		"the canvas is %.3f m tall at that scale" % (BAKED_SCRIPT.CANVAS_M as Vector2).y)
+
+	# --- switching ---------------------------------------------------------------------------
+	stage.call("set_move_mode", "baked")
+	_check(bool(stage.get("move_on")), "&move=baked turns the showcase on")
+	var state: Dictionary = stage.call("move_state")
+	_check(String(state.get("move", "")) == "baked", "the panel reports the baked set (%s)" % String(state.get("move", "")))
+	_check(int(state.get("count", 0)) == frames.size(), "it plays all %d baked frames (%d)" % [frames.size(), int(state.get("count", 0))])
+	_check(is_equal_approx(float(state.get("pixel_size", 0.0)), m_per_px), "at the measured m/px (%.9f)" % float(state.get("pixel_size", 0.0)))
+	var moves = stage.get("moves")
+	var sprite := moves.get("_sprite") as Sprite3D
+	_check(sprite.texture == BAKED_SCRIPT.TEX_NIGHT[String(frames[0]["file"])]
+		or sprite.texture == BAKED_SCRIPT.TEX[String(frames[0]["file"])],
+		"the sprite shows baked frame 1 (%s)" % String(frames[0]["file"]))
+	moves.call("step", 1)
+	_check(int((stage.call("move_state") as Dictionary).get("index", -1)) == 1, "→ steps to baked frame 2")
+	_check(not (stage.get("actor") as Node3D).visible, "the BOX actor stays hidden while the bake plays")
+	stage.call("set_move_mode", "")
+	_check(not bool(stage.get("move_on")) and (stage.get("actor") as Node3D).visible,
+		"switching off restores the approved BOX actor")
+	stage.call("toggle_baked")
+	_check(String((stage.call("move_state") as Dictionary).get("move", "")) == "baked",
+		"the HUD's BAKED 2.5D toggle enters the baked set")
+	stage.call("toggle_baked")
+	_check(not bool(stage.get("move_on")), "and the same toggle leaves it again")
+	var hud = stage.get("hud")
+	_check(hud != null and (hud.get("_buttons") as Dictionary).has("baked"),
+		"the HUD carries the BAKED 2.5D button")
+	_check(MOVE_SCRIPT.move_query("?sprite=1&shot=night_painted&move=baked&play=1") == "baked",
+		"URL: &move=baked parses")
+	_check(MOVE_SCRIPT.wants_showcase("baked") and MOVE_SCRIPT.is_move("baked"),
+		"URL: baked is a showcase move, not the BOX default")
 
 
 ## PART V — the BOX practice drill. Boots the real drill on the painted Night stage, throws the

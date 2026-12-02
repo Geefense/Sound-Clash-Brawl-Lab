@@ -628,6 +628,655 @@
         "highlight_drop_pct": 22.95,
         "red_drop_pct": 6.57
       }
+    },
+    {
+      "file": "walk_01_contact_a.png",
+      "source": "assets/sprites/legacy_feedback/walk_01_contact_a.png",
+      "source_sha256": "e946d6e1cd1598df452baeae31dd1f4dbc4a3b8f1b770ca8c8f0611a880fce34",
+      "baked_sha256": "ca628a41245f68d23bddee3209c3d194936ec0f36521c4fab1fab2f50da0a7f9",
+      "canvas": [
+        460,
+        620
+      ],
+      "pivot": [
+        229.7,
+        571.0
+      ],
+      "pixel_size": 0.0033521739130434785,
+      "metrics": {
+        "highlight_px": 2321,
+        "highlight_luma": [
+          0.7961,
+          0.625
+        ],
+        "red_px": 25004,
+        "red_luma": [
+          0.3536,
+          0.3553
+        ],
+        "shadow_b_over_r": [
+          0.5424,
+          0.7193
+        ],
+        "shoe_px": 10721,
+        "shoe_luma_max": [
+          0.9943,
+          0.6809
+        ],
+        "shoe_luma": [
+          0.4,
+          0.4446
+        ],
+        "shoe_r_minus_b": [
+          0.298,
+          0.332
+        ],
+        "crown_r_minus_b": [
+          0.1684,
+          0.1282
+        ],
+        "crown_edge_px": 661,
+        "skin_r_minus_b": [
+          0.4759,
+          0.4939
+        ],
+        "crown_edge_r_minus_b": [
+          0.0453,
+          0.0633
+        ],
+        "highlight_drop_pct": 21.5,
+        "red_drop_pct": -0.47
+      }
+    },
+    {
+      "file": "walk_02_pass_a.png",
+      "source": "assets/sprites/legacy_feedback/walk_02_pass_a.png",
+      "source_sha256": "51bcf134ab7602f547004c0554e4570112cfda87ebaddd3e0cf2e28700483258",
+      "baked_sha256": "1adec73e328b5c3d5264b16810e792fd1895fd010a1af00e29bfceaa46ef47e4",
+      "canvas": [
+        460,
+        620
+      ],
+      "pivot": [
+        229.7,
+        572.0
+      ],
+      "pixel_size": 0.0033521739130434785,
+      "metrics": {
+        "highlight_px": 2250,
+        "highlight_luma": [
+          0.7976,
+          0.6336
+        ],
+        "red_px": 24147,
+        "red_luma": [
+          0.3539,
+          0.3478
+        ],
+        "shadow_b_over_r": [
+          0.5369,
+          0.7126
+        ],
+        "shoe_px": 6757,
+        "shoe_luma_max": [
+          0.9014,
+          0.6661
+        ],
+        "shoe_luma": [
+          0.4165,
+          0.4591
+        ],
+        "shoe_r_minus_b": [
+          0.3212,
+          0.3587
+        ],
+        "crown_r_minus_b": [
+          0.1674,
+          0.1297
+        ],
+        "crown_edge_px": 617,
+        "skin_r_minus_b": [
+          0.4709,
+          0.4766
+        ],
+        "crown_edge_r_minus_b": [
+          0.0438,
+          0.0629
+        ],
+        "highlight_drop_pct": 20.56,
+        "red_drop_pct": 1.7
+      }
+    },
+    {
+      "file": "walk_03_contact_b.png",
+      "source": "assets/sprites/legacy_feedback/walk_03_contact_b.png",
+      "source_sha256": "5f1d8a276a9135e393b7f25d35930d235af234613ed215d818b18001db2edf22",
+      "baked_sha256": "ff37bc17b9e76e477be8431b1eeb9f187122d694465543c8242e9f09f0572013",
+      "canvas": [
+        460,
+        620
+      ],
+      "pivot": [
+        229.7,
+        571.0
+      ],
+      "pixel_size": 0.0033521739130434785,
+      "metrics": {
+        "highlight_px": 2468,
+        "highlight_luma": [
+          0.7932,
+          0.627
+        ],
+        "red_px": 24361,
+        "red_luma": [
+          0.3583,
+          0.358
+        ],
+        "shadow_b_over_r": [
+          0.5482,
+          0.7272
+        ],
+        "shoe_px": 10870,
+        "shoe_luma_max": [
+          0.989,
+          0.6854
+        ],
+        "shoe_luma": [
+          0.3941,
+          0.4366
+        ],
+        "shoe_r_minus_b": [
+          0.2905,
+          0.3203
+        ],
+        "crown_r_minus_b": [
+          0.1688,
+          0.1277
+        ],
+        "crown_edge_px": 720,
+        "skin_r_minus_b": [
+          0.4736,
+          0.4885
+        ],
+        "crown_edge_r_minus_b": [
+          0.0372,
+          0.0596
+        ],
+        "highlight_drop_pct": 20.95,
+        "red_drop_pct": 0.11
+      }
+    },
+    {
+      "file": "walk_04_pass_b.png",
+      "source": "assets/sprites/legacy_feedback/walk_04_pass_b.png",
+      "source_sha256": "3ced3bdf9e20466d40623ef5bc01a2649c5aa77ebdb025c04a7eba3a6f8d2612",
+      "baked_sha256": "3ece5bd5841ee2990df133b53f1ead578e5bfe5a32f702abcc5d1ff739b71435",
+      "canvas": [
+        460,
+        620
+      ],
+      "pivot": [
+        229.7,
+        570.0
+      ],
+      "pixel_size": 0.0033521739130434785,
+      "metrics": {
+        "highlight_px": 2131,
+        "highlight_luma": [
+          0.7986,
+          0.6369
+        ],
+        "red_px": 23135,
+        "red_luma": [
+          0.3511,
+          0.3442
+        ],
+        "shadow_b_over_r": [
+          0.548,
+          0.7289
+        ],
+        "shoe_px": 6635,
+        "shoe_luma_max": [
+          0.966,
+          0.6698
+        ],
+        "shoe_luma": [
+          0.4174,
+          0.4579
+        ],
+        "shoe_r_minus_b": [
+          0.3222,
+          0.3555
+        ],
+        "crown_r_minus_b": [
+          0.1661,
+          0.1269
+        ],
+        "crown_edge_px": 593,
+        "skin_r_minus_b": [
+          0.4734,
+          0.4745
+        ],
+        "crown_edge_r_minus_b": [
+          0.0334,
+          0.0577
+        ],
+        "highlight_drop_pct": 20.25,
+        "red_drop_pct": 1.97
+      }
+    },
+    {
+      "file": "move_guard_block.png",
+      "source": "assets/sprites/legacy_feedback/move_guard_block.png",
+      "source_sha256": "f4f2b9fcbab42f8e2b6f1d6640fa769b0e688a2deec30aa4f090b85713604851",
+      "baked_sha256": "fa748cef5b3cd53b836b4f60f4a01456f5fe1617c80ea3e0111a4f9832b75acf",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "pivot": [
+        768.0,
+        899.0
+      ],
+      "pixel_size": 0.0031598360655737704,
+      "metrics": {
+        "highlight_px": 2391,
+        "highlight_luma": [
+          0.8268,
+          0.6283
+        ],
+        "red_px": 28087,
+        "red_luma": [
+          0.3025,
+          0.3018
+        ],
+        "shadow_b_over_r": [
+          0.4504,
+          0.6057
+        ],
+        "shoe_px": 5486,
+        "shoe_luma_max": [
+          0.8418,
+          0.6251
+        ],
+        "shoe_luma": [
+          0.4716,
+          0.5584
+        ],
+        "shoe_r_minus_b": [
+          0.4939,
+          0.6187
+        ],
+        "crown_r_minus_b": [
+          0.241,
+          0.1945
+        ],
+        "crown_edge_px": 1117,
+        "skin_r_minus_b": [
+          0.5344,
+          0.5482
+        ],
+        "crown_edge_r_minus_b": [
+          0.0794,
+          0.0924
+        ],
+        "highlight_drop_pct": 24.01,
+        "red_drop_pct": 0.24
+      }
+    },
+    {
+      "file": "move_guard_crouch.png",
+      "source": "assets/sprites/legacy_feedback/move_guard_crouch.png",
+      "source_sha256": "79e3c18859f6a3ce9a976c2e03edbd98339cb18eeb786cdb876de182c6cd986c",
+      "baked_sha256": "6fe5fe500db58f1afe736d276e1a2fa791987d50b7e7bd3c72b656514d8606ae",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "pivot": [
+        768.0,
+        899.0
+      ],
+      "pixel_size": 0.0031598360655737704,
+      "metrics": {
+        "highlight_px": 3698,
+        "highlight_luma": [
+          0.8199,
+          0.6267
+        ],
+        "red_px": 33176,
+        "red_luma": [
+          0.3088,
+          0.3174
+        ],
+        "shadow_b_over_r": [
+          0.46,
+          0.6163
+        ],
+        "shoe_px": 9833,
+        "shoe_luma_max": [
+          0.8252,
+          0.6635
+        ],
+        "shoe_luma": [
+          0.3854,
+          0.4775
+        ],
+        "shoe_r_minus_b": [
+          0.4129,
+          0.5462
+        ],
+        "crown_r_minus_b": [
+          0.0613,
+          0.0091
+        ],
+        "crown_edge_px": 153,
+        "skin_r_minus_b": [
+          0.5328,
+          0.5571
+        ],
+        "crown_edge_r_minus_b": [
+          0.0142,
+          0.0371
+        ],
+        "highlight_drop_pct": 23.56,
+        "red_drop_pct": -2.77
+      }
+    },
+    {
+      "file": "move_hit_gut_punch.png",
+      "source": "assets/sprites/legacy_feedback/move_hit_gut_punch.png",
+      "source_sha256": "be4f56c4bf69f8e67bfb0b09af6be599b5d926d80b37ee3efc70312534ed9195",
+      "baked_sha256": "a9346689a6eee52326a2b1ccd4ed5234daf005ec721de32f24e38ed50f2769bf",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "pivot": [
+        768.0,
+        833.0
+      ],
+      "pixel_size": 0.0031598360655737704,
+      "metrics": {
+        "highlight_px": 1951,
+        "highlight_luma": [
+          0.827,
+          0.6329
+        ],
+        "red_px": 28945,
+        "red_luma": [
+          0.3001,
+          0.3073
+        ],
+        "shadow_b_over_r": [
+          0.393,
+          0.528
+        ],
+        "shoe_px": 7922,
+        "shoe_luma_max": [
+          0.8559,
+          0.6509
+        ],
+        "shoe_luma": [
+          0.3615,
+          0.4666
+        ],
+        "shoe_r_minus_b": [
+          0.4344,
+          0.5898
+        ],
+        "crown_r_minus_b": [
+          0.168,
+          0.113
+        ],
+        "crown_edge_px": 491,
+        "skin_r_minus_b": [
+          0.5218,
+          0.552
+        ],
+        "crown_edge_r_minus_b": [
+          0.0884,
+          0.0919
+        ],
+        "highlight_drop_pct": 23.48,
+        "red_drop_pct": -2.4
+      }
+    },
+    {
+      "file": "move_hit_recoil.png",
+      "source": "assets/sprites/legacy_feedback/move_hit_recoil.png",
+      "source_sha256": "238b4a272f97fdb210dbdc1a4b9d3a7636a189b2c9af7e91c418f131c2046538",
+      "baked_sha256": "8649ca7a79331c18aec2a19cdb1c240f4f23f94c8d79783cbcc2b4f2723dd5e7",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "pivot": [
+        768.0,
+        738.0
+      ],
+      "pixel_size": 0.0031598360655737704,
+      "metrics": {
+        "highlight_px": 3888,
+        "highlight_luma": [
+          0.8327,
+          0.6395
+        ],
+        "red_px": 37326,
+        "red_luma": [
+          0.3097,
+          0.2998
+        ],
+        "shadow_b_over_r": [
+          0.4689,
+          0.6318
+        ],
+        "shoe_px": 6482,
+        "shoe_luma_max": [
+          0.873,
+          0.6692
+        ],
+        "shoe_luma": [
+          0.421,
+          0.4725
+        ],
+        "shoe_r_minus_b": [
+          0.3917,
+          0.4813
+        ],
+        "crown_r_minus_b": [
+          0.1274,
+          0.0942
+        ],
+        "crown_edge_px": 1052,
+        "skin_r_minus_b": [
+          0.5929,
+          0.5847
+        ],
+        "crown_edge_r_minus_b": [
+          0.1514,
+          0.1516
+        ],
+        "highlight_drop_pct": 23.21,
+        "red_drop_pct": 3.21
+      }
+    },
+    {
+      "file": "move_hit_dizzy.png",
+      "source": "assets/sprites/legacy_feedback/move_hit_dizzy.png",
+      "source_sha256": "356860bed3077050cb836e516db7323a288a9ade6ea8514faaa8601ea02aac68",
+      "baked_sha256": "6c63447e7f102ddee839cb8b246a39c61d1015741ac21aa9e84b543a72f50436",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "pivot": [
+        768.0,
+        899.0
+      ],
+      "pixel_size": 0.0031598360655737704,
+      "metrics": {
+        "highlight_px": 2523,
+        "highlight_luma": [
+          0.8304,
+          0.629
+        ],
+        "red_px": 27857,
+        "red_luma": [
+          0.3079,
+          0.3153
+        ],
+        "shadow_b_over_r": [
+          0.4532,
+          0.6075
+        ],
+        "shoe_px": 6329,
+        "shoe_luma_max": [
+          0.8774,
+          0.6584
+        ],
+        "shoe_luma": [
+          0.4473,
+          0.557
+        ],
+        "shoe_r_minus_b": [
+          0.5579,
+          0.7384
+        ],
+        "crown_r_minus_b": [
+          0.1622,
+          0.1254
+        ],
+        "crown_edge_px": 508,
+        "skin_r_minus_b": [
+          0.5979,
+          0.625
+        ],
+        "crown_edge_r_minus_b": [
+          0.0568,
+          0.0693
+        ],
+        "highlight_drop_pct": 24.26,
+        "red_drop_pct": -2.4
+      }
+    },
+    {
+      "file": "move_hit_knockout.png",
+      "source": "assets/sprites/legacy_feedback/move_hit_knockout.png",
+      "source_sha256": "ccd5636c80c352693acad93ba754eb9350cecad2ac7140339c46bd97e186de69",
+      "baked_sha256": "2175389ba0d1c048d8dc086207a0e22708d5431a1c89a4c55c4068bc0a5f9767",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "pivot": [
+        768.0,
+        922.0
+      ],
+      "pixel_size": 0.0031598360655737704,
+      "metrics": {
+        "highlight_px": 1924,
+        "highlight_luma": [
+          0.7982,
+          0.6261
+        ],
+        "red_px": 25172,
+        "red_luma": [
+          0.3003,
+          0.3473
+        ],
+        "shadow_b_over_r": [
+          0.5512,
+          0.7489
+        ],
+        "shoe_px": 19285,
+        "shoe_luma_max": [
+          0.9567,
+          0.6694
+        ],
+        "shoe_luma": [
+          0.2928,
+          0.379
+        ],
+        "shoe_r_minus_b": [
+          0.2662,
+          0.3598
+        ],
+        "crown_r_minus_b": [
+          0.0,
+          0.0
+        ],
+        "crown_edge_px": 0,
+        "skin_r_minus_b": [
+          0.4369,
+          0.4654
+        ],
+        "crown_edge_r_minus_b": [
+          0.0,
+          0.0
+        ],
+        "highlight_drop_pct": 21.56,
+        "red_drop_pct": -15.66
+      }
+    },
+    {
+      "file": "09_point.png",
+      "source": "assets/sprites/legacy_feedback/09_point.png",
+      "source_sha256": "4b2a56c97e90df1af770e459e08d0fad6f0438bf318b3fb625ea40afe0fa0da5",
+      "baked_sha256": "9ceca939e02014bd60f1cefff7539ae7e1b486bef28fa37e58d9e240473a316e",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "pivot": [
+        768.0,
+        899.0
+      ],
+      "pixel_size": 0.0031598360655737704,
+      "metrics": {
+        "highlight_px": 3329,
+        "highlight_luma": [
+          0.8492,
+          0.6357
+        ],
+        "red_px": 28348,
+        "red_luma": [
+          0.3162,
+          0.3171
+        ],
+        "shadow_b_over_r": [
+          0.4601,
+          0.6102
+        ],
+        "shoe_px": 7809,
+        "shoe_luma_max": [
+          0.8634,
+          0.6231
+        ],
+        "shoe_luma": [
+          0.4204,
+          0.4869
+        ],
+        "shoe_r_minus_b": [
+          0.4029,
+          0.4884
+        ],
+        "crown_r_minus_b": [
+          0.25,
+          0.2057
+        ],
+        "crown_edge_px": 1650,
+        "skin_r_minus_b": [
+          0.5455,
+          0.5738
+        ],
+        "crown_edge_r_minus_b": [
+          0.0558,
+          0.069
+        ],
+        "highlight_drop_pct": 25.14,
+        "red_drop_pct": -0.29
+      }
     }
   ]
 }

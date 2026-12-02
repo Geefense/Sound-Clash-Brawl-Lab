@@ -394,6 +394,9 @@ const DRILL_SCRIPT := preload("res://scripts/sprite_test/BoxDrill.gd")
 ## from `BaseFighter` and the drawings' own alpha; it is invisible and idle while off, and the
 ## drill and the match never draw it.
 const GYM_OVERLAY_SCRIPT := preload("res://scripts/sprite_test/GymOverlay.gd")
+## PART X: the Move Showcase. Its own actor, its own panel, its own twelve preloads; built at boot
+## and left OFF, so the approved BOX preview boots byte-for-byte as it did.
+const MOVE_SCRIPT := preload("res://scripts/sprite_test/MoveShowcase.gd")
 
 ## Live-measured reference, `tools/sprite_stage_metrics.gd` (2026-11-28):
 ##   `FighterModel3D.measured_height()` on the real TestArena p1 = 1.542 m
@@ -571,6 +574,10 @@ var overlay_on: bool = false
 ## nothing about the existing preview boots differently.
 var drill = null
 var drill_on: bool = false
+## PART X: the moveset preview. OFF at boot — the BOX sequence is the default, and every existing
+## URL (`?sprite=1`, `&play=1`, `&drill=1`, `&overlay=1`) behaves exactly as it did.
+var moves: Node = null
+var move_on: bool = false
 ## Both mounted 2D walls live under this one node, so one visibility write gates the pair.
 var speaker_walls: Node3D = null
 ## ON at boot: the owner asked to see the walls immediately on Night, Afternoon and Sunset.
@@ -705,6 +712,7 @@ func _ready() -> void:
 	_build_night_mockup()
 	_build_hud()
 	_build_overlay()
+	_build_moves()
 	_set_frame(0, true)
 	_apply_stage_mode()
 	_apply_lighting()
@@ -746,6 +754,11 @@ func _ready() -> void:
 	# drill link can never turn the overlay on.
 	if GYM_OVERLAY_SCRIPT.overlay_query(_web_search_query()):
 		set_overlay(true)
+	# `&move=idle|walk|sway|hit|point|all` boots the showcase on the same approved stage. `&move=box`
+	# (and anything else) leaves the default BOX preview exactly as it was.
+	var requested_move := String(MOVE_SCRIPT.move_query(_web_search_query()))
+	if MOVE_SCRIPT.wants_showcase(requested_move):
+		set_move_mode(requested_move)
 
 
 # ---------------------------------------------------------------- construction
@@ -1004,6 +1017,60 @@ func _build_overlay() -> void:
 	overlay.set_on(false)
 
 
+## The Move Showcase actor. Built once and hidden, so switching it on is a visibility write, not
+## a scene rebuild: no texture is loaded and nothing is allocated after boot.
+func _build_moves() -> void:
+	moves = MOVE_SCRIPT.new()
+	moves.name = "MoveShowcase"
+	moves.stage = self
+	add_child(moves)
+	moves.call("set_night", night_fighter_light_active())
+
+
+## M (or the HUD's MOVES button) toggles between the approved BOX and the move preview.
+func toggle_moves() -> void:
+	set_move_mode("" if move_on else "all")
+
+
+## `name` is one of the showcase moves (`idle`, `walk`, `sway`, `hit`, `point`, `all`); an empty
+## name turns the showcase off and gives the stage back to the BOX loop untouched.
+func set_move_mode(name: String) -> void:
+	var on := name != "" and MOVE_SCRIPT.RANGES.has(name)
+	move_on = on
+	if moves != null:
+		moves.call("set_active", on)
+		if on:
+			moves.call("set_move", name)
+	# The BOX actor, its ghost and its three shadow quads are hidden while the move actor draws:
+	# same plane, same camera, so leaving them on would stack two Feedbacks on one spot.
+	if actor != null:
+		actor.visible = not on
+	if ghost != null:
+		ghost.visible = (not on) and ghost_on
+	if shadow_core != null:
+		shadow_core.visible = not on
+	if shadow_trail != null:
+		shadow_trail.visible = false
+	if ellipse != null:
+		ellipse.visible = not on
+	if not on:
+		_apply_ellipse()
+		_apply_contact_shadow()
+	_refresh_hud()
+
+
+## What the showcase is drawing, for the HUD and the headless check.
+func move_state() -> Dictionary:
+	if moves == null:
+		return {}
+	return moves.call("state")
+
+
+## Sets the move and switches the showcase on in one call (URL boot, buttons, checks).
+func show_move(name: String) -> void:
+	set_move_mode(name)
+
+
 # ---------------------------------------------------------------- gym overlay
 ## U / the HUD button. The drill is not a review view, so it refuses the overlay entirely.
 func toggle_overlay() -> void:
@@ -1046,6 +1113,11 @@ func overlay_state() -> Dictionary:
 # ---------------------------------------------------------------- playback
 func _process(delta: float) -> void:
 	if paused:
+		return
+	# The showcase owns its own clock. The BOX timeline is frozen (not advanced, not reset) while
+	# a move plays, so switching back resumes the exact hold the owner left.
+	if move_on:
+		_refresh_hud_throttled()
 		return
 	var dt := delta * playback_rate()
 	_frame_age += dt
@@ -1608,6 +1680,9 @@ func _apply_shadow_mode() -> void:
 func _apply_ellipse() -> void:
 	if ellipse == null:
 		return
+	if move_on:
+		ellipse.visible = false
+		return
 	var night := light_mode == 2
 	ellipse.scale = Vector3(ellipse_size * 2.0, ellipse_size * 2.0 * 0.42, 1.0)
 	ellipse.position = Vector3(root_x + ellipse_offset, 0.006,
@@ -1685,6 +1760,8 @@ func shadow_state() -> Dictionary:
 
 func _apply_contact_shadow() -> void:
 	if shadow_core == null:
+		return
+	if move_on:
 		return
 	var night := light_mode == 2
 	var z := NIGHT_ELLIPSE_Z if night else LEGACY_ELLIPSE_Z
@@ -2250,6 +2327,8 @@ func night_fighter_light_params() -> Dictionary:
 ## Nothing else is touched: no material override, no scale, no anchor, no modulate — the undo is
 ## the other texture from the same table, which is why N can flick between the two states.
 func _apply_night_fighter_light() -> void:
+	if moves != null:
+		moves.call("set_night", night_fighter_light_active())
 	if sprite == null or _textures.is_empty() or _textures_night.size() != _textures.size():
 		return
 	var index := clampi(_cursor, 0, _textures.size() - 1)
@@ -2701,6 +2780,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# Shortcuts deliberately avoid F4 / F6 / F7 / F8 / F10 (used by the match HUD) and F1 /
 	# F3 / F5 / F9 / F11 / F12 (browser and OS). Letters and Space/arrows only.
+	# PART X: M is the Move Showcase, so the Night composition mockup it used to open moved to J.
+	# The mockup is still a URL (`&shot=night_mockup`) and J is free in the review loop.
+	if key.keycode == KEY_M:
+		toggle_moves()
+		get_viewport().set_input_as_handled()
+		return
+	if key.keycode == KEY_J:
+		toggle_night_mockup()
+		get_viewport().set_input_as_handled()
+		return
+	# While a move plays, 1–6 pick the move and S/arrows drive the showcase; every other review
+	# shortcut keeps working, so the stage can still be changed under the move preview.
+	if move_on and moves != null:
+		match key.keycode:
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+				var pick: String = ["idle", "walk", "sway", "hit", "point", "all"][int(key.keycode - KEY_1)]
+				moves.call("set_move", pick)
+				_refresh_hud()
+				get_viewport().set_input_as_handled()
+				return
+			KEY_S, KEY_Z:
+				moves.call("cycle_rate")
+				get_viewport().set_input_as_handled()
+				return
+			KEY_LEFT:
+				moves.call("step", -1)
+				get_viewport().set_input_as_handled()
+				return
+			KEY_RIGHT:
+				moves.call("step", 1)
+				get_viewport().set_input_as_handled()
+				return
 	match key.keycode:
 		KEY_Q: toggle_stage()
 		KEY_A: toggle_sand()
@@ -2725,7 +2836,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_U: toggle_overlay()
 		KEY_O: toggle_hud()
 		KEY_P: capture_sheet()
-		KEY_M: toggle_night_mockup()
+		# M is the Move Showcase now (PART X); the Night composition mockup moved to J above.
 		KEY_B: toggle_night_painted()
 		# N is the grade's own A/B: same frame, same frame number, only the light pass changes.
 		KEY_N: toggle_night_fighter_light()

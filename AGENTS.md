@@ -10847,3 +10847,119 @@ Table paths: `feedback/...` and `legacy_feedback/...` sit under `godot/assets/sp
 | 104 | palm push (owner-approved) | d | `art-src/feedback/selected-frames-2026-11-18/feedback_palm_push_approved.png` | 1 | 1536 x 1024 | clean | 1 mic; cord loops back into the jacket | fig 1017 px, no committed m/px |
 | 105 | rear salute (taunt) | d | `feedback/aligned/06_rear_salute.png` | 1 | 1536 x 1024 | clean | 1 mic; cord trails past the sole to the canvas edge | 1.88 m (+21.7%) |
 | 106 | sky fist | d | `feedback/selected-frames-2026-11-18/05_sky-fist.png` | 1 | 370 x 512 | clean | 1 mic; cord loops back into the jacket | fig 512 px, no committed m/px |
+
+## PART X — THE CONSISTENT FEEDBACK KIT AND THE MOVE SHOWCASE (2026-12-02, `preview/sprite-test`)
+
+**Ask.** From the 106 catalogued drawings, choose the cleanest, transparent-alpha, visually
+consistent frames for IDLE, WALK, SWAY/DODGE/GUARD, HIT/KNOCKDOWN and POINT/LIGHT STRIKE; copy them
+byte-identically into `legacy_feedback/`, bake them for Night, measure every foot pivot and canvas
+scale so the character stays 1.542 m with the sole on Y = 0, and add a Move Showcase (M key, HUD
+button, `&move=`) while the approved BOX stays the default on every existing URL.
+
+**The kit (12 drawings, all in `godot/assets/sprites/legacy_feedback/`).**
+
+| Category | Drawing | Source | Canvas | Own figure | Applied m/px | Rendered |
+| --- | --- | --- | --- | --- | --- | --- |
+| idle | `idle_01.png` | `feedback/aligned/01_idle.png` (already a copy) | 1536×1024 | 488 px | 0.003159836 | **1.542 m** |
+| walk | `walk_01_contact_a.png` | `feedback/walk-four-keys/poses/01_contact_a.png` | 460×620 | 460 px | 0.003352174 | **1.542 m** |
+| walk | `walk_02_pass_a.png` | `…/02_pass_a.png` | 460×620 | 453 px | 0.003352174 | 1.519 m |
+| walk | `walk_03_contact_b.png` | `…/03_contact_b.png` | 460×620 | 470 px | 0.003352174 | 1.576 m |
+| walk | `walk_04_pass_b.png` | `…/04_pass_b.png` | 460×620 | 460 px | 0.003352174 | **1.542 m** |
+| sway/guard | `move_guard_block.png` | `art-source/feedback/cable-candidates/08_block-cable-v1.png` | 1536×1024 | 495 px | 0.003159836 | 1.564 m |
+| sway/guard | `move_guard_crouch.png` | `feedback/aligned/07_crouch.png` | 1536×1024 | 390 px | 0.003159836 | 1.232 m |
+| hit | `move_hit_gut_punch.png` | `feedback/aligned/16_gut_punch.png` | 1536×1024 | 445 px | 0.003159836 | 1.406 m |
+| hit | `move_hit_recoil.png` | `feedback/aligned/03_c_recoil.png` | 1536×1024 | 426 px | 0.003159836 | 1.346 m |
+| hit | `move_hit_dizzy.png` | `feedback/aligned/05_dizzy_bogle.png` | 1536×1024 | 446 px | 0.003159836 | 1.409 m |
+| hit | `move_hit_knockout.png` | `feedback/aligned/02_knockout.png` | 1536×1024 | 286 px | 0.003159836 | 0.904 m |
+| point | `09_point.png` | `feedback/aligned/09_point.png` (already a copy) | 1536×1024 | 497 px | 0.003159836 | 1.570 m |
+
+The guard uses the **approved jacket-entry cable (v1)** rather than the pack's `08_block`, whose
+cord trails off the canvas edge — same pose, same pixels, the approved cord. The idle already is
+the v1 treatment. The four hit drawings and the point keep the pack's own cord, which ends at the
+canvas edge (the pack-wide issue recorded in §1 and PART V); that is the one continuity defect the
+kit still carries and it is called out below, not hidden.
+
+**Why one scale per family, not one per frame.** The pack is drawn at 488 px to the metre and the
+walk panel at 460 px, so a single number renders the walk 5.7–7.2 % short next to the idle — the
+"shrinking across moves" complaint. But per-frame normalisation is worse: it would flatten the
+walk's bob (PASS is shorter because the knee is bent) and inflate the 0.904 m knockdown by 66 %.
+So the pack shares 1.542/488 and the walk panel 1.542/460, and `qa/move_pose_measure.json` records
+each pose's OWN 1.542 m scale beside the applied one, so the disagreement stays visible. Result:
+the five standing silhouettes land at 1.542 / 1.542 / 1.564 / 1.570 / 1.542–1.576 m — inside 2.2 %
+of the model — and the crouch and the hit poses read shorter for the right reason.
+
+**Pivots: one column per family, one row per pose.** Horizontally every drawing uses its family's
+authored anchor column (the pack's manifest 768, the walk panel's 229.7, both already used by the
+shipped art), so no move slides left and right between its own poses. Vertically each frame uses
+its OWN lowest drawn alpha row (alpha ≥ 0.22), so the sole — or, for the knockdown, the body's
+underside — sits exactly on Y = 0: 12/12 measured, 12/12 seated at 0.0000 m. The measured sole
+column rides along as `anchor_x_m` and drives the contact shadow.
+
+**Outliers flagged for the owner (no redraw attempted).**
+* **No dodge/sway drawing in the pack's render generation.** The only sway candidate is
+  `feedback/selected-frames-2026-11-18/02_lean-back-groove.png` (432×512): softer shading, no dark
+  ink outline, visibly a different art pass. It is deliberately NOT in the kit, so "sway" is the
+  held guard + crouch until a matching sway/dodge is drawn.
+* **The 512- and 1600-px families are a different render generation** — `skank/01–06`,
+  `mic-defence/01–06`, `sparta-kick/01–06`, `lightah/03–04`, `clarks-kick`, `open-palm-slap`,
+  `hand-reach`, `sky-fist`, `double-palm-shove`, and the imported swagger studies: crisper
+  outlines, brighter palette, different hat brim and trousers. They are consistent with each other
+  and not with the pack. One matching redraw would unify walk/guard/hit/point with them, or vice
+  versa; nothing here guesses which the owner wants.
+* **The high-res painterly frames** (`feedback_hit_reaction_leanback`, `feedback_open_hand_strike`,
+  `feedback_front_kick`, `feedback_extended_shove`, `feedback_palm_push_approved`,
+  `feedback-idle-1600x1280`) are a third look and are not selected.
+* `06_rear_salute.png` stands 21.7 % taller than the model at the pack scale — an outlier, unused.
+* `crossed-arms-approved.jpeg` and `Stride pose with two loose mic loops.png` have baked
+  backgrounds (no alpha channel), so they cannot join a transparent kit.
+* The **walk panel** is the only complete cycle in the repository but is drawn smaller (1.41–1.49 m
+  at the pack scale); the per-family scale above fixes the size, not the drawing generation.
+* The pack's **cord-to-canvas-edge** on `03_c_recoil`, `05_dizzy_bogle`, `02_knockout`, `16_gut_punch`
+  and `09_point` is the known §1 continuity issue; the guard and idle are the approved v1 cord.
+
+**The showcase.** `scripts/sprite_test/MoveShowcase.gd` is its own `Node3D`: one billboard
+`Sprite3D`, one contact shadow, the twelve `preload`s, their Night-graded twins, and a compact
+panel. It is built at boot and left OFF, so `?sprite=1`, `&play=1`, `&drill=1` and `&overlay=1` boot
+exactly as they did; with it on, the BOX actor, its ghost and its three shadow quads are hidden (one
+Feedback on the plane, never two) and the BOX clock is frozen, not reset, so coming back resumes the
+same hold. Controls: **M** toggles (the Night composition mockup, previously on M, moved to **J**;
+its `&shot=night_mockup` URL is unchanged), the HUD's new **MOVES** button does the same, **1–6**
+pick idle/walk/sway/hit/point/all, **S** cycles 0.55× review ↔ 1.00× match, **←/→** step the hold,
+and the panel's own buttons duplicate all of it for touch. **`&move=idle|walk|sway|hit|point|all`**
+boots straight into one move; `&move=box` and every near miss boot the approved BOX.
+
+**A real bug fixed on the way.** `bake_night_fighter_grade.py` wrote `NaN` into `grade.json` for
+the knockdown: the 0.904 m frame has no pixels above the 1.14 m rim band, and `np.mean([])` is NaN.
+Godot's JSON parser refuses the whole file, so the suite could not read the manifest at all. The
+metrics now use a `_mean()` that returns 0.0 for an empty selection ("a pose with no crown has no
+crown measurement"), and the manifest is valid JSON again.
+
+**Checks.** `tools/move_pose_measure.py` prints and ships the pivot/scale table (and `--check` fails
+if a drawing changes under it); `tools/bake_night_fighter_grade.py` now bakes 21 frames (10 BOX +
+the 11 new move drawings, the idle shared) and `--check` re-bakes them all. `sprite_stage_check`
+grew from 473 to **593 checks / 0 FAIL**, including, for all twelve: ResourceLoader load (no
+`PlaceholderTexture2D`), the declared pivot IS the measured lowest alpha row, the declared figure
+height matches the pixels, the sole maps to Y = 0 within 0.1 mm, the applied scale is one of the
+two measured family scales, the rendered height is inside 0.90–1.58 m, and a Night-graded copy
+exists at the same canvas; plus the move→drawing ranges, the walk's four-key order and wraparound,
+every move selectable, the Night grade following the stage switch, the actor/shadow hand-over in
+both directions, the HUD's MOVES button, and the `&move=` parser (including `box` and a near miss).
+Other suites: `headless_roster_check` ALL PASSED, `live_match_check` 676 / 0, `facing_audit`
+310 / 0, `animation_feel_audit` 444 / 0. Tool self-checks: `move_pose_measure --check` OK,
+`bake_night_fighter_grade --check` "21 frames, OK".
+
+**Files.** New: `scripts/sprite_test/MoveShowcase.gd`, `tools/move_pose_measure.py`,
+`qa/move_pose_measure.json`, `qa/move_showcase/categories_idle_walk_sway_hit.png`, the five new
+`legacy_feedback/move_*.png` copies and their `.import` files, and the eleven new
+`night_grade/*.png` copies. Changed: `SpriteStageTest.gd` (showcase build/switch/URL/keys, M → J for
+the mockup, shadow/ellipse guards), `SpriteStageHud.gd` (MOVES button + state label),
+`bake_night_fighter_grade.py` (+ the 11 frames and the NaN fix), `night_grade/grade.json`,
+`tools/sprite_stage_check.gd`, and this file (root and `godot/AGENTS.md`, byte-identical).
+
+**Not verified / known limits.** The authoring container has no GPU: the kit was inspected in the
+exported Web build in a cloud browser at 540×623 (idle / walk / guard / hit / point / all captured),
+which proves it draws, scales and switches — not that every frame reads well at 1280×720. The
+airborne recoil is seated on its lowest drawn pixel (a preview convention, not an animation
+verdict), the walk keeps its drawn bob, and the showcase never touches `BaseFighter.gd`, the
+attacks' frame data, damage, hitstun, hitstop, the 132 BPM reference, Crowd Hype or the 31 Patois
+entries.

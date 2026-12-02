@@ -1,0 +1,501 @@
+{
+ "reference_height_m": 1.542,
+ "alpha_cut": 0.22,
+ "family_px": {
+  "pack": 0.003159836,
+  "walk": 0.003352174
+ },
+ "categories": [
+  "idle",
+  "walk",
+  "sway",
+  "hit",
+  "point"
+ ],
+ "frames": [
+  {
+   "category": "idle",
+   "file": "idle_01.png",
+   "family": "pack",
+   "label": "IDLE",
+   "hold": 0.75,
+   "note": "aligned pack 01_idle, jacket-entry cord",
+   "canvas": [
+    1536,
+    1024
+   ],
+   "bbox": [
+    623,
+    412,
+    242,
+    488
+   ],
+   "figure_px": 488,
+   "pivot": [
+    768.0,
+    899.0
+   ],
+   "contact_x_px": 834.0,
+   "anchor_x_m": 0.2085,
+   "px": 0.003159836,
+   "own_px": 0.003159836,
+   "rendered_m": 1.542,
+   "own_height_m": 1.542,
+   "shoes": [
+    {
+     "centre_px": 696.9,
+     "lowest_row": 899,
+     "sole_width_px": 116
+    },
+    {
+     "centre_px": 826.1,
+     "lowest_row": 893,
+     "sole_width_px": 88
+    }
+   ],
+   "contact_width_px": 59
+  },
+  {
+   "category": "walk",
+   "file": "walk_01_contact_a.png",
+   "family": "walk",
+   "label": "CONTACT A",
+   "hold": 0.2273,
+   "note": "four-key walk, step 1 contact",
+   "canvas": [
+    460,
+    620
+   ],
+   "bbox": [
+    66,
+    112,
+    343,
+    460
+   ],
+   "figure_px": 460,
+   "pivot": [
+    229.7,
+    571.0
+   ],
+   "contact_x_px": 117.5,
+   "anchor_x_m": -0.3761,
+   "px": 0.003352174,
+   "own_px": 0.003352174,
+   "rendered_m": 1.542,
+   "own_height_m": 1.542,
+   "shoes": [
+    {
+     "centre_px": 121.3,
+     "lowest_row": 571,
+     "sole_width_px": 104
+    },
+    {
+     "centre_px": 334.0,
+     "lowest_row": 571,
+     "sole_width_px": 39
+    }
+   ],
+   "contact_width_px": 104
+  },
+  {
+   "category": "walk",
+   "file": "walk_02_pass_a.png",
+   "family": "walk",
+   "label": "PASS A",
+   "hold": 0.2273,
+   "note": "four-key walk, step 1 pass",
+   "canvas": [
+    460,
+    620
+   ],
+   "bbox": [
+    129,
+    120,
+    222,
+    453
+   ],
+   "figure_px": 453,
+   "pivot": [
+    229.7,
+    572.0
+   ],
+   "contact_x_px": 247.0,
+   "anchor_x_m": 0.058,
+   "px": 0.003352174,
+   "own_px": 0.003403974,
+   "rendered_m": 1.519,
+   "own_height_m": 1.542,
+   "shoes": [
+    {
+     "centre_px": 248.4,
+     "lowest_row": 572,
+     "sole_width_px": 107
+    }
+   ],
+   "contact_width_px": 107
+  },
+  {
+   "category": "walk",
+   "file": "walk_03_contact_b.png",
+   "family": "walk",
+   "label": "CONTACT B",
+   "hold": 0.2273,
+   "note": "four-key walk, step 2 contact",
+   "canvas": [
+    460,
+    620
+   ],
+   "bbox": [
+    58,
+    102,
+    362,
+    470
+   ],
+   "figure_px": 470,
+   "pivot": [
+    229.7,
+    571.0
+   ],
+   "contact_x_px": 110.0,
+   "anchor_x_m": -0.4013,
+   "px": 0.003352174,
+   "own_px": 0.003280851,
+   "rendered_m": 1.576,
+   "own_height_m": 1.542,
+   "shoes": [
+    {
+     "centre_px": 113.8,
+     "lowest_row": 571,
+     "sole_width_px": 105
+    },
+    {
+     "centre_px": 343.8,
+     "lowest_row": 571,
+     "sole_width_px": 32
+    }
+   ],
+   "contact_width_px": 105
+  },
+  {
+   "category": "walk",
+   "file": "walk_04_pass_b.png",
+   "family": "walk",
+   "label": "PASS B",
+   "hold": 0.2273,
+   "note": "four-key walk, step 2 pass",
+   "canvas": [
+    460,
+    620
+   ],
+   "bbox": [
+    123,
+    111,
+    231,
+    460
+   ],
+   "figure_px": 460,
+   "pivot": [
+    229.7,
+    570.0
+   ],
+   "contact_x_px": 185.0,
+   "anchor_x_m": -0.1498,
+   "px": 0.003352174,
+   "own_px": 0.003352174,
+   "rendered_m": 1.542,
+   "own_height_m": 1.542,
+   "shoes": [
+    {
+     "centre_px": 188.4,
+     "lowest_row": 570,
+     "sole_width_px": 105
+    }
+   ],
+   "contact_width_px": 105
+  },
+  {
+   "category": "sway",
+   "file": "move_guard_block.png",
+   "family": "pack",
+   "label": "GUARD",
+   "hold": 0.9,
+   "note": "08_block with the approved v1 jacket-entry cord",
+   "canvas": [
+    1536,
+    1024
+   ],
+   "bbox": [
+    651,
+    405,
+    258,
+    495
+   ],
+   "figure_px": 495,
+   "pivot": [
+    768.0,
+    899.0
+   ],
+   "contact_x_px": 830.5,
+   "anchor_x_m": 0.1975,
+   "px": 0.003159836,
+   "own_px": 0.003115152,
+   "rendered_m": 1.564,
+   "own_height_m": 1.542,
+   "shoes": [
+    {
+     "centre_px": 695.4,
+     "lowest_row": 899,
+     "sole_width_px": 46
+    },
+    {
+     "centre_px": 835.6,
+     "lowest_row": 899,
+     "sole_width_px": 98
+    }
+   ],
+   "contact_width_px": 98
+  },
+  {
+   "category": "sway",
+   "file": "move_guard_crouch.png",
+   "family": "pack",
+   "label": "CROUCH",
+   "hold": 0.6,
+   "note": "07_crouch, low guard",
+   "canvas": [
+    1536,
+    1024
+   ],
+   "bbox": [
+    539,
+    510,
+    505,
+    390
+   ],
+   "figure_px": 390,
+   "pivot": [
+    768.0,
+    899.0
+   ],
+   "contact_x_px": 877.0,
+   "anchor_x_m": 0.3444,
+   "px": 0.003159836,
+   "own_px": 0.003953846,
+   "rendered_m": 1.232,
+   "own_height_m": 1.542,
+   "shoes": [
+    {
+     "centre_px": 646.7,
+     "lowest_row": 899,
+     "sole_width_px": 53
+    },
+    {
+     "centre_px": 885.9,
+     "lowest_row": 899,
+     "sole_width_px": 123
+    }
+   ],
+   "contact_width_px": 123
+  },
+  {
+   "category": "hit",
+   "file": "move_hit_gut_punch.png",
+   "family": "pack",
+   "label": "GUT PUNCH",
+   "hold": 0.18,
+   "note": "16_gut_punch, body hit fold",
+   "canvas": [
+    1536,
+    1024
+   ],
+   "bbox": [
+    552,
+    389,
+    310,
+    445
+   ],
+   "figure_px": 445,
+   "pivot": [
+    768.0,
+    833.0
+   ],
+   "contact_x_px": 786.0,
+   "anchor_x_m": 0.0569,
+   "px": 0.003159836,
+   "own_px": 0.003465169,
+   "rendered_m": 1.406,
+   "own_height_m": 1.542,
+   "shoes": [
+    {
+     "centre_px": 702.0,
+     "lowest_row": 794,
+     "sole_width_px": 60
+    },
+    {
+     "centre_px": 783.7,
+     "lowest_row": 830,
+     "sole_width_px": 49
+    }
+   ],
+   "contact_width_px": 45
+  },
+  {
+   "category": "hit",
+   "file": "move_hit_recoil.png",
+   "family": "pack",
+   "label": "C RECOIL",
+   "hold": 0.22,
+   "note": "03_c_recoil, launch recoil",
+   "canvas": [
+    1536,
+    1024
+   ],
+   "bbox": [
+    644,
+    313,
+    488,
+    426
+   ],
+   "figure_px": 426,
+   "pivot": [
+    768.0,
+    738.0
+   ],
+   "contact_x_px": 1054.5,
+   "anchor_x_m": 0.9053,
+   "px": 0.003159836,
+   "own_px": 0.003619718,
+   "rendered_m": 1.346,
+   "own_height_m": 1.542,
+   "shoes": [
+    {
+     "centre_px": 1054.0,
+     "lowest_row": 738,
+     "sole_width_px": 29
+    }
+   ],
+   "contact_width_px": 32
+  },
+  {
+   "category": "hit",
+   "file": "move_hit_dizzy.png",
+   "family": "pack",
+   "label": "DIZZY",
+   "hold": 0.45,
+   "note": "05_dizzy_bogle, stagger",
+   "canvas": [
+    1536,
+    1024
+   ],
+   "bbox": [
+    519,
+    454,
+    393,
+    446
+   ],
+   "figure_px": 446,
+   "pivot": [
+    768.0,
+    899.0
+   ],
+   "contact_x_px": 838.5,
+   "anchor_x_m": 0.2228,
+   "px": 0.003159836,
+   "own_px": 0.003457399,
+   "rendered_m": 1.409,
+   "own_height_m": 1.542,
+   "shoes": [
+    {
+     "centre_px": 619.1,
+     "lowest_row": 896,
+     "sole_width_px": 31
+    },
+    {
+     "centre_px": 844.1,
+     "lowest_row": 899,
+     "sole_width_px": 118
+    }
+   ],
+   "contact_width_px": 118
+  },
+  {
+   "category": "hit",
+   "file": "move_hit_knockout.png",
+   "family": "pack",
+   "label": "KNOCKDOWN",
+   "hold": 1.2,
+   "note": "02_knockout, downed",
+   "canvas": [
+    1536,
+    1024
+   ],
+   "bbox": [
+    443,
+    637,
+    624,
+    286
+   ],
+   "figure_px": 286,
+   "pivot": [
+    768.0,
+    922.0
+   ],
+   "contact_x_px": 542.5,
+   "anchor_x_m": -0.7125,
+   "px": 0.003159836,
+   "own_px": 0.005391608,
+   "rendered_m": 0.904,
+   "own_height_m": 1.542,
+   "shoes": [
+    {
+     "centre_px": 555.6,
+     "lowest_row": 922,
+     "sole_width_px": 322
+    }
+   ],
+   "contact_width_px": 200
+  },
+  {
+   "category": "point",
+   "file": "09_point.png",
+   "family": "pack",
+   "label": "POINT",
+   "hold": 0.9,
+   "note": "09_point, mic point / poke",
+   "canvas": [
+    1536,
+    1024
+   ],
+   "bbox": [
+    541,
+    403,
+    475,
+    497
+   ],
+   "figure_px": 497,
+   "pivot": [
+    768.0,
+    899.0
+   ],
+   "contact_x_px": 856.0,
+   "anchor_x_m": 0.2781,
+   "px": 0.003159836,
+   "own_px": 0.003102616,
+   "rendered_m": 1.57,
+   "own_height_m": 1.542,
+   "shoes": [
+    {
+     "centre_px": 623.4,
+     "lowest_row": 899,
+     "sole_width_px": 131
+    },
+    {
+     "centre_px": 860.7,
+     "lowest_row": 897,
+     "sole_width_px": 109
+    }
+   ],
+   "contact_width_px": 109
+  }
+ ]
+}

@@ -45,6 +45,12 @@ const DRILL_IDLE_TEX := "res://assets/sprites/legacy_feedback/night_grade/idle_0
 const DRILL_POINT_TEX := "res://assets/sprites/legacy_feedback/09_point.png"
 ## BoxDrill.IDLE_DRAWING — the index that is not a BOX drawing.
 const DRILL_IDLE_INDEX := 8
+## PART X: the Move Showcase's own two drawing families. The pack is anchored on its 488 px
+## standing idle, the four-key walk panel on its 460 px CONTACT A; both are 1.542 m, and the
+## showcase is not allowed to quietly use one number for the other.
+const MOVE_PACK_PX := 1.542 / 488.0
+const MOVE_WALK_PX := 1.542 / 460.0
+const MOVE_SCRIPT := preload("res://scripts/sprite_test/MoveShowcase.gd")
 ## The mounted 2D walls' declared placement (the scene's `SPEAKER_WALL_X` / `SPEAKER_WALL_Z`).
 ## The height, sole row and scale are NOT repeated here: they are measured off the delivered PNG
 ## below, which is what makes this a check rather than a restatement.
@@ -139,6 +145,7 @@ func _run() -> void:
 	await _check_controls(stage)
 	await _check_overlay(stage)
 	await _check_capture(stage)
+	await _check_moves(stage)
 	await _check_drill(stage)
 
 	stage.queue_free()
@@ -2222,6 +2229,149 @@ func _alpha_bbox(img: Image, threshold: float) -> Rect2i:
 		x -= 1
 	right = mini(x, w - 1)
 	return Rect2i(left, top, right - left + 1, bottom - top + 1)
+
+
+## PART X — the Move Showcase. Proves the kit is what the manifest says: every selected drawing
+## loads (never a PlaceholderTexture2D), its DECLARED pivot is its own measured lowest alpha row,
+## its declared scale puts the standing poses at Feedback's 1.542 m, the sole lands exactly on
+## Y = 0, every Night-graded copy exists at the same canvas, the six moves select their own frame
+## range, and the whole thing switches back to the approved BOX without disturbing it.
+func _check_moves(stage) -> void:
+	print("\n-- move showcase (M / &move=) --")
+	var moves = stage.get("moves")
+	_check(moves != null, "the showcase actor exists in the scene")
+	if moves == null:
+		return
+	_check(not bool(stage.get("move_on")) and not bool(moves.get("active")),
+		"it is OFF at boot: the approved BOX preview is still the default")
+	_check((stage.get("actor") as Node3D).visible,
+		"the BOX actor is drawn at boot (the showcase never steals the default view)")
+	var frames: Array = MOVE_SCRIPT.FRAMES
+	_check(frames.size() == 12, "the kit is twelve drawings (%d declared)" % frames.size())
+	var ranges: Dictionary = MOVE_SCRIPT.RANGES
+	var want_counts := {"idle": 1, "walk": 4, "sway": 2, "hit": 4, "point": 1, "all": 12}
+	for name in want_counts:
+		var span: Array = ranges.get(name, [])
+		var count := int(span[1]) - int(span[0]) if span.size() == 2 else -1
+		_check(count == int(want_counts[name]),
+			"move %s selects %d drawing(s) (%d)" % [name, int(want_counts[name]), count])
+	_check(not ranges.has("box"), "box is NOT a showcase range: it is the untouched default loop")
+
+	var seeded := 0
+	var seated := 0
+	var measured := 0
+	for i in frames.size():
+		var spec: Dictionary = frames[i]
+		var file := String(spec["file"])
+		var path := "res://assets/sprites/legacy_feedback/" + file
+		var tex := ResourceLoader.load(path) as Texture2D
+		var ok := tex != null and not (tex is PlaceholderTexture2D) and tex.get_width() > 0
+		_check(ok, "ResourceLoader: %s → %s" % [file,
+			"%d×%d" % [tex.get_width(), tex.get_height()] if tex != null else "NULL"])
+		if not ok:
+			continue
+		seeded += 1
+		var img := Image.load_from_file(path)
+		if img == null or img.is_empty():
+			img = tex.get_image()
+		var box := _alpha_bbox(img, 0.22)
+		var pivot: Vector2 = spec["pivot"]
+		var px := float(spec["px"])
+		var h := float(img.get_height())
+		measured += 1
+		# `_alpha_bbox` returns a Rect2i whose `end` is exclusive, so the lowest drawn row is
+		# position + size − 1: the row the pivot must BE, not one past it.
+		var lowest := box.position.y + box.size.y - 1
+		_check(lowest == int(pivot.y),
+			"%s pivot row %d IS its lowest drawn alpha row (%d)"
+				% [file, int(pivot.y), lowest])
+		_check(int(box.size.y) == int(spec["figure_px"]),
+			"%s drawn figure is %d px, the declared standing height (%d)"
+				% [file, int(spec["figure_px"]), int(box.size.y)])
+		var anchor: Vector3 = moves.get("_anchors")[i]
+		var sole_y := anchor.y + (h * 0.5 - pivot.y) * px
+		if absf(sole_y) < 0.0001:
+			seated += 1
+		_check(absf(sole_y) < 0.0001,
+			"%s seats its ground row on Y = 0 (%+0.4f m)" % [file, sole_y])
+		_check(is_equal_approx(px, MOVE_PACK_PX) or is_equal_approx(px, MOVE_WALK_PX),
+			"%s draws at a measured family scale (%.9f m/px)" % [file, px])
+		var rendered := float(spec["figure_px"]) * px
+		_check(rendered >= 0.90 and rendered <= 1.58,
+			"%s renders %.3f m tall (inside the kit's 0.90 … 1.58 m range)" % [file, rendered])
+		var night := ResourceLoader.load("res://assets/sprites/legacy_feedback/night_grade/" + file)
+		var night_ok: bool = night is Texture2D and night.get_width() == tex.get_width() 			and night.get_height() == tex.get_height()
+		_check(night_ok, "%s has a Night-graded copy at the same canvas" % file)
+	_check(seeded == 12, "all twelve drawings load through ResourceLoader (%d)" % seeded)
+	_check(measured == 12 and seated == 12,
+		"twelve drawings measured, twelve seated exactly on Y = 0 (%d/%d)" % [seated, measured])
+	# The standing silhouettes are the consistency claim: idle, guard, crouch and point must all
+	# read as the same 1.542 m character, not as four sizes. The crouch is shorter BY DESIGN (it is
+	# a crouch), so it is asserted separately.
+	for i in [0, 5, 11]:
+		var rendered := float(frames[i]["figure_px"]) * float(frames[i]["px"])
+		_check(absf(rendered - 1.542) <= 0.035,
+			"%s stands at %.3f m — within 3.5 cm of the 1.542 m model"
+				% [String(frames[i]["file"]), rendered])
+	var crouch := float(frames[6]["figure_px"]) * float(frames[6]["px"])
+	_check(crouch > 1.15 and crouch < 1.30,
+		"the crouch reads %.3f m: a lower pose, not a smaller character" % crouch)
+
+	# Night grade follows the stage's own switch.
+	moves.call("set_night", true)
+	_check(bool(moves.call("state").get("night")), "the Night grade is applied when the stage asks")
+	moves.call("set_night", false)
+	_check(not bool(moves.call("state").get("night")),
+		"and swapped back to the delivery PNGs on the same frame")
+
+	# Switching, stepping, and back to the approved BOX.
+	stage.call("set_move_mode", "walk")
+	_check(bool(stage.get("move_on")) and bool(moves.get("active")),
+		"M / &move=walk switches the showcase on")
+	_check(not (stage.get("actor") as Node3D).visible,
+		"the BOX actor is hidden while a move plays (no second Feedback on the spot)")
+	_check(not (stage.get("shadow_core") as MeshInstance3D).visible,
+		"the BOX contact shadow is hidden with it")
+	var walk: Array = moves.call("move_frames")
+	_check(walk == [1, 2, 3, 4], "walk plays the four walk keys in cycle order (%s)" % [walk])
+	var at := int(moves.call("step", 1))
+	_check(at == 2 and int(moves.call("step", 1)) == 3 and int(moves.call("step", 1)) == 4,
+		"stepping forward walks the four drawings")
+	_check(int(moves.call("step", 1)) == 1, "and wraps back to the first key (%d)" % int(moves.get("cursor")))
+	_check(int(moves.call("step", -1)) == 4, "stepping back wraps to the last key")
+	var seen := {}
+	for name in ["idle", "walk", "sway", "hit", "point", "all"]:
+		moves.call("set_move", name)
+		var st: Dictionary = moves.call("state")
+		seen[name] = "%s/%d" % [String(st.get("move")), int(st.get("count"))]
+	_check(seen["idle"] == "idle/12" and seen["all"] == "all/12",
+		"every move is selectable and reports its own name (%s)" % [seen])
+	var label := String(moves.call("state").get("label"))
+	_check(label != "", "the panel names the drawing on screen (%s)" % label)
+	moves.call("cycle_rate")
+	_check(is_equal_approx(float(moves.call("playback_rate")), 1.0),
+		"S switches the showcase to 1.00x match speed")
+	moves.call("cycle_rate")
+	_check(is_equal_approx(float(moves.call("playback_rate")), 0.55),
+		"and back to the 0.55x review rate")
+
+	stage.call("set_move_mode", "")
+	_check(not bool(stage.get("move_on")) and not bool(moves.get("active")),
+		"switching back turns the showcase off")
+	_check((stage.get("actor") as Node3D).visible
+		and (stage.get("shadow_core") as MeshInstance3D).visible,
+		"the approved BOX actor and its shadow are back")
+	var hud = stage.get("hud")
+	_check(hud != null and (hud.get("_buttons") as Dictionary).has("moves"),
+		"the HUD carries the MOVES button as well as the M key")
+	_check(MOVE_SCRIPT.move_query("?sprite=1&shot=night_painted&move=all") == "all",
+		"URL: &move=all parses")
+	_check(MOVE_SCRIPT.move_query("?move=box") == "box"
+		and not MOVE_SCRIPT.wants_showcase("box"),
+		"URL: &move=box keeps the approved BOX default")
+	_check(MOVE_SCRIPT.move_query("?move=banana") == ""
+		and MOVE_SCRIPT.move_query("?move=") == "",
+		"URL: a near miss boots the default preview, never a broken showcase")
 
 
 ## PART V — the BOX practice drill. Boots the real drill on the painted Night stage, throws the

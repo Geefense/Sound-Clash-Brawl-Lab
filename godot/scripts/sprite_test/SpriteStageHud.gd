@@ -116,7 +116,9 @@ func _ready() -> void:
 	_add_button(grid, "ghost", "H")
 	_add_button(grid, "capture", "P")
 	_add_button(grid, "hud", "O")
-	# Fills the empty last grid cell: same panel size, no reflow of the existing controls.
+	# PART X: the moveset preview. Opening it hides the BOX actor; the panel it brings has its own
+	# touch buttons, so the review controls here stay exactly as they were.
+	_add_button(grid, "moves", "M")
 	_add_button(grid, "overlay", "U")
 
 	_add_slider(column, "manual speed (m/s)", 0.0, 3.0, 0.01,
@@ -497,6 +499,7 @@ func _on_button(id: String) -> void:
 		"capture": stage.call("capture_sheet")
 		"hud": toggle_hud()
 		"overlay": stage.call("toggle_overlay")
+		"moves": stage.call("toggle_moves")
 
 
 func _on_manual_speed(v: float) -> void:
@@ -552,6 +555,10 @@ func refresh() -> void:
 		rate_name = "0.25× CLOSE"
 	_set_button("speed", "RATE: %s" % rate_name, "S")
 	_set_button("timing", "TIMING: %s" % stage.call("box_variant_label"), "K")
+	# The showcase's own panel names the move it is playing; this button only says whether it is on.
+	var moves_on := bool(stage.get("move_on"))
+	var move_name := String(stage.call("move_state").get("move", "")) if moves_on else ""
+	_set_button("moves", "MOVES: %s" % ("ON · " + move_name.to_upper() if moves_on else "OFF"), "M")
 	# One drawing per press, and it pauses first, so a touch-only review can walk the pose set.
 	_set_button("prev", "◀ PREV DRAWING", "←")
 	_set_button("next", "NEXT DRAWING ▶", "→")

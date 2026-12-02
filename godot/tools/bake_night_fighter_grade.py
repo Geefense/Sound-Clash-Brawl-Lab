@@ -46,6 +46,10 @@ REFERENCE_HEIGHT_M = 1.542
 PIVOT_SIZE_WINDUP = REFERENCE_HEIGHT_M / 1204.0     # the pitcher set's 1204 px standing figure
 PIVOT_SIZE_PACK = REFERENCE_HEIGHT_M / 488.0        # the aligned pack's 488 px figure
 PIVOT_SIZE_PRECONTACT = REFERENCE_HEIGHT_M / 433.0  # the pre-contact drawing's own figure
+# PART X: the Move Showcase's four-key walk panel is drawn smaller on its own 460x620 canvas, so
+# it takes its own canvas scale (1.542 m over CONTACT A's 460 px figure) — the same number
+# `tools/move_pose_measure.py` measures and `MoveShowcase.gd` declares.
+PIVOT_SIZE_WALK = REFERENCE_HEIGHT_M / 460.0
 
 # The scene's own FRAMES table, pivot for pivot: (output file, source under godot/, pivot x,
 # pivot y, pixel size).
@@ -80,6 +84,32 @@ FRAMES = [
      768.0, 900.0, PIVOT_SIZE_PACK),
     ("16_gut_punch.png", "assets/sprites/feedback/aligned/16_gut_punch.png",
      768.0, 900.0, PIVOT_SIZE_PACK),
+    # PART X (2026-12-02): the Move Showcase's eleven additional drawings. Every pivot here is the
+    # pose's OWN lowest drawn row (handed to the grade so the height-weighted rim and the Clarks
+    # ramp land on that pose's sole), on the family's authored anchor column. The idle is already
+    # above, so the showcase's idle reuses this same graded file.
+    ("walk_01_contact_a.png", "assets/sprites/legacy_feedback/walk_01_contact_a.png",
+     229.7, 571.0, PIVOT_SIZE_WALK),
+    ("walk_02_pass_a.png", "assets/sprites/legacy_feedback/walk_02_pass_a.png",
+     229.7, 572.0, PIVOT_SIZE_WALK),
+    ("walk_03_contact_b.png", "assets/sprites/legacy_feedback/walk_03_contact_b.png",
+     229.7, 571.0, PIVOT_SIZE_WALK),
+    ("walk_04_pass_b.png", "assets/sprites/legacy_feedback/walk_04_pass_b.png",
+     229.7, 570.0, PIVOT_SIZE_WALK),
+    ("move_guard_block.png", "assets/sprites/legacy_feedback/move_guard_block.png",
+     768.0, 899.0, PIVOT_SIZE_PACK),
+    ("move_guard_crouch.png", "assets/sprites/legacy_feedback/move_guard_crouch.png",
+     768.0, 899.0, PIVOT_SIZE_PACK),
+    ("move_hit_gut_punch.png", "assets/sprites/legacy_feedback/move_hit_gut_punch.png",
+     768.0, 833.0, PIVOT_SIZE_PACK),
+    ("move_hit_recoil.png", "assets/sprites/legacy_feedback/move_hit_recoil.png",
+     768.0, 738.0, PIVOT_SIZE_PACK),
+    ("move_hit_dizzy.png", "assets/sprites/legacy_feedback/move_hit_dizzy.png",
+     768.0, 899.0, PIVOT_SIZE_PACK),
+    ("move_hit_knockout.png", "assets/sprites/legacy_feedback/move_hit_knockout.png",
+     768.0, 922.0, PIVOT_SIZE_PACK),
+    ("09_point.png", "assets/sprites/legacy_feedback/09_point.png",
+     768.0, 899.0, PIVOT_SIZE_PACK),
 ]
 
 # ---- the grade -------------------------------------------------------------------------------
@@ -235,6 +265,18 @@ def grade(src, pivot_x, pivot_y, px):
     return baked
 
 
+def _mean(values):
+    """Mean of a possibly-empty selection: 0.0 instead of NaN.
+
+    PART X: the knockdown frame is 0.90 m tall, so it has NO pixels inside the 1.14 m-and-up rim
+    band. `np.mean([])` is NaN, and a NaN in grade.json makes the file invalid JSON — Godot's
+    parser refuses it outright, so the headless check could not read the manifest even though
+    every baked pixel was correct. A pose with no crown has no crown measurement: 0.0, not a hole
+    in the file.
+    """
+    return float(values.mean()) if getattr(values, "size", 0) else 0.0
+
+
 def metrics(src, baked, pivot_y, px):
     """Before/after numbers for the report, measured on the same masks in both images."""
     a = src[..., :3].astype(np.float32) / 255.0
@@ -273,15 +315,15 @@ def metrics(src, baked, pivot_y, px):
         "shoe_luma": [round(float(la[shoe].mean()), 4), round(float(lb[shoe].mean()), 4)],
         "shoe_r_minus_b": [round(float((a[shoe][:, 0] - a[shoe][:, 2]).mean()), 4),
                            round(float((b[shoe][:, 0] - b[shoe][:, 2]).mean()), 4)],
-        "crown_r_minus_b": [round(float((a[crown][:, 0] - a[crown][:, 2]).mean()), 4),
-                            round(float((b[crown][:, 0] - b[crown][:, 2]).mean()), 4)],
+        "crown_r_minus_b": [round(_mean(a[crown][:, 0] - a[crown][:, 2]), 4),
+                            round(_mean(b[crown][:, 0] - b[crown][:, 2]), 4)],
         # The rim itself: the outermost texels of the crown band, which is where the amber edge
         # lives. Measured on the SAME texels in both images so the warmth claim is about the rim.
         "crown_edge_px": int(edge_px.sum()),
-        "skin_r_minus_b": [round(float((a[skin][:, 0] - a[skin][:, 2]).mean()), 4),
-                            round(float((b[skin][:, 0] - b[skin][:, 2]).mean()), 4)],
-        "crown_edge_r_minus_b": [round(float((a[edge_px][:, 0] - a[edge_px][:, 2]).mean()), 4),
-                                  round(float((b[edge_px][:, 0] - b[edge_px][:, 2]).mean()), 4)],
+        "skin_r_minus_b": [round(_mean(a[skin][:, 0] - a[skin][:, 2]), 4),
+                           round(_mean(b[skin][:, 0] - b[skin][:, 2]), 4)],
+        "crown_edge_r_minus_b": [round(_mean(a[edge_px][:, 0] - a[edge_px][:, 2]), 4),
+                                 round(_mean(b[edge_px][:, 0] - b[edge_px][:, 2]), 4)],
     }
     if hi.any():
         out["highlight_drop_pct"] = round(100.0 * (1.0 - float(lb[hi].mean()) / float(la[hi].mean())), 2)

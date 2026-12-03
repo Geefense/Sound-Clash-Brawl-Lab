@@ -11360,3 +11360,133 @@ the same audit passes 444 / 0 on rerun.
 plus the deployed page loaded signed out. The K strip and the reaction stages are asserted per tick
 headlessly, not pixel-diffed in the browser. `apply_match_2d_art()` only exists for Feedback (L!ckshot's
 sheet is already the approved set); L!kkle Moore's placeholder sprites are deliberately not wired.
+
+## PART XV — Measuring and paying the real match's first-use costs (2026-12-04)
+
+**Branch/commit.** `preview/sprite-test`, from `483750d`. Code: `df1c513` (overlay, `&qa_seq=1`,
+2D preload/warm) and `69c1f63` (boot/per-step numbers published to the page); the AGENTS commit
+follows both. This PART adds presentation and QA instrumentation only: it changes no hitbox,
+hurtbox, attack rect, damage, hitstun, hitstop, spacing, timing, art, lighting, camera or stage,
+and touches neither J nor the drill/gym. All three new switches (`&perf=1`, `&warm=0`,
+`&qa_seq=1`) are inert without their parameter — off is the shipped build.
+
+### 1. `&perf=1` — the overlay
+
+`scripts/PerfProbe.gd` is the sink: a static class that is switched on once, from `TestArena._ready`,
+before anything that could record an event. Every call site is one `if PerfProbe.enabled` read, so
+the shipped build has no allocation and no measurement. It keeps a fixed 512-entry ring of frame
+times (`PackedFloat32Array`, written in place), counters for frames over 33 ms and over 50 ms, and a
+16-entry first-use list. `scripts/ui/PerfOverlay.gd` draws it on its own `CanvasLayer` (layer 9) at
+4 Hz: current frame time, the last ~300-frame (5 s) average and maximum, the two over-threshold
+counts, and the last seven first-use events with their milliseconds. Both numbers are also mirrored
+into `window.SC_PERF` so a capture harness reads them instead of OCR.
+
+Attribution of a first use: the upload or compile happens while the frame that first draws it
+renders, and that render time lands in the *next* frame's delta, so `stamp()` queues the label and
+`frame()` publishes it with the following frame's figure. Work that can be timed directly (a
+`load()`, a sheet copy) uses `note()` and carries its own measured cost. First draws are stamped by
+`FighterBillboard3D._refresh()` from the measured sole/art table, one entry per distinct
+`fighter/animation`.
+
+### 2. The audit — what was still loaded or created after boot
+
+Measured on the deployed preview build (`?fighter=2d&shot=night_painted&perf=1&qa_seq=1`), cold and
+warm. "Cold" is `&warm=0`, which skips this PART's warm pass; the preloads themselves are
+unconditional, so no run can `load()` a drawing either fighter owns.
+
+| Cost | Before this PART | Now |
+| --- | --- | --- |
+| K's eight pitcher drawings | `load()` ×8 inside the first K | preloaded by `Match2DArt.PITCHER_BOX_TEXTURES`; no `load()` event in either run |
+| L!ckshot's 33 files / Feedback's 5 crisp drawings | already preloaded (PART XIV) | unchanged; no `load()` event |
+| per-instance `SpriteFrames` copy in `apply_match_2d_art()` | boot | boot, **0.30 ms** (`2D art install (feedback sheet copy)`) |
+| K chain sheet copy (`_ensure_box_chain`, deep copy + 8 anims) | first K press, mid-round | **0.30 ms behind LOADING** (`K chain sheet copy (8 drawings)`); cold still pays it on the first K |
+| billboard texture first use + material compile | first round | 87 drawings across both billboards drawn once behind LOADING (**2619 ms**, in the warm pass) |
+| particles / callouts / strike FX / audio | already warmed by the existing boot pass | unchanged (`_prewarm_effects`, `_warm_strike_fx`, `SoundClash.prewarm_streams`, 9 cues) |
+
+Decoded texture memory the 2D match holds: **87 distinct drawings, 135,698,836 B = 129.4 MiB** at
+base mip level (mipmaps add roughly a third on top). That is the number the warm pass reports and
+the reason the pass costs what it does: these are full-resolution 1536×1024 and 512² PNGs, and the
+upload is real work, not a bookkeeping cost.
+
+### 3. Preload and warm (`&warm=0` isolates it)
+
+`TestArena._warm_match_2d()` runs inside the existing `run_warmup()` behind the LOADING overlay:
+it resolves the eight chain drawings, asks both fighters to build their K sheet copy
+(`BaseFighter.warm_match_2d_art()`), then `Arena3D.warm_fighter_billboards()` has each 2D billboard
+draw every one of its own drawings through its own quad and material
+(`FighterBillboard3D.warm_drawings()`, one drawn frame awaited every four uploads), restoring the
+live drawing afterwards.
+
+* LOADING, cold (`&warm=0`): **6712 ms** (warm pass 77 ms).
+* LOADING, warm: **8761 ms** (warm pass **2707 ms**).
+* Growth: **+2049 ms**, under the 5 s flag, and entirely inside the overlay the match already waits
+  behind on a cold load. It buys the 87 drawings and the K sheet copy above.
+* No per-tick allocations: the pass runs once; the per-frame additions are the static bool read in
+  `PerfProbe.frame()` and one float compare in the QA sequence.
+
+### 4. `&qa_seq=1` — the keyboard-free capture sequence
+
+`scripts/MatchQaSequence.gd`, constructed only by the flag (and by the headless check). Once
+`RoundController.Phase.FIGHTING` opens, it runs nine steps at the 160 px neutral spacing the reach
+checks already use: Feedback's K twice, L!ckshot's light twice, L!ckshot's heavy twice, Feedback
+blocking a heavy twice, then the K.O. that starts round 2. Feedback is driven from the step table
+for the duration (local input off, restored at the end) and the sparring controller is paused,
+because P2's `Command` is otherwise the sparring controller's to write; both fighters are re-given
+the scripted `Command` instance at each step, because `BaseFighter` allocates a fresh one every tick
+while `input_locked`. It presses the same `Command` fields the InputMap and the AI fill — no combat
+value is read for a write. Each step's name, its defender damage, whether the guard held, whether
+the defender was stunned, the worst rendered frame during the step, and the round/round-banner are
+published into `window.SC_QA` and its `log`, so a capture needs no keyboard and no OCR.
+
+Headless, on the real arena: 9/9 steps, K 17 and 15 damage, light 7–8, heavy 16, blocked heavy 4
+(chip, `_stun_is_block`), K.O., round 2. In the browser the same nine steps ran and round 2 opened
+on `ROUND 2 — NIGHT CLASH` over the painted Night plate.
+
+### 5. Cold vs warm, per action
+
+Worst rendered frame during each step, in milliseconds, from `window.SC_QA.log`. The same build, the
+same sequence, `&warm=0` vs the warm pass:
+
+| Step | cold 1st | cold 2nd | warm 1st | warm 2nd |
+| --- | --- | --- | --- | --- |
+| Feedback K | 124.4 | 100.0 | 128.7 | 103.2 |
+| L!ckshot light | 98.6 | 99.0 | 106.1 | 100.5 |
+| L!ckshot heavy | 141.7 | 110.4 | 149.8 | 114.8 |
+| blocked heavy | 108.1 | 102.2 | 110.1 | 105.5 |
+| K.O. heavy | 137.1 | — | 137.0 | — |
+
+Whole-run overlay: cold **avg 92.0 ms, max 141.7**, 134 frames, 134 over 33 ms and 134 over 50 ms;
+warm **avg 94.2 ms, max 149.8**, 134 frames, 134 and 134.
+
+### 6. Hard stop — what remains, and why this environment cannot resolve it
+
+Every first use is ~25–35 ms worse than the same action's *second* use, and the gap is unchanged by
+the warm pass. What it is **not**: a texture decode or upload (the 87 drawings are resident, and the
+`first draw` events that still fire cost 85–117 ms against a 94 ms average), a `load()` (none occurs
+in either run), or the sheet copy (0.30 ms). So the preload/warm removed the work it was aimed at,
+and the residual first-use cost sits inside the draw path itself. **This VM is a software WebGL2
+rasteriser: every frame is 80–150 ms, all 134 counted frames are over 50 ms, and the per-action
+spread is inside its own variance.** The honest reading is that the residual cannot be separated
+from the baseline here; a GPU browser (the owner's Chromebook) is the only place the difference can
+be measured. No further fix is guessed.
+
+### 7. Suites
+
+`live_match_check` **794 / 0** (777 + 17 new: the three URL gates, the eight preloaded chain
+drawings, two `PerfProbe` arithmetic checks, the stamp-attribution check, the boot report, and the
+nine-step sequence driven on the real arena), `sprite_stage_check` **598 / 0**,
+`facing_audit` **310 / 0**, `animation_feel_audit` **444 / 0** (`COMBAT_FILES` re-pinned for the
+instrumentation-only diffs in `BaseFighter.gd` and `FighterRoster.gd`), `headless_roster_check`
+**all passed**.
+
+**Load-sensitive check (known, not caused by this PART).** `light / heavy / guard-crush hits each
+draw their own reaction on the sand` failed twice (2/3, `hit_dizzy->`) in runs that overlapped a
+browser game tab rendering in this same VM, and passed 794/0 both on an idle machine and on the
+earlier run. It gives one strike 90 frames to connect; with a second renderer competing for the CPU
+those frames arrive slower than the window assumes. It is the third known timing-sensitive check in
+this suite set and it is reported, not weakened.
+
+**Limitations.** No GPU in this container: the headless numbers are geometry and state, and every
+frame-time figure above is the cloud browser's software renderer. The per-action screenshots were
+captured from the deployed build, one per sequence step plus the round-2 banner; no pixel-diff was
+made against a warm/cold pair.

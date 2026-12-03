@@ -19,6 +19,9 @@ extends SceneTree
 ##   Plus the facing the render shows: the posed body forward must be within 5° of +X for P1
 ##   and −X for P2, measured from the live skeleton (Foot → ToeBase), not from the pivot.
 ##
+## STEP 1 (2026-12-03) adds K's reach: Feedback's strong attack against every roster defender at
+## neutral, the drill's HIT and MISS spacings and crouching, pinned to the shipped rects.
+##
 ## PART 1 commit 1 adds two more contracts, measured on the same live arena:
 ##   (d) every attack/guard action answers on the PRESS FRAME (one physics tick with the press
 ##       already visible), not merely "within a few frames" as the polling check above allows.
@@ -90,6 +93,7 @@ func _run() -> void:
 	await _check_comic_callouts()
 	await _check_crowd_eruption()
 	await _check_punch_reach()
+	await _check_heavy_reach()
 	await _check_punch_twist()
 	await _check_quality_governor()
 	await _check_arena_integrity()
@@ -1992,6 +1996,35 @@ func _yard_node_count(arena3d) -> int:
 ## their box width (+33 px / +36 px, inside the owner's +40 %), so both now land at 160 px.
 const NEUTRAL_SPACING := 160.0
 
+## STEP 1 (2026-12-03): K's reach, pinned to today's shipped geometry. Feedback's strong attack
+## is 108x54 at (96, -125) with 9 startup / 4 active / 18 recovery. These cases record what it
+## lands on TODAY — a real K press on the real arena, parked at a fixed gap — so the later rect
+## and art work shows up as a deliberate diff instead of a silent change. No value is edited here.
+const K_SPACINGS := [
+	["neutral 160", 160.0],
+	["drill HIT 190.31", 190.31],
+	["drill MISS 250.94", 250.94],
+]
+## The shipped attack rect relative to the attacker's origin at facing +1: (96, -125) +- (54, 27).
+const K_ATTACK_RECT := Rect2(42.0, -152.0, 108.0, 54.0)
+## Defender STAND hurt box relative to its own origin, and the attack/hurt overlap in px
+## (x, then y) at each K_SPACINGS entry. A zero in either axis is a whiff.
+const K_STAND_HURT := {
+	&"feedback": Rect2(-30.0, -160.0, 60.0, 160.0),
+	&"lickshot": Rect2(-31.0, -162.0, 62.0, 162.0),
+	&"young_selecta": Rect2(-26.0, -131.0, 52.0, 131.0),
+}
+const K_CROUCH_HURT := {
+	&"feedback": Rect2(-30.0, -96.0, 60.0, 96.0),
+	&"lickshot": Rect2(-31.0, -98.0, 62.0, 98.0),
+	&"young_selecta": Rect2(-26.0, -79.0, 52.0, 79.0),
+}
+const K_STAND_OVERLAP := {
+	&"feedback": [[20.0, 54.0], [0.0, 0.0], [0.0, 0.0]],
+	&"lickshot": [[21.0, 54.0], [0.0, 0.0], [0.0, 0.0]],
+	&"young_selecta": [[16.0, 33.0], [0.0, 0.0], [0.0, 0.0]],
+}
+
 
 func _check_punch_reach() -> void:
 	print("\n-- J/I REACH: both punches land at neutral spacing, 3 fighters x both slots")
@@ -2042,6 +2075,99 @@ func _check_punch_reach() -> void:
 					"%d hit(s)" % landed[0])
 				arena.queue_free()
 				await process_frame
+
+
+## STEP 1: K's reach against every roster defender, standing at the three spacings the plan
+## names and crouching at neutral. Each case presses K for real and measures the shipped rects
+## at the first ACTIVE tick, so the pin covers both "did it land" and "why".
+func _check_heavy_reach() -> void:
+	print("\n-- K REACH: Feedback's strong attack, 3 defenders x 3 spacings + crouch")
+	for defender in FIGHTERS:
+		for i in K_SPACINGS.size():
+			await _k_case(defender, i, K_SPACINGS[i][0], K_SPACINGS[i][1], false)
+		await _k_case(defender, -1, "crouch 160", 160.0, true)
+	print("\n-- K PENDING TARGETS (reported only, never failing — the later rect steps must reach them)")
+	print("PENDING  a STANDING L!kkle Moore still connects: today K lands at 160 px (16 x 33 px) "
+		+ "and whiffs from 190.31 px on")
+	print("PENDING  a CROUCHING L!kkle Moore evades K: today every crouch already whiffs "
+		+ "(his crouch box is 52 x 79, K's underside sits at -98)")
+	print("PENDING  box_03b_precontact's hurt box covers torso, head and lead leg and NOT the "
+		+ "trailing back space at x = -172: today the match hurt box is still the 60 x 160 slab")
+
+
+## One K engagement at a fixed gap. `spacing_index` is -1 for the crouch case.
+func _k_case(defender: StringName, spacing_index: int, label: String, spacing: float,
+		crouching: bool) -> void:
+	var arena = await _spawn(&"feedback", defender)
+	var p1: BaseFighter = arena.p1
+	var p2: BaseFighter = arena.p2
+	arena.sparring.set_process(false)
+	arena.sparring.set_physics_process(false)
+	p1.use_local_input = false
+	p2.use_local_input = false
+	var landed := [0]
+	var on_hit := func(who: BaseFighter, _t: BaseFighter, result: Dictionary) -> void:
+		if who == p1 and not bool(result.get("blocked", false)) \
+				and not bool(result.get("parried", false)) \
+				and not bool(result.get("ignored", false)):
+			landed[0] += 1
+	p1.strike_resolved.connect(on_hit)
+	var attack_rect := Rect2()
+	var hurt_rect := Rect2()
+	var crouch_seen := false
+	var left := 500.0
+	var right := left + spacing
+	# 70 ticks: 2 idle + 9 startup + 4 active + 18 recovery + hitstop, with slack.
+	for f in 70:
+		p1.global_position = Vector2(left, 600.0)
+		p2.global_position = Vector2(right, 600.0)
+		p1.face_toward(p2.global_position.x)
+		p2.face_toward(p1.global_position.x)
+		p1.command.move_x = 0.0
+		p2.command.move_x = 0.0
+		p2.command.crouch = crouching
+		p1.command.heavy = f == 2
+		if crouching and p2.state == BaseFighter.State.CROUCH:
+			crouch_seen = true
+		if p1.state == BaseFighter.State.ATTACK_ACTIVE and attack_rect == Rect2():
+			attack_rect = p1.call("_hitbox_rect")
+			hurt_rect = p2.hurt_rect()
+		await physics_frame
+	p1.command.heavy = false
+	var tag := "%s / %s at %.2f px" % [String(defender), label, spacing]
+	_check(attack_rect != Rect2(), "%s: K reaches its ACTIVE window" % tag)
+	if attack_rect == Rect2():
+		await _free(arena)
+		return
+	var attack_local := attack_rect
+	attack_local.position -= p1.global_position
+	_check(attack_local == K_ATTACK_RECT,
+		"%s: the shipped K rect is 108x54 at (96, -125)" % tag, str(attack_local))
+	var want_hurt: Rect2 = (K_CROUCH_HURT if crouching else K_STAND_HURT)[defender]
+	var hurt_local := hurt_rect
+	hurt_local.position -= p2.global_position
+	_check(hurt_local == want_hurt,
+		"%s: the defender's %s hurt box is %s" % [tag, "crouch" if crouching else "stand",
+			str(want_hurt)], str(hurt_local))
+	# The overlap, in the attacker's frame, so the numbers do not move with the spawn point.
+	var overlap := attack_rect.intersection(hurt_rect)
+	var ox := maxf(0.0, overlap.size.x)
+	var oy := maxf(0.0, overlap.size.y)
+	var touches := ox > 0.0 and oy > 0.0
+	if crouching:
+		_check(not touches and landed[0] == 0 and crouch_seen,
+			"%s: crouching already ducks K today" % tag,
+			"overlap %.2f x %.2f, %d hit(s), crouch seen %s" %
+				[ox, oy, landed[0], str(crouch_seen)])
+	else:
+		var want: Array = K_STAND_OVERLAP[defender][spacing_index]
+		_check(ox == float(want[0]) and oy == float(want[1]),
+			"%s: K overlaps the stand hurt box by %.1f x %.1f px" % [tag, want[0], want[1]],
+			"%.2f x %.2f" % [ox, oy])
+		_check((landed[0] > 0) == touches,
+			"%s: %s today" % [tag, "K lands" if touches else "K whiffs"],
+			"%d hit(s)" % landed[0])
+	await _free(arena)
 
 
 ## Fix pass commit 4: no fighter GLB has a skeleton, so the strike line cannot be aimed through

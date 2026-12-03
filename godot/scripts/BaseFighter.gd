@@ -1837,9 +1837,15 @@ func _apply_box_chain_frame() -> void:
 	var pivot: Vector2 = FighterRoster.PITCHER_BOX_PIVOTS[index]
 	var s: float = (FighterRoster.ADULT_RENDER_HEIGHT
 		/ FighterRoster.PITCHER_BOX_FIGURE_PX[index]) * FIGHTER_ART_SCALE
-	# The gym's anchor, expressed as the sprite's own offset: texture pixel (u, v) sits at
-	# ((u - w/2), (h/2 - v)) * scale, so the authored pivot lands on the fighter origin.
-	sprite.offset = Vector2(w * 0.5 - pivot.x, pivot.y - h * 0.5)
+	# The gym's anchor, expressed as the sprite's own offset. `Sprite2D.offset` places the
+	# texture centre at `offset` (y DOWN), so a texture row `v` sits at `offset.y - h/2 + v`:
+	# the authored pivot lands on the fighter origin only when `offset.y = h/2 - pivot.y`,
+	# exactly as the pack's own ANIM_OFFSET values are written (`H/2 - sole_row`).
+	# 2026-12-04: this y term used to be `pivot.y - h*0.5` — the sign flipped relative to x —
+	# which drew every pitcher drawing 2*(pivot.y - h/2) px BELOW the origin. On the 1024x1536
+	# knee-lift drawing that is 1276 px at the chain's own scale, i.e. ~2 m under the sand: the
+	# reason K and the box chain made Feedback vanish in the Web build (and in 2D).
+	sprite.offset = Vector2(w * 0.5 - pivot.x, h * 0.5 - pivot.y)
 	sprite.scale = Vector2(s, s)
 	_anim_base_scale = sprite.scale
 	sprite.play(anim)

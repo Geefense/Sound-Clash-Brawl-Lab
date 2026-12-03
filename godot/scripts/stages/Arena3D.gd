@@ -329,6 +329,26 @@ var _kick_hold: int = 0
 ## shadows). Kept by reference because Godot renames duplicate siblings to anonymous
 ## `@MeshInstance3D@N`, so the barrier's nine posts cannot be found by name afterwards.
 var _yard_solids: Array[MeshInstance3D] = []
+## The two pieces of yard the painted Night stage stands down: the playable sand floor and its
+## fourteen damp mounds (their far edge would cut the painting's cabinets off at row 0.612).
+var _sand_floor: MeshInstance3D = null
+var _sand_mounds: Array[MeshInstance3D] = []
+## `night_painted` (preview/sprite-test, 2026-12-04): the owner's approved Night painting is the
+## WHOLE stage, painted speaker stacks and DJ booth included, so the 3D set and the sand stand
+## down while it is on. The plate is a unit quad scaled every presented frame, never re-meshed.
+const NIGHT_PAINTED_PATH := "res://assets/stages/stage_night_painted_booth95.png"
+## The painting's own composition, measured off the 1672x941 file (StageLayout holds the same
+## numbers for the stage test): the sea line and the ground line the painted stacks, booth and
+## sand share.
+const NIGHT_PAINTED_GROUND_ROW := 0.713
+## Just in front of the illustrated backdrop plane (z -15.0), so the plate covers it without
+## z-fighting and the arena's own night plate still fills any letterbox at other aspects.
+const NIGHT_PAINTED_PLANE_Z := -14.9
+var night_painted_on: bool = false
+var _night_painted_plate: MeshInstance3D = null
+var _night_painted_mat: StandardMaterial3D = null
+var _night_painted_texture: Texture2D = null
+var _night_painted_rows := Vector2.ZERO
 var _phase_index: int = 0
 var _phase_now: Dictionary = {}
 var _phase_from: Dictionary = {}
@@ -916,6 +936,8 @@ func _update_camera(delta: float) -> void:
 	camera.v_offset = -_kick * AnimationFeel.CAMERA_PUNCH_OFFSET_M
 	camera_punch = _kick
 	cinematic_accent = accent
+	if night_painted_on:
+		_place_night_painted_plate()
 
 
 func _update_fighters() -> void:
@@ -1239,6 +1261,138 @@ func backdrop_textures() -> Array[Texture2D]:
 	return _backdrop_textures
 
 
+# =========================================================================
+# night_painted — the owner's approved painting AS the stage
+# =========================================================================
+## 2026-12-04 (preview/sprite-test). `&shot=night_painted` in a real match binds the owner's
+## Night painting to a plate fitted 1:1 to the lens, so the composition the owner approved —
+## both painted sound-system stacks, the painted DJ rack, the painted sand and shore — is what
+## the round shows. The painting already contains that set, so the 3D towers, the booth, its
+## DJs and the playable sand floor stand down while it is on; drawing both would be two sets in
+## one frame (and the floor's far edge would cut the painted cabinets off at row 0.612).
+## Presentation only: no fighter, camera, light, rect, timing or damage value is touched.
+func set_night_painted(on: bool) -> bool:
+	if on:
+		_ensure_night_painted_plate()
+		if _night_painted_plate == null:
+			return false
+	night_painted_on = on
+	if _night_painted_plate != null:
+		_night_painted_plate.visible = on
+	for node in _painted_stand_down():
+		if node != null and is_instance_valid(node):
+			node.visible = not on
+	if on:
+		_place_night_painted_plate()
+	return true
+
+
+func night_painted_visible() -> bool:
+	return night_painted_on and _night_painted_plate != null and _night_painted_plate.visible
+
+
+## The texture actually on the plate (the audit reads its path).
+func night_painted_texture_path() -> String:
+	return _night_painted_texture.resource_path if _night_painted_texture != null else ""
+
+
+## The 3D set the painting replaces, so a check can assert every one of them is stood down.
+func night_painted_stood_down() -> Array[Node]:
+	return _painted_stand_down()
+
+
+## Screen rows, in frame fractions: x is where the fighting plane's own ground line (y 0 at
+## z 0) projects, y is where the painting's painted ground line now sits. Equal means the
+## painted stacks, booth and sand share the floor the fighters stand on.
+func night_painted_ground_rows() -> Vector2:
+	return _night_painted_rows
+
+
+## World-space box the plate covers, for the framing check.
+func night_painted_plate_aabb() -> AABB:
+	if _night_painted_plate == null:
+		return AABB()
+	return _night_painted_plate.global_transform * _night_painted_plate.get_aabb()
+
+
+func _painted_stand_down() -> Array[Node]:
+	var out: Array[Node] = []
+	if _sand_floor != null:
+		out.append(_sand_floor)
+	for mound in _sand_mounds:
+		out.append(mound)
+	if dj_booth != null:
+		out.append(dj_booth)
+	for slot in _sound_stacks:
+		if slot != null:
+			out.append(slot)
+	if _booth_shadow != null:
+		out.append(_booth_shadow)
+	for shadow in _speaker_shadows:
+		out.append(shadow)
+	return out
+
+
+## Build the plate once: a 1x1 quad whose node scale carries the fit, so the per-frame placement
+## writes three numbers and allocates nothing.
+func _ensure_night_painted_plate() -> void:
+	if _night_painted_plate != null:
+		return
+	_night_painted_texture = load(NIGHT_PAINTED_PATH) as Texture2D
+	if _night_painted_texture == null:
+		return
+	_night_painted_mat = StandardMaterial3D.new()
+	_night_painted_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_night_painted_mat.albedo_color = Color.WHITE
+	_night_painted_mat.albedo_texture = _night_painted_texture
+	_night_painted_mat.texture_filter = \
+		BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_night_painted_mat.disable_fog = true
+	_night_painted_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	_night_painted_plate = MeshInstance3D.new()
+	_night_painted_plate.name = "NightPaintedPlate"
+	_night_painted_plate.mesh = quad
+	_night_painted_plate.material_override = _night_painted_mat
+	_night_painted_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_night_painted_plate.extra_cull_margin = 4.0
+	_night_painted_plate.visible = false
+	add_child(_night_painted_plate)
+
+
+## Fit the plate to this frame, on the lens's own axis. Height is the visible height at the plate's
+## plane, so the painting is 1:1 with the frame; the plate is then shifted so the painting's
+## painted ground line lands on the row the fighters' feet project to. Both rows move together
+## with the dolly and the FOV kick, so the seam holds through the whole match.
+func _place_night_painted_plate() -> void:
+	if _night_painted_plate == null or camera == null or _night_painted_texture == null:
+		return
+	var half_fov := tan(deg_to_rad(camera.fov * 0.5))
+	var dist := maxf(_camera_distance, 0.05)
+	var depth := dist - NIGHT_PAINTED_PLANE_Z
+	var frame_h := 2.0 * half_fov * depth
+	var art := Vector2(float(_night_painted_texture.get_width()),
+		float(_night_painted_texture.get_height()))
+	var plate_w := frame_h * art.x / maxf(art.y, 1.0)
+	# The painting IS the frame: its top edge on the frame's top edge, its bottom edge on the
+	# frame's bottom edge, so the whole approved composition (both stacks, the rack, the sand and
+	# the shore) is visible with no crop and no seam. Its painted ground line therefore lands on
+	# screen row 0.713 and the fighters — whose feet project lower — stand on the painted sand in
+	# FRONT of the painted set, which is what a midground set looks like.
+	var centre_y := CAMERA_HEIGHT
+	# Where the fighting plane's own ground line (y 0 at z 0) projects for this level lens.
+	var feet_row := 0.5 + CAMERA_HEIGHT / (2.0 * half_fov * dist)
+	var yaw := camera.rotation.y
+	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var centre := camera.position + forward * depth
+	centre.y = centre_y
+	_night_painted_plate.position = centre
+	_night_painted_plate.rotation = Vector3(0.0, yaw, 0.0)
+	_night_painted_plate.scale = Vector3(plate_w, frame_h, 1.0)
+	_night_painted_rows = Vector2(feet_row, NIGHT_PAINTED_GROUND_ROW)
+
+
 ## The preset's authored sky colour, which the environment and the gradient fallback use.
 ## (With the art bound the sky itself is painted, so this is no longer what the player sees.)
 func sky_top_colour() -> Color:
@@ -1324,6 +1478,7 @@ func _build_yard() -> void:
 	floor_node.material_override = sand_material
 	floor_node.position = Vector3(0.0, 0.0, -3.5)
 	add_child(floor_node)
+	_sand_floor = floor_node
 
 	# Damp sand mounds, so the floor is not a flat colour card.
 	mound_material = _mat(Color(0.80, 0.62, 0.38), 1.0)
@@ -1340,6 +1495,7 @@ func _build_yard() -> void:
 		mound.position = Vector3(_rng.randf_range(-5.5, 5.5), 0.018, _rng.randf_range(-2.5, 1.4))
 		mound.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mound)
+		_sand_mounds.append(mound)
 
 	# PART M: the illustrated arcade backdrop. One 30 x 16.875 quad on the old
 	# `SkyBackdrop` node, carrying a textured unshaded StandardMaterial3D that the

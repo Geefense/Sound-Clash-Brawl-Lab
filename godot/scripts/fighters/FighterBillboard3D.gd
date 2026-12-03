@@ -85,6 +85,21 @@ func triangle_count() -> int:
 	return triangles
 
 
+## True while the quad is drawing the fighter's mirrored frame (`facing < 0`). Read by the
+## headless side-swap check so a mirror that silently stopped applying cannot pass.
+func is_mirrored() -> bool:
+	return mat != null and mat.uv1_scale.x < 0.0
+
+
+## The drawn body's sole height in metres above the fighter origin: the quad's bottom edge is
+## `position.y - scale.y * 0.5`, and the filling of the frame above it is the 2D sprite's own
+## offset. Used by the checks that every pitcher drawing and hit reaction stays on the sand.
+func drawn_bottom_m() -> float:
+	if quad == null:
+		return 0.0
+	return quad.position.y - quad.scale.y * 0.5
+
+
 func model_source_label() -> String:
 	return "2D sprite billboard (no 3D upload yet)"
 
@@ -164,11 +179,19 @@ func _place() -> void:
 	var top := _offset.y + (h * 0.5 if _centered else 0.0)
 	quad.position = Vector3(left * _pixel_size + size.x * 0.5,
 		top * _pixel_size - size.y * 0.5, 0.0)
-	# Face mirroring: the 2D sprite uses flip_h, so mirror the quad itself. The material is
-	# double sided, so inverting the winding is harmless.
-	# The mesh is a unit quad, so the node scale carries the texture's size (and the mirror).
+	# The mesh is a unit quad, so the node scale carries the texture's size.
 	# `billboard_keep_scale` keeps that scale when the quad turns to face the camera.
-	quad.scale = Vector3((-1.0 if _flip else 1.0) * size.x, size.y, 1.0)
+	quad.scale = Vector3(size.x, size.y, 1.0)
+	# Face mirroring is a UV flip, NOT a negative X on the node scale.
+	# 2026-12-04: billboarding rebuilds the model-view basis from the camera and applies the node
+	# scale through `length()` terms, which are always positive — so `scale.x = -size.x` drew the
+	# drawing unmirrored on desktop and not at all under the compatibility renderer. `uv1_scale`
+	# is a fragment-side transform and survives billboarding, so the fighter turns to face his
+	# opponent on both sides of a side swap, exactly as the 2D sprite's `flip_h` mirrors it in
+	# place (the drawn rect never moves; the silhouette mirrors inside it).
+	var mirror := -1.0 if _flip else 1.0
+	mat.uv1_scale = Vector3(mirror, 1.0, 1.0)
+	mat.uv1_offset = Vector3(1.0 if _flip else 0.0, 0.0, 0.0)
 
 
 ## A unit quad (+Z facing, UVs the right way up) as an `ArrayMesh` rather than a `PrimitiveMesh`:

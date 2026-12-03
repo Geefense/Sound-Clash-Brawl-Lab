@@ -11106,3 +11106,121 @@ only the fighter's draw node, not the lighting. The K was frozen on its contact 
 rather than captured tick by tick: the web capture harness could hold one drawing per page load, so
 the chain's rects and drawings are covered by `live_match_check`'s per-tick K cases, not by a strip.
 The visible palm still does not line up with the 108 × 54 rect — expected until the rect steps.
+
+
+## PART XIII — K's VANISHING DRAWING, THE BILLBOARD TURNAROUND AND THE PAINTED NIGHT LOCK (2026-12-04, `preview/sprite-test`)
+
+**Chromebook playtest fixes on `cbeeda5`. Presentation only.** Branch `preview/sprite-test` from
+`cbeeda5` (which already contains `f13df2d`, the Feedback inventory, so the push is a fast-forward —
+nothing was force-pushed). `feature/3d-cel-shaded`, `main` and `gh-pages` untouched, no `/docs`
+export committed, `/tmp` cleaned to the files this container's user owns.
+
+Not one hitbox, hurtbox, attack rect, damage value, hitstun, hitstop, BOX timing number
+(3222 = 9 startup / 4 active / 18 recovery, contact tick 9), J/L/I/S/U frame datum, other fighter,
+light, camera or stage constant was edited. Switch-off behaviour is the `cbeeda5` build: the new
+`&shot=night_painted` mode is off without its exact query value, `FighterRoster.USE_2D_FEEDBACK`
+still defaults false, and the billboard changes only exist inside `FighterBillboard3D.match_2d`.
+Two fixes were allowed per problem and each problem took one.
+
+### 1. K (BOX) and hit reactions disappeared — the chain's offset y sign
+
+**Cause, measured, not guessed.** `BaseFighter._apply_box_chain_frame()` placed each pitcher
+drawing with `sprite.offset = Vector2(w*0.5 - pivot.x, pivot.y - h*0.5)`. `Sprite2D.offset` puts
+the texture centre at the offset (y DOWN), so texture row `v` sits at `offset.y - h/2 + v` and the
+authored pivot only lands on the fighter origin when `offset.y = h/2 - pivot.y`. The x term was
+already right; **y was flipped**, which drew every pitcher drawing `2*(pivot.y - h/2)` px below the
+origin — 1276 px at the chain's own scale on the 1024x1536 knee-lift, about 2 m under the sand. The
+3D floor hid it, so the fighter simply vanished the moment K started. The pack's own `ANIM_OFFSET`
+table is written the correct way (`H/2 - sole_row`), which is why S/J/L/I/U never showed the bug.
+
+**Fix (one line + comment).** `sprite.offset = Vector2(w*0.5 - pivot.x, h*0.5 - pivot.y)`.
+Nothing else about the chain changed: same eight files, same 3/2/2/2 tick split, same pivots and
+figure heights.
+
+**Measured after the fix** (live `TestArena`, `&fighter=2d`, drawn body's alpha bounds mapped
+through the quad, world y in metres, sole on y 0):
+
+| Drawing | anim | drawn body y |
+| --- | --- | --- |
+| idle | `idle` | 0.017 … 1.537 |
+| 0–4 knee lift / stride / plant | `box_chain_0…4` | 0.000 … 1.537 |
+| pre-contact | `box_chain_5` | −0.011 … 1.517 |
+| contact | `box_chain_6` | 0.006 … 1.517 |
+| follow-through | `box_chain_7` | 0.016 … 1.504 |
+| hit reaction | `hitstun` | 0.093 … 1.471 |
+
+Hit reactions were re-measured rather than assumed: they were never sunk by this sign (their
+offsets come from `ANIM_OFFSET`), but they share the billboard and are now asserted on every run, so
+"disappears when hit" cannot come back unnoticed. The suite's own pivot check used to invert the
+same wrong formula (`pivot = offset.y + h/2`), which is exactly why 753 green checks did not catch
+this; it now inverts the renderer's real convention (`h/2 - offset.y`).
+
+### 2. The side swap — billboarding throws a negative node scale away
+
+**Cause.** `_place()` mirrored the drawing with `quad.scale.x = -size.x`. Godot's billboard path
+rebuilds the model-view basis from the camera and re-applies the node scale through `length()`
+terms, which are always positive (that is what `billboard_keep_scale` means), so the sign never
+reached the GPU: the fighter kept his back to the opponent after a side swap.
+
+**Fix.** The mirror is a fragment-side UV flip on the same material —
+`mat.uv1_scale.x = -1`, `mat.uv1_offset.x = 1` — and the node scale stays positive. That is also a
+closer match to the 2D sprite, whose `flip_h` mirrors the drawing *inside the same drawn rect*
+(the silhouette mirrors in place, the quad's centre does not move).
+
+**Measured.** P2 walked from P1's right to his left: `facing +1 → mirrored false, uv1_scale.x 1.0`,
+then `facing −1 → mirrored true, uv1_scale.x −1.0`, with the quad's x position unchanged (−0.000 m
+both sides), which is the clean mirror-in-place the 2D sprite has.
+
+### 3. `&shot=night_painted` in a real match — the painting as the stage, locked
+
+`TestArena` now reads `shot` from the same query the other preview switches use
+(`should_lock_night_painted`, exact value only). When it is on:
+
+* **The painting is the stage.** `Arena3D` gains a `NightPaintedPlate` — a unit `QuadMesh` scaled
+  every presented frame, never re-meshed — carrying the owner's
+  `assets/stages/stage_night_painted_booth95.png`. Fitted **1:1 to the frame** at its own plane
+  (18.09 × 10.18 m at z −14.90 for the neutral lens), so the whole approved composition is visible:
+  both painted sound-system stacks, the painted DJ rack and booth, the painted sand and shore.
+  It sits behind the fighters and in front of the arena's own night plate, which still fills any
+  letterbox at other aspects.
+* **Nothing doubles.** The 3D towers, the booth and its DJs, their stage contact shadows, the
+  playable sand floor and its fourteen mounds all stand down while the plate is on (20 nodes). That
+  is why the owner's complaint "just the bare background plate" happened: the painted set was
+  behind the 3D set, and the floor's far edge would have cut the painted cabinets off at row 0.612.
+* **Locked across ALL rounds.** `set_time_of_day()` coerces every request to phase 2
+  (`Late-Night Sound Clash`), so the round controller's round-2 and round-3 lighting asks resolve to
+  the Night the painting was made for; `_on_round_started` re-asserts the plate on every round
+  (including each rematch); and **N** can no longer cycle away from it — the press re-asserts the
+  lock and toasts `NIGHT PAINTED · LOCKED`. Off (every other URL) the stage cycles exactly as
+  shipped.
+* The painted ground line (row 0.713 of the painting) lands at screen row 0.713 while the fighters'
+  feet project at 0.955: the painted set reads as the midground behind them, on the painted sand,
+  with the 3D contact shadows still on the fighting plane.
+
+### Checks added (`tools/live_match_check.gd`, 15 new, 753 → 768, 0 FAIL)
+
+* all 8 pitcher drawings draw a live, non-null texture with a positive mesh scale and their lowest
+  solid pixel on the sand (`−0.08 … 0.28 m`, body top > 1.2 m) — on a real K from the real match;
+* a real P2 jab into P1's HITSTUN draws on the sand too, and KNOCKDOWN and the K.O. pose after it;
+* the billboard's mirror matches `facing` both ways across a side swap;
+* `&shot=night_painted` gate (exact value; near misses leave the shipped stage);
+* the plate is visible, carries the painting, is 1:1 to the frame, stands behind the fighters;
+* every 3D node the painting replaces is stood down (0 still visible);
+* phase requests 1/2/0 and N all resolve to Night while locked, and the plate survives a round
+  start; without the shot the shipped stage has no plate and no stood-down set.
+
+`tools/animation_feel_audit.gd` keeps its combat-data guard, but `BaseFighter.gd`'s recorded hash
+had to move for that one presentation line; the guard's comment records exactly what changed.
+
+**Suites after the fixes (all on the committed tree).** `live_match_check` **768 / 0** (753 + the
+15 above), `sprite_stage_check` **598 / 0**, `headless_roster_check` **all passed**,
+`facing_audit` **310 / 0**, `animation_feel_audit` **444 / 0** (no flake this run; the only edit was
+the `BaseFighter.gd` hash note above).
+
+**Not done / limitations.** This container has no GPU, so every number above is the headless
+renderer's geometry (texture, quad placement, alpha bounds, projection) and the Web build was
+checked by loading the deployed page signed out, not by a pixel diff of each of the eight K
+drawings. A per-tick K strip in the browser still needs a capture harness; the chain is covered
+per tick by `live_match_check` instead. The painted plate is 1:1 at 16:9 and zooms with the lens (so
+the painting never parallaxes against the fighters); a non-16:9 viewport keeps the painting's aspect
+and lets the arena's own night plate fill the sides.

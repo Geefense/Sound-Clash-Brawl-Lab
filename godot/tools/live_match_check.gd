@@ -96,6 +96,7 @@ func _run() -> void:
 	await _check_heavy_reach()
 	await _check_box_chain()
 	await _check_match_2d()
+	await _check_night_painted()
 	await _check_punch_twist()
 	await _check_quality_governor()
 	await _check_arena_integrity()
@@ -2264,8 +2265,223 @@ func _check_match_2d() -> void:
 		_check(mirrored, "the billboard mirrors the fighter's own 2D frame on every tick")
 		_check(flat, "every drawing keeps the 1.542 m figure (no size jump across K)",
 			detail.strip_edges())
+		await _check_2d_drawn_body(arena, art)
 	await _free(arena)
 	FighterRoster.USE_2D_FEEDBACK = false
+
+
+## 2026-12-04 playtest fix: K and the hit reactions vanished because the BOX chain's offset put
+## every pitcher drawing 2*(pivot.y - h/2) px below the origin — about 2 m under the sand, where
+## the 3D floor hid it. These checks read the drawn body itself, not the numbers that placed it:
+## a live texture, a positive mesh scale, and the lowest solid pixel of the frame on the sand, on
+## every drawing of K and every hit-reaction state.
+func _check_2d_drawn_body(arena, art) -> void:
+	var p1: BaseFighter = arena.p1
+	var p2: BaseFighter = arena.p2
+	# The sparring AI writes P2's command every tick, so both bodies are driven directly here —
+	# the same pattern the K-tick sampler uses.
+	arena.sparring.set_process(false)
+	arena.sparring.set_physics_process(false)
+	p1.use_local_input = false
+	p2.use_local_input = false
+	var quad: MeshInstance3D = art.quad
+	var mat: StandardMaterial3D = art.mat
+	var drawn := {}
+	var bad := ""
+	# The mirrored/flat pass above leaves its own K running; let it finish so this press is a real
+	# new K instead of a swallowed input, which would only show the tail of the first chain.
+	for i in 90:
+		p1.global_position = Vector2(500.0, 600.0)
+		p2.global_position = Vector2(595.0, 600.0)
+		p1.command.move_x = 0.0
+		await physics_frame
+		if p1.state == BaseFighter.State.IDLE:
+			break
+	for f in 70:
+		p1.global_position = Vector2(500.0, 600.0)
+		p2.global_position = Vector2(595.0, 600.0)
+		p1.face_toward(p2.global_position.x)
+		p1.command.move_x = 0.0
+		p1.command.heavy = f == 2
+		await physics_frame
+		var anim := String(p1.sprite.animation)
+		if not anim.begins_with("box_chain") or drawn.has(anim):
+			continue
+		var span := _billboard_body_span(art, mat.albedo_texture)
+		drawn[anim] = span
+		if mat.albedo_texture == null or quad.scale.y <= 0.0 \
+				or span.x < -0.08 or span.x > 0.28 or span.y < 1.2:
+			bad += "%s %.3f..%.3f " % [anim, span.x, span.y]
+	p1.command.heavy = false
+	_check(drawn.size() == 8 and bad.strip_edges() == "",
+		"all 8 pitcher drawings draw a live texture on the sand (no vanished K frame)",
+		"%d drawings; off-sand: '%s'" % [drawn.size(), bad.strip_edges()])
+	# A real hit lands on the same billboard: drive P2's jab and watch P1's reaction drawing.
+	for i in 30:
+		await physics_frame
+		if String(p1.sprite.animation) == "idle":
+			break
+	var hit_span := Vector2(999.0, -999.0)
+	var hit_state := ""
+	for f in 40:
+		p1.global_position = Vector2(500.0, 600.0)
+		p2.global_position = Vector2(595.0, 600.0)
+		p2.face_toward(p1.global_position.x)
+		p2.command.light = f == 2
+		await physics_frame
+		if p1.state == BaseFighter.State.HITSTUN:
+			hit_state = "HITSTUN"
+			hit_span = _billboard_body_span(art, mat.albedo_texture)
+			break
+	p2.command.light = false
+	_check(hit_state != "" and hit_span.x > -0.08 and hit_span.x < 0.3 and hit_span.y > 1.0,
+		"a real hit draws the reaction on the sand (no vanished hit frame)",
+		"%s y %.3f..%.3f" % [hit_state, hit_span.x, hit_span.y])
+	# Side swap: P2 crosses to the other side; the billboard has to turn to face him.
+	p1.reset_for_round(Vector2(500.0, 600.0))
+	var swap_ok := true
+	var swap_detail := ""
+	for side in [1.0, -1.0]:
+		for i in 10:
+			p1.global_position = Vector2(500.0, 600.0)
+			p2.global_position = Vector2(500.0 + 95.0 * side, 600.0)
+			await physics_frame
+		var mirrored: bool = art.is_mirrored()
+		swap_ok = swap_ok and mirrored == (p1.facing < 0) and mirrored == (side < 0.0)
+		swap_detail += "P2 at %+.0f: facing %+d, mirrored %s " % [side, p1.facing, mirrored]
+	_check(swap_ok, "2D Feedback flips to face his opponent after the side swap",
+		swap_detail.strip_edges())
+	# The remaining reaction states draw too: knockdown and the K.O. pose (the last check, since
+	# KO is a terminal state).
+	var state_ok := true
+	var state_detail := ""
+	for wanted in [BaseFighter.State.KNOCKDOWN, BaseFighter.State.KO]:
+		p1.change_state(wanted)
+		await physics_frame
+		var span := _billboard_body_span(art, mat.albedo_texture)
+		state_ok = state_ok and p1.state == wanted and span.x > -0.12 and span.x < 0.35 \
+			and quad.scale.y > 0.0
+		state_detail += "%s y %.3f..%.3f " % [BaseFighter.State.keys()[p1.state], span.x, span.y]
+	_check(state_ok, "knockdown and the K.O. art also draw on the sand", state_detail.strip_edges())
+
+
+## The drawn body's world-y span (lowest solid pixel, highest solid pixel) for the frame on the
+## billboard. The texture's alpha bounds are the body; the quad's own placement maps them to the
+## 3D plane, so this reads what the renderer is about to draw rather than the numbers that
+## positioned it. Returns (999, -999) for a blank quad.
+func _billboard_body_span(art, texture: Texture2D) -> Vector2:
+	var quad: MeshInstance3D = art.quad
+	if quad == null or texture == null:
+		return Vector2(999.0, -999.0)
+	var img := texture.get_image()
+	if img == null:
+		return Vector2(999.0, -999.0)
+	var w := img.get_width()
+	var h := img.get_height()
+	var top := -1
+	var bottom := -1
+	var y := 0
+	while y < h and top < 0:
+		if _row_has_alpha(img, y, w):
+			top = y
+		y += 2
+	y = h - 1
+	while y >= 0 and bottom < 0:
+		if _row_has_alpha(img, y, w):
+			bottom = y
+		y -= 2
+	if top < 0 or bottom < 0:
+		return Vector2(999.0, -999.0)
+	var px := quad.scale.y / maxf(float(h), 1.0)
+	return Vector2(quad.position.y + (float(h) * 0.5 - float(bottom)) * px,
+		quad.position.y + (float(h) * 0.5 - float(top)) * px)
+
+
+func _row_has_alpha(img: Image, y: int, w: int) -> bool:
+	var step_x := maxi(1, w / 32)
+	for x in range(0, w, step_x):
+		if img.get_pixel(x, y).a > 0.22:
+			return true
+	return false
+
+
+## `&shot=night_painted`: the owner's painting is the whole stage and it is LOCKED across every
+## round — round 1, round 2, round 3 and a rematch all resolve to the Night it was painted for —
+## with the 3D towers, booth and DJs stood down so the PAINTED stacks and booth are what shows.
+func _check_night_painted() -> void:
+	print("\n-- NIGHT PAINTED: the painted stage, locked across rounds")
+	var script = load("res://scripts/TestArena.gd")
+	_check(script.should_lock_night_painted("?fighter=2d&shot=night_painted") \
+			and script.should_lock_night_painted("?shot=night_painted"),
+		"`&shot=night_painted` is the gate, in any position")
+	_check(not script.should_lock_night_painted("") \
+			and not script.should_lock_night_painted("?shot=night") \
+			and not script.should_lock_night_painted("?not_shot=night_painted")
+			and not script.should_lock_night_painted("?shot=night_painted2"),
+		"a near miss leaves the shipped stage cycling")
+	var arena = await _spawn(&"feedback", &"lickshot")
+	var arena3d = arena.get("arena3d")
+	arena.set("_night_painted", true)
+	arena.call("set_time_of_day", 0, 0.0)
+	arena.call("_on_round_started", 1)
+	await physics_frame
+	var plate: MeshInstance3D = arena3d.get("_night_painted_plate")
+	var cam: Camera3D = arena3d.camera
+	_check(bool(arena3d.night_painted_visible()),
+		"the painted Night stage draws when the shot is locked")
+	_check(String(arena3d.night_painted_texture_path()).ends_with("stage_night_painted_booth95.png"),
+		"the plate carries the owner's painting (painted stacks and DJ booth included)",
+		String(arena3d.night_painted_texture_path()).get_file())
+	var stood_down := 0
+	var still_up := ""
+	for node in arena3d.night_painted_stood_down():
+		if node == null or not is_instance_valid(node):
+			continue
+		if node.visible:
+			still_up += "%s " % node.name
+		stood_down += 1
+	_check(stood_down > 0 and still_up.strip_edges() == "",
+		"the 3D towers, booth, DJs and the sand stand down so nothing doubles the painting",
+		"%d nodes down; still up: '%s'" % [stood_down, still_up.strip_edges()])
+	# 1:1 fit: the plate is exactly the visible frame at its own plane, so nothing is cropped and
+	# no gap opens at the frame's edge (a bare plate pinned to a ground row left the top 24 % out).
+	var depth := cam.global_position.z - plate.global_position.z
+	var frame_h := 2.0 * tan(deg_to_rad(cam.fov * 0.5)) * depth
+	var frame_w := frame_h * 16.0 / 9.0
+	_check(absf(plate.scale.y - frame_h) <= 0.02 * frame_h \
+			and plate.scale.x >= frame_w * 0.98,
+		"the painting is fitted 1:1 to the frame (no crop, no gap)",
+		"plate %.3f x %.3f m, frame %.3f x %.3f m" % [plate.scale.x, plate.scale.y, frame_w, frame_h])
+	_check(plate.global_position.z < 0.0 and plate.global_position.z > -15.0,
+		"the plate stands behind the fighters and in front of the arena's own backdrop",
+		"z %.2f" % plate.global_position.z)
+	# The painted set is midground: its ground line is inside the frame and above the fighters' feet.
+	var rows: Vector2 = arena3d.night_painted_ground_rows()
+	_check(rows.y > 0.0 and rows.y < 1.0 and rows.y < rows.x,
+		"the painted stacks stand behind the fighters, inside the frame",
+		"painted ground %.3f, feet %.3f" % [rows.y, rows.x])
+	# Locked across rounds: what round 2 and round 3 ask for is still Night, and N cannot cycle
+	# the painting away either.
+	var phase_ok: bool = arena.call("time_of_day_phase") == 2
+	for requested in [1, 2, 0]:
+		arena.call("set_time_of_day", requested, 0.0)
+		phase_ok = phase_ok and arena.call("time_of_day_phase") == 2
+	arena.call("cycle_time_of_day", 0.0)
+	phase_ok = phase_ok and arena.call("time_of_day_phase") == 2
+	_check(phase_ok and arena.call("time_of_day_name") == "Late-Night Sound Clash",
+		"every round's lighting request and N resolve to the painted Night (locked)",
+		String(arena.call("time_of_day_name")))
+	arena.call("_on_round_started", 2)
+	await physics_frame
+	_check(bool(arena3d.night_painted_visible()),
+		"the painted stage survives a round transition",
+		"round start 3 still on the painting")
+	await _free(arena)
+	var plain = await _spawn(&"feedback", &"lickshot")
+	var plain3d = plain.get("arena3d")
+	_check(not bool(plain3d.night_painted_visible()),
+		"without the shot the shipped stage is untouched (no plate, no stood-down set)")
+	await _free(plain)
 
 
 ## STEP 2: the real match's K draws the pitcher chain. One real K against a parked defender,
@@ -2339,7 +2555,11 @@ func _check_box_chain() -> void:
 		var h := float(tex.get_height())
 		var offset: Vector2 = sample["offset"]
 		var scale: float = sample["base"].y
-		var pivot := Vector2(w * 0.5 - offset.x, offset.y + h * 0.5)
+		# `Sprite2D.offset` places the texture centre at the offset (y DOWN), so a row `v` sits at
+		# `offset.y - h/2 + v` and the pivot the offset implies is `h/2 - offset.y`. Inverting this
+		# the other way (2026-12-04) hid an offset sign error that drew the whole K chain ~2 m
+		# under the sand; the check now inverts the renderer's real convention.
+		var pivot := Vector2(w * 0.5 - offset.x, h * 0.5 - offset.y)
 		var want: Vector2 = FighterRoster.PITCHER_BOX_PIVOTS[i]
 		if not pivot.is_equal_approx(want):
 			pivot_ok = false

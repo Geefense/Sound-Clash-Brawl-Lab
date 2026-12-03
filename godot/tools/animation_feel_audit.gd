@@ -46,9 +46,14 @@ const FIGHTERS := [&"feedback", &"lickshot", &"young_selecta"]
 # (empty in every match) lets the gym paint/probe the stationary defender's measured HURT.
 # No frame table, damage, hitstun, hitstop or BOX value changed; the other 443 checks cover
 # those numbers directly.
+## 2026-12-04: BaseFighter.gd's hash moved for ONE presentation line — the BOX chain's sprite
+## offset y sign (`h/2 - pivot.y` instead of `pivot.y - h/2`), which had drawn every pitcher
+## drawing ~2 m under the sand. No FSM value, frame table, beat window, hitbox, hurtbox, damage,
+## hitstun, hitstop or timing constant was touched; the diff is the offset expression, its
+## comment, and nothing else.
 const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
-		"752aa352859f59a9d9e339b25c641a15c39554ea6af18b4e75705bf40b942387",
+		"47081c8ccef95b8d3895e6c94a138a576d773d2ca3ccdee9ebffe3b1e48b80ad",
 	"res://scripts/fighters/FighterRoster.gd":
 		"a94f387dafb363ff516737b8ee50ab3b23fed4924ad30ce0e5769111e6be80a9",
 }

@@ -341,6 +341,11 @@ const NO_SEPARATION_STATES := [
 ## a real match draws Feedback — player or CPU — as the 2D illustrated fighter. Default
 ## off, and off is the shipped build, byte-for-byte as at b9fd472.
 @export var fighter_2d: bool = false
+## 2026-12-04 — `&shot=night_painted`. ON locks the painted Night stage (the owner's painting
+## as the whole backdrop, painted stacks and DJ booth included) for EVERY round of the match,
+## so the stage never cycles away between rounds. OFF is the shipped build, unchanged.
+var _night_painted := false
+const NIGHT_PAINTED_PHASE := 2
 var _qa_k := false
 var _qa_k_presses := 0
 var _qa_k_delay := -1.0
@@ -480,11 +485,16 @@ func _ready() -> void:
 	if fighter_2d or should_draw_2d_feedback(query):
 		FighterRoster.USE_2D_FEEDBACK = true
 	_qa_k = should_fire_qa_k(query)
+	_night_painted = should_lock_night_painted(query)
 
 	# 3D presentation is installed before the round controller applies round 1 lighting, so
 	# the first announce already has an arena to light.
 	_setup_3d_presentation()
 	_setup_render_quality()
+	# `&shot=night_painted`: the painting goes on before round 1 lights the yard, and
+	# `set_time_of_day` then pins every phase request to the Night it was painted for.
+	if _night_painted and arena3d != null:
+		arena3d.set_night_painted(true)
 
 	p2.use_local_input = false          # P2 is driven by the sparring controller only
 	p2.input_prefix = "p2_"
@@ -1487,6 +1497,11 @@ func _on_beat(_beat_index: int) -> void:
 ## (Round 3 / final). `duration` 0 applies instantly; otherwise the tint, floodlight
 ## and sun glow cross-fade together.
 func set_time_of_day(phase: int, duration: float = TIME_TRANSITION_SEC) -> void:
+	# The painted Night stage is locked across ALL rounds: the round controller asks for
+	# round 1 / round 2 / round 3 lighting and every one of them resolves to the Night the
+	# painting was made for, so the stage never cycles out from under the painting.
+	if _night_painted:
+		phase = NIGHT_PAINTED_PHASE
 	_time_phase = clampi(phase, 0, TIME_PHASES.size() - 1)
 	if arena3d != null:
 		arena3d.apply_phase(_time_phase, duration)
@@ -1612,7 +1627,14 @@ func _live_strike_tells() -> Array[StrikeTell]:
 	return found
 
 
+## **N** in a real match. While `&shot=night_painted` is holding the painted stage this can
+## never cycle away from it: the press re-asserts the lock instead.
 func cycle_time_of_day(duration: float = TIME_TRANSITION_SEC) -> void:
+	if _night_painted:
+		set_time_of_day(NIGHT_PAINTED_PHASE, duration)
+		if hud != null:
+			hud.show_toast("NIGHT PAINTED · LOCKED")
+		return
 	set_time_of_day((_time_phase + 1) % TIME_PHASES.size(), duration)
 
 
@@ -1723,6 +1745,10 @@ func _on_round_started(round_index: int) -> void:
 	if arena3d != null:
 		# No new round opens on last round's celebration.
 		arena3d.reset_atmosphere()
+		# The painted Night stage is a whole-match lock: re-assert it on every round start so a
+		# backdrop re-bind can never leave round 2 on the production plate.
+		if _night_painted:
+			arena3d.set_night_painted(true)
 	if SoundClash != null:
 		SoundClash.play_round_start()
 	if arena3d != null:
@@ -2100,6 +2126,12 @@ static func should_draw_2d_feedback(search_query: String) -> bool:
 ## cannot make the match press a key the player never touched.
 static func should_fire_qa_k(search_query: String) -> bool:
 	return query_value(search_query, "qa_k") == "1"
+
+
+## `&shot=night_painted` — the painted Night stage, locked for the whole match. Only the exact
+## value counts, so a near miss leaves the shipped stage cycling between rounds.
+static func should_lock_night_painted(search_query: String) -> bool:
+	return query_value(search_query, "shot") == "night_painted"
 
 
 ## The browser's `window.location.search`, or "" outside a Web build.

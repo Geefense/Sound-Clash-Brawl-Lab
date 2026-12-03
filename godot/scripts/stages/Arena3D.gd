@@ -1767,6 +1767,7 @@ func _make_fighter(fighter: BaseFighter) -> Node3D:
 	if FighterRoster.USE_2D_FEEDBACK and key == &"feedback":
 		var art = BILLBOARD_SCRIPT.new()
 		art.match_2d = true
+		print("[qa2d] arena builds the 2D billboard for ", key)
 		add_child(art)
 		art.bind(fighter, key)
 		_set_layers_recursive(art, LAYER_FIGHTERS)

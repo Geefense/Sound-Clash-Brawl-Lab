@@ -73,6 +73,14 @@ func model_source_label() -> String:
 
 
 func _process(_delta: float) -> void:
+	if match_2d and Engine.get_process_frames() % 60 == 0:
+		print("[qa2d] vis=%s in_tree=%s pos=%s size=%s ps=%.5f off=%s centered=%s bb=%d fvis=%s anim=%s frame=%d" % [
+			visible, is_visible_in_tree(), global_position,
+			str(sprite.texture.get_size()) if sprite.texture != null else "null",
+			sprite.pixel_size, sprite.offset, sprite.centered, sprite.billboard,
+			fighter.sprite.visible if fighter != null else "?",
+			fighter.sprite.animation if fighter != null else "?",
+			fighter.sprite.frame if fighter != null else -1])
 	_refresh(false)
 
 

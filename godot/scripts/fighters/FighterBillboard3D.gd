@@ -73,14 +73,16 @@ func model_source_label() -> String:
 
 
 func _process(_delta: float) -> void:
-	if match_2d and Engine.get_process_frames() % 60 == 0:
-		print("[qa2d] vis=%s in_tree=%s pos=%s size=%s ps=%.5f off=%s centered=%s bb=%d fvis=%s anim=%s frame=%d" % [
+	if match_2d and Engine.get_process_frames() % 120 == 0:
+		var msg := "vis=%s tree=%s pos=%s size=%s ps=%.5f off=%s cen=%s bb=%d fvis=%s dims=%s/%s fscale=%s" % [
 			visible, is_visible_in_tree(), global_position,
 			str(sprite.texture.get_size()) if sprite.texture != null else "null",
 			sprite.pixel_size, sprite.offset, sprite.centered, sprite.billboard,
 			fighter.sprite.visible if fighter != null else "?",
-			fighter.sprite.animation if fighter != null else "?",
-			fighter.sprite.frame if fighter != null else -1])
+			fighter.sprite.sprite_frames.get_frame_count(fighter.sprite.animation) if fighter != null and fighter.sprite.sprite_frames != null else -1,
+			fighter.sprite.frame if fighter != null else -1,
+			fighter.sprite.scale if fighter != null else "?"]
+		JavaScriptBridge.eval("console.log('[qa2d] " + msg + "')", true)
 	_refresh(false)
 
 
@@ -124,6 +126,9 @@ func _refresh(force: bool) -> void:
 ##   included — so no drawing is bigger or smaller than the one before it and the whole
 ##   body matches the 1.542 m `FighterModel3D` measures on the real TestArena.
 func _refresh_match_2d() -> void:
+	# TEMP diagnostic: draw over everything so a missing body tells us depth vs placement.
+	sprite.no_depth_test = true
+	sprite.render_priority = 1
 	var scale := fighter.get("_anim_base_scale") as Vector2
 	if scale == null or scale.y <= 0.0:
 		scale = fighter.sprite.scale

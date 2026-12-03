@@ -341,9 +341,12 @@ const NIGHT_PAINTED_PATH := "res://assets/stages/stage_night_painted_booth95.png
 ## numbers for the stage test): the sea line and the ground line the painted stacks, booth and
 ## sand share.
 const NIGHT_PAINTED_GROUND_ROW := 0.713
-## Just in front of the illustrated backdrop plane (z -15.0), so the plate covers it without
-## z-fighting and the arena's own night plate still fills any letterbox at other aspects.
-const NIGHT_PAINTED_PLANE_Z := -14.9
+## In front of the illustrated backdrop plane (z -15.0) with room for the lens lean to swing the
+## plate: the plate turns with the camera, so its far corner retreats by half the plate's width
+## times sin(lean) — 1.14 m at the widest dolly (9.0 m) and the deepest lean (4° exchange + 2°
+## accent). At -14.9 that corner passed behind the 30 m night quad and the backdrop clipped the
+## painting's right end mid-exchange (live 2D playtest, 2026-12-03); -13.5 keeps 0.36 m of air.
+const NIGHT_PAINTED_PLANE_Z := -13.5
 var night_painted_on: bool = false
 var _night_painted_plate: MeshInstance3D = null
 var _night_painted_mat: StandardMaterial3D = null

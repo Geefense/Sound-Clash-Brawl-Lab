@@ -2455,6 +2455,20 @@ func _check_night_painted() -> void:
 	_check(plate.global_position.z < 0.0 and plate.global_position.z > -15.0,
 		"the plate stands behind the fighters and in front of the arena's own backdrop",
 		"z %.2f" % plate.global_position.z)
+	# The plate turns with the lens, so its far corner retreats by half the plate's width times
+	# sin(lean). The arena's 30 m night backdrop sits at z -15.0: placed at -14.9 the corner went
+	# behind it mid-exchange and the backdrop clipped the painting's right end mid-match, so the
+	# placement has to clear it at the deepest lean (4° exchange + 2° accent) and the widest dolly.
+	var lean := deg_to_rad(AnimationFeel.CAMERA_YAW_MAX_DEG + AnimationFeel.CAMERA_ACCENT_YAW_DEG)
+	var keep_rotation: Vector3 = cam.rotation
+	cam.rotation = Vector3(0.0, lean, 0.0)
+	arena3d.call("_place_night_painted_plate")
+	var leaned: AABB = arena3d.night_painted_plate_aabb()
+	cam.rotation = keep_rotation
+	arena3d.call("_place_night_painted_plate")
+	_check(leaned.position.z > -15.0 + 0.25,
+		"at the deepest lens lean the painting's far corner stays in front of the night backdrop",
+		"leaned far z %.2f vs backdrop -15.00" % leaned.position.z)
 	# The painted set is midground: its ground line is inside the frame and above the fighters' feet.
 	var rows: Vector2 = arena3d.night_painted_ground_rows()
 	_check(rows.y > 0.0 and rows.y < 1.0 and rows.y < rows.x,

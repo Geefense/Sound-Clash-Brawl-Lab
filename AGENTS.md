@@ -11224,3 +11224,33 @@ drawings. A per-tick K strip in the browser still needs a capture harness; the c
 per tick by `live_match_check` instead. The painted plate is 1:1 at 16:9 and zooms with the lens (so
 the painting never parallaxes against the fighters); a non-16:9 viewport keeps the painting's aspect
 and lets the arena's own night plate fill the sides.
+
+### Follow-up from the deployed signed-out playtest (2026-12-03, live 2D match at `393f877`)
+
+Driving the published preview with `?fighter=2d&shot=night_painted` exposed one defect the five
+suites could not see, because every one of them samples at the neutral lens. **The painted plate
+passed behind the arena's own night backdrop whenever the camera leaned.** The lens turns up to 6°
+(4° exchange lean + 2° accent) and the plate turns with it, so its far corner retreats by
+`half_width × sin(lean)` — 0.88 m at the steady 4.10 m dolly, 1.14 m at the widest 9.0 m dolly. From
+the shipped `−14.9` plane that corner reached `z −16.04`, behind the 30 m backdrop quad at
+`z −15.0`, and the backdrop clipped the painting's right end: both painted stacks, the painted sky
+and the painted sea on the right of the seam vanished and the arena's bare night plate showed
+through — for as long as the lean held, i.e. exactly while Feedback was driving the box chain.
+(The painting itself was fine; `live_match_check`'s 1:1 test compares the plate against its own
+placement, so it agreed with a plate that was about to be clipped.)
+
+* **Fix.** `NIGHT_PAINTED_PLANE_Z` moves from `−14.9` to `−13.5`. The plate is scaled from its own
+  plane's depth every frame, so the 1:1 fit is unchanged; what changes is the clearance, and the far
+  corner now sits at `−14.28` (steady dolly) … `−14.62` (widest dolly) — 0.36 … 0.72 m in front of
+  the backdrop at the deepest lean. Nothing else moved: the painting's ground row, the stand-down
+  list, the phase coercion and the N lock are untouched.
+* **Check added.** `live_match_check` now leans the camera to
+  `AnimationFeel.CAMERA_YAW_MAX_DEG + CAMERA_ACCENT_YAW_DEG`, re-places the plate and reads the far
+  corner of the plate's world AABB, asserting it stays in front of the backdrop (`−15.0 + 0.25`).
+  **768 → 769 checks, 0 FAIL**; the other four suites are unchanged (`sprite_stage_check` 598 / 0,
+  `headless_roster_check` all passed, `facing_audit` 310 / 0, `animation_feel_audit` 444 / 0).
+
+**Correction to the limitation above.** A non-16:9 viewport does not "keep the painting's aspect and
+let the arena's night plate fill the sides" for free any more than a lean does: the plate covers the
+frame because it is sized from the frame's own height, so the aspect is whatever the lens is. What
+was wrong was the *plane*, not the size.

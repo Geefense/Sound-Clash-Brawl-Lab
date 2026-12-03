@@ -128,6 +128,7 @@ func _run() -> void:
 	_check_boot_routing()
 	_check_textures(stage)
 	_check_timeline(stage)
+	_check_match_chain(stage)
 	_check_pivots(stage)
 	_check_box(stage)
 	_check_box_variants(stage)
@@ -296,6 +297,51 @@ func _check_timeline(stage) -> void:
 		and not stage.call("close_rate_query", "?rate=0.5")
 		and not stage.call("close_rate_query", "?rate"),
 		"`&rate=0.25` is the only value that boots the close review (the settle's inspection rate)")
+
+
+## STEP 2 (2026-12-03): the real match's K now draws the drill's own chain, so the two can no
+## longer drift. The drill hands its table out through `box_drill_drawings()`; every row of it
+## must equal the roster's copy the match reads — same hold starts, same file, same authored
+## pivot and same canvas scale — so a change on one side fails here instead of leaving the
+## match and the practice drill showing different pictures on the same tick.
+func _check_match_chain(stage) -> void:
+	print("\n-- MATCH / DRILL K CHAIN: one table, eight drawings")
+	var rows: Array = stage.call("box_drill_drawings")
+	var count := FighterRoster.PITCHER_BOX_FILES.size()
+	_check(rows.size() == count and count == 8,
+		"the drill hands over all eight BOX drawings (%d)" % rows.size())
+	var starts_ok := true
+	var files_ok := true
+	var pivots_ok := true
+	var scales_ok := true
+	var detail := ""
+	for i in mini(rows.size(), count):
+		var row: Dictionary = rows[i]
+		if int(row["start"]) != FighterRoster.PITCHER_BOX_STARTS[i]:
+			starts_ok = false
+			detail += "start %d %d " % [i, int(row["start"])]
+		var tex := row["texture"] as Texture2D
+		if tex == null or not String(tex.resource_path).ends_with(FighterRoster.PITCHER_BOX_FILES[i]):
+			files_ok = false
+			detail += "file %d %s " % [i, "" if tex == null else tex.resource_path.get_file()]
+			continue
+		var w := float(tex.get_width())
+		var h := float(tex.get_height())
+		var anchor: Vector3 = row["anchor"]
+		var px: float = row["px"]
+		var pivot := Vector2(w * 0.5 - anchor.x / px, anchor.y / px + h * 0.5)
+		if not pivot.is_equal_approx(FighterRoster.PITCHER_BOX_PIVOTS[i]):
+			pivots_ok = false
+			detail += "pivot %d %s " % [i, str(pivot)]
+		if absf(px - 1.542 / FighterRoster.PITCHER_BOX_FIGURE_PX[i]) > 0.00001:
+			scales_ok = false
+			detail += "px %d %.6f " % [i, px]
+	_check(starts_ok, "every drawing holds the same authored ticks in the match as in the drill")
+	_check(files_ok, "the match and the drill name the same eight PNGs (the Night-graded set)")
+	_check(pivots_ok, "both read the gym's authored sole-row pivot per drawing")
+	_check(scales_ok, "both read the same crown-to-sole canvas scale per drawing")
+	if not (starts_ok and files_ok and pivots_ok and scales_ok):
+		print("      detail: %s" % detail.strip_edges())
 
 
 func _check_pivots(stage) -> void:

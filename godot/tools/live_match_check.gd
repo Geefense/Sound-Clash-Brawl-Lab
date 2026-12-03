@@ -94,6 +94,7 @@ func _run() -> void:
 	await _check_crowd_eruption()
 	await _check_punch_reach()
 	await _check_heavy_reach()
+	await _check_box_chain()
 	await _check_punch_twist()
 	await _check_quality_governor()
 	await _check_arena_integrity()
@@ -2168,6 +2169,152 @@ func _k_case(defender: StringName, spacing_index: int, label: String, spacing: f
 			"%s: %s today" % [tag, "K lands" if touches else "K whiffs"],
 			"%d hit(s)" % landed[0])
 	await _free(arena)
+
+
+## STEP 2: the real match's K draws the pitcher chain. One real K against a parked defender,
+## sampled on every combat tick, then compared with the drill's own A·3222 table (the roster is
+## the single copy both read). The flag is flipped OFF afterwards to record that the old triple
+## still plays exactly as shipped — same animation, texture, offset and scale on ticks 1, 9, 13.
+func _check_box_chain() -> void:
+	print("\n-- BOX CHAIN: the real match's K vs the drill's A·3222 drawings")
+	var samples := await _k_tick_samples()
+	# Tick 31 is the exit frame: recovery hands back to IDLE inside that same tick, so the sampler
+	# sees IDLE there. The declared length is asserted alongside, which is what must not change.
+	var missing := ""
+	for tick in range(1, 31):
+		if not samples.has(tick):
+			missing += "%d " % tick
+	_check(samples.size() == 30 and missing.strip_edges() == "" and samples.has(30),
+		"K keeps its 31-tick length (9 + 4 + 18): ticks 1-30 are drawn, 31 is the exit frame",
+		"%d sampled, missing '%s'" % [samples.size(), missing.strip_edges()])
+	var old_anims := 0
+	var paths_ok := true
+	var ranges := ""
+	for i in FighterRoster.PITCHER_BOX_FILES.size():
+		var want_start: int = FighterRoster.PITCHER_BOX_STARTS[i]
+		var want_end: int = (FighterRoster.PITCHER_BOX_STARTS[i + 1] if i + 1 < FighterRoster.PITCHER_BOX_STARTS.size() else 31) - 1
+		var hits := 0
+		var count := 0
+		for tick in range(want_start, want_end + 1):
+			# Combat ticks are 1-based; the authored grid the drill uses is 0-based. Authored 30
+			# maps to combat 31, the exit frame the sampler cannot see (see above).
+			if tick + 1 > 30:
+				continue
+			count += 1
+			var sample: Dictionary = samples.get(tick + 1, {})
+			if sample.get("anim", "") == "box_chain_%d" % i \
+					and String(sample.get("path", "")).ends_with(FighterRoster.PITCHER_BOX_FILES[i]):
+				hits += 1
+		paths_ok = paths_ok and hits == count
+		ranges += "%d:%d-%d " % [i, want_start, want_end]
+		if samples.has(want_start + 1) and String(samples[want_start + 1].get("anim", "")).begins_with("box_"):
+			if String(samples[want_start + 1]["anim"]) in ["box_startup", "box_active", "box_recovery"]:
+				old_anims += 1
+	_check(paths_ok,
+		"every authored tick draws its pitcher frame (0:0-0 1:1-1 2:2-2 3:3-4 4:5-6 5:7-8 6:9-12 7:13-30)",
+		ranges.strip_edges())
+	_check(old_anims == 0, "no tick of the real match's K still plays the old 12 / foot-off / 14 art")
+	# Contact on the first active tick, as the drill's table says, then held through the freeze.
+	var contact_anim: String = String(samples.get(10, {}).get("anim", ""))
+	_check(contact_anim == "box_chain_6" and String(samples.get(9, {}).get("anim", "")) == "box_chain_5",
+		"contact starts on authored tick 9 (combat 10): pre-contact on 7-8, palm on 9-12",
+		"tick 9 %s, tick 10 %s" % [String(samples.get(9, {}).get("anim", "")), contact_anim])
+	var held := 0
+	for tick in range(10, 14):
+		if String(samples.get(tick, {}).get("anim", "")) == "box_chain_6":
+			held += 1
+	_check(held == 4, "the contact drawing holds all four active ticks", "%d" % held)
+	# Grounding: every drawing must recover the gym's authored pivot and the same 1.542 m figure.
+	var pivot_ok := true
+	var figure_ok := true
+	var detail := ""
+	for i in FighterRoster.PITCHER_BOX_FILES.size():
+		var sample: Dictionary = samples.get(FighterRoster.PITCHER_BOX_STARTS[i] + 1, {})
+		if sample.is_empty():
+			pivot_ok = false
+			continue
+		var tex_path := String(sample["path"])
+		var tex := load(tex_path) as Texture2D
+		if tex == null:
+			pivot_ok = false
+			continue
+		var w := float(tex.get_width())
+		var h := float(tex.get_height())
+		var offset: Vector2 = sample["offset"]
+		var scale: float = sample["base"].y
+		var pivot := Vector2(w * 0.5 - offset.x, offset.y + h * 0.5)
+		var want: Vector2 = FighterRoster.PITCHER_BOX_PIVOTS[i]
+		if not pivot.is_equal_approx(want):
+			pivot_ok = false
+			detail += "%d %s vs %s " % [i, str(pivot), str(want)]
+		var drawn: float = scale * FighterRoster.PITCHER_BOX_FIGURE_PX[i]
+		if absf(drawn - FighterRoster.ADULT_RENDER_HEIGHT * BaseFighter.FIGHTER_ART_SCALE) > 0.01:
+			figure_ok = false
+			detail += "fig %d %.2f " % [i, drawn]
+	_check(pivot_ok, "every drawing's sole row sits on the fighter origin (the gym's pivots)",
+		detail.strip_edges())
+	_check(figure_ok, "every drawing renders the same 1.542 m figure the shipped K art does",
+		detail.strip_edges())
+
+	# ---- flag OFF: the old chain, byte-for-byte as 4e824a7 played it ---------------------
+	FighterRoster.USE_PITCHER_BOX_CHAIN = false
+	var old := await _k_tick_samples()
+	FighterRoster.USE_PITCHER_BOX_CHAIN = true
+	var wanted := {
+		1: ["box_startup", "12_backhand_windup.png"],
+		9: ["box_active", "Feedback_Baseball_Pitch_BOX_Foot_Off_Ground.png"],
+		13: ["box_recovery", "14_followthrough.png"],
+	}
+	var same := true
+	var old_detail := ""
+	for tick in wanted:
+		var sample: Dictionary = old.get(tick, {})
+		var anim: String = String(sample.get("anim", ""))
+		var path := String(sample.get("path", ""))
+		if anim != String(wanted[tick][0]) or not path.ends_with(String(wanted[tick][1])):
+			same = false
+		old_detail += "%d %s/%s " % [tick, anim, path.get_file()]
+	_check(same, "flag off restores the shipped chain on ticks 1, 9 and 13", old_detail.strip_edges())
+	_check(FighterRoster.USE_PITCHER_BOX_CHAIN, "the flag is back on after the comparison")
+
+
+## Run one real K and sample the drawn frame on every combat tick. Returns combat tick ->
+## {anim, path, offset, scale}. The defender is parked, so the strike still lands on tick 9.
+func _k_tick_samples() -> Dictionary:
+	var arena = await _spawn(&"feedback", &"lickshot")
+	var p1: BaseFighter = arena.p1
+	var p2: BaseFighter = arena.p2
+	arena.sparring.set_process(false)
+	arena.sparring.set_physics_process(false)
+	p1.use_local_input = false
+	p2.use_local_input = false
+	var samples := {}
+	var left := 500.0
+	var right := left + NEUTRAL_SPACING
+	for f in 90:
+		p1.global_position = Vector2(left, 600.0)
+		p2.global_position = Vector2(right, 600.0)
+		p1.face_toward(p2.global_position.x)
+		p1.command.move_x = 0.0
+		p1.command.heavy = f == 2
+		await physics_frame
+		if p1.state in [BaseFighter.State.ATTACK_STARTUP, BaseFighter.State.ATTACK_ACTIVE,
+				BaseFighter.State.ATTACK_RECOVERY]:
+			var tick: int = p1.attack_tick()
+			if tick >= 1 and tick <= 31 and not samples.has(tick):
+				var tex := p1.sprite.sprite_frames.get_frame_texture(p1.sprite.animation, 0)
+				samples[tick] = {
+					"anim": String(p1.sprite.animation),
+					"path": tex.resource_path if tex != null else "",
+					"offset": p1.sprite.offset,
+					"scale": p1.sprite.scale,
+					# The polish layer multiplies the drawn scale by squash/stretch every frame;
+					# the authored scale is the base it multiplies, which is the grounding number.
+					"base": p1.get("_anim_base_scale"),
+				}
+	p1.command.heavy = false
+	await _free(arena)
+	return samples
 
 
 ## Fix pass commit 4: no fighter GLB has a skeleton, so the strike line cannot be aimed through

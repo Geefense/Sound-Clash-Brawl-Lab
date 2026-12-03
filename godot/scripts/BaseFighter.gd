@@ -675,6 +675,8 @@ func _physics_process(_delta: float) -> void:
 			_guard_recovering = false
 			_play_state_anim()
 
+	_apply_box_chain_frame()   # STEP 2: K draws the pitcher set, on the drill's own tick table
+
 	_fall_speed = velocity.y
 	move_and_slide()
 	_emit_landing_dust()
@@ -1779,6 +1781,95 @@ func _fallback_anim() -> StringName:
 		if sprite.sprite_frames.has_animation(candidate):
 			return candidate
 	return &""
+
+
+## STEP 2 (2026-12-03): the real match's K plays the same eight pitcher drawings the drill and
+## the gym play. One flag reverts it (`FighterRoster.USE_PITCHER_BOX_CHAIN`); with it off this
+## function returns before touching anything and the shipped 12/14 triple plays exactly as it
+## did at 4e824a7. The tick table, pivots and figure heights are the drill's own A · 3222 data;
+## nothing is re-timed here — the attack's 9 / 4 / 18 still comes from the move table.
+##
+## Only the drawing changes. The 2D sprite — and the `FighterBillboard3D` that mirrors it —
+## receive the frame; hitboxes, hurtboxes, input, beats and the 3D skinned body are untouched.
+var _box_chain_frames: SpriteFrames = null
+var _box_chain_index: int = -1
+
+
+## 1-based combat tick of the running attack, the same arithmetic `BoxDrill.combat_tick` uses:
+## startup is `state_frame`, active adds the startup count, recovery adds both. `state_frame` is 1
+## on the first tick of a state and does not advance inside hitstop, so the tick a drawing is
+## chosen from is also the tick that freezes on contact.
+func attack_tick() -> int:
+	if _attack.is_empty():
+		return -1
+	match state:
+		State.ATTACK_STARTUP:
+			return state_frame
+		State.ATTACK_ACTIVE:
+			return int(_attack.get("startup", 9)) + state_frame
+		State.ATTACK_RECOVERY:
+			return int(_attack.get("startup", 9)) + int(_attack.get("active", 4)) + state_frame
+	return -1
+
+
+func _apply_box_chain_frame() -> void:
+	if not FighterRoster.USE_PITCHER_BOX_CHAIN:
+		return
+	if fighter_key != &"feedback" or sprite == null or _attack_id != &"strong":
+		return
+	if not (state in [State.ATTACK_STARTUP, State.ATTACK_ACTIVE, State.ATTACK_RECOVERY]):
+		return
+	if _ensure_box_chain() == false:
+		return
+	# Authored (0-based) tick: the drill's grid, so contact lands on 9, the first active tick.
+	var tick: int = clampi(attack_tick() - 1, 0, 30)
+	var index := FighterRoster.pitcher_box_index_for_tick(tick)
+	var anim := StringName("box_chain_%d" % index)
+	if _box_chain_index == index and sprite.animation == anim:
+		return
+	var tex: Texture2D = _box_chain_frames.get_frame_texture(anim, 0)
+	if tex == null:
+		return
+	var w := float(tex.get_width())
+	var h := float(tex.get_height())
+	# No import-cap compensation: the legacy pitcher PNGs are imported with size_limit = 0, so
+	# their decoded pixels ARE the pivots' pixel space (the pack art is the capped one).
+	var pivot: Vector2 = FighterRoster.PITCHER_BOX_PIVOTS[index]
+	var s: float = (FighterRoster.ADULT_RENDER_HEIGHT
+		/ FighterRoster.PITCHER_BOX_FIGURE_PX[index]) * FIGHTER_ART_SCALE
+	# The gym's anchor, expressed as the sprite's own offset: texture pixel (u, v) sits at
+	# ((u - w/2), (h/2 - v)) * scale, so the authored pivot lands on the fighter origin.
+	sprite.offset = Vector2(w * 0.5 - pivot.x, pivot.y - h * 0.5)
+	sprite.scale = Vector2(s, s)
+	_anim_base_scale = sprite.scale
+	sprite.play(anim)
+	_box_chain_index = index
+
+
+## The eight one-frame animations, added once to a private copy of the fighter's own sheet, so
+## the shipped sheet resource is never mutated. Constant cost at the first K, nothing per tick.
+func _ensure_box_chain() -> bool:
+	if _box_chain_frames != null:
+		return true
+	if sprite == null or sprite.sprite_frames == null:
+		return false
+	var frames := sprite.sprite_frames.duplicate(true) as SpriteFrames
+	if frames == null:
+		return false
+	for i in FighterRoster.PITCHER_BOX_FILES.size():
+		var anim := StringName("box_chain_%d" % i)
+		if frames.has_animation(anim):
+			continue
+		var tex := FighterRoster.pitcher_box_texture(i)
+		if tex == null:
+			return false
+		frames.add_animation(anim)
+		frames.set_animation_loop(anim, false)
+		frames.set_animation_speed(anim, 0.0)
+		frames.add_frame(anim, tex, 1.0)
+	sprite.sprite_frames = frames
+	_box_chain_frames = frames
+	return true
 
 
 func _play_state_anim() -> void:

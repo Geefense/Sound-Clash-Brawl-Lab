@@ -38,15 +38,19 @@ const FIGHTERS := [&"feedback", &"lickshot", &"young_selecta"]
 ## reach of J and I (+39.3 % and +39.1 % of hitbox_size.x). Every frame count, damage, chip damage,
 ## hitstun, knockback and knockdown value is still checked field by field against literals in
 ## `headless_roster_check`, which is the stronger guard; this hash simply pins the new file.
+# STEP 2 (2026-12-03) re-pinned both files for the K drawing chain: BaseFighter gained the
+# per-tick drawing selector plus `attack_tick()`, and FighterRoster gained the eight-drawing
+# table. No frame count, damage, hitstun, hitstop, rect or timing value moved — `hurt_override`
+# and every other shipped number are still asserted directly by the other suites.
 # BaseFighter.gd gained one inert hook for the drill's `?rects=1` proposal: `hurt_override`
 # (empty in every match) lets the gym paint/probe the stationary defender's measured HURT.
 # No frame table, damage, hitstun, hitstop or BOX value changed; the other 443 checks cover
 # those numbers directly.
 const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
-		"2676689a8c0bbecb722267229cf899c840d7531b8bec75b397164fa5db00cd9c",
+		"752aa352859f59a9d9e339b25c641a15c39554ea6af18b4e75705bf40b942387",
 	"res://scripts/fighters/FighterRoster.gd":
-		"25b9d82111e6ebacb4cfa02561ce85fc0b2953f5f16e76e43e954dc0c2ac6adb",
+		"b6bee3d48367c552f072481e92ece365d5bf9543658b2fcd7734b7b5c2abed53",
 }
 ## The owner's 31-entry Patois collection (`TestArena.PATWA_COLLECTION`) plus the per-trigger
 ## callout pools and their English glosses. This is the dictionary PART D must not touch:

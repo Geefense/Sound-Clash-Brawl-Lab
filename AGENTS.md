@@ -11017,3 +11017,50 @@ force. Anyone reading the remote's reflog will see the bake arrive and then the 
 **Not verified.** The deployed signed-out page after this rollback was checked for load and console
 errors in the cloud browser only (this container has no GPU, so review is at 540×623); the 2D kit's
 own look was approved in earlier parts and is unchanged by a revert.
+
+# PART XII — K's reach pinned, then the real match's K art (2026-12-03)
+
+**Step 1 — K reach tests, no gameplay change.** `live_match_check` had no K geometry case at all,
+so a rect or art change could pass silently. It now runs a real K press (`command.heavy` on the
+parked sparring P1) against Feedback, L!ckshot and L!kkle Moore as defenders at neutral 160 px, the
+drill's HIT 190.31 px and MISS 250.94 px, plus a crouching defender at neutral, and pins today's
+numbers: the shipped attack rect 108 × 54 at (96, −125), the stand/crouch hurt boxes, the overlap in
+x and y, and hit/miss. **Today's result:** K lands at 160 px on all three standing defenders
+(20 × 54, 21 × 54, 16 × 33 px of overlap), whiffs from 190.31 px on every one, and every crouch
+already ducks it (the 108 × 54 rect's underside is at −98, crouch boxes are 96/98/79 tall). A
+**PENDING** block prints — never fails — the future targets: a standing L!kkle must still connect, a
+crouching L!kkle must evade, and `box_03b_precontact`'s hurt box must cover torso/head/lead leg and
+not the trailing space at x = −172. `live_match_check` went 676 → 733 checks, 0 FAIL.
+
+**Step 2 — the real match plays the pitcher chain.** `FighterRoster.USE_PITCHER_BOX_CHAIN` (one
+line, `false`, restores the shipped art) selects a per-tick drawing table copied from the drill's
+A · 3222 data: eight Night-graded pitcher PNGs, holds 0 / 1 / 2 / 3 / 5 / 7 / 9 / 13 (contact on
+authored tick 9, the first active tick, follow-through 13..30), the gym's authored sole-row pivots
+and crown-to-sole figure heights. `BaseFighter._apply_box_chain_frame()` picks the drawing from
+`attack_tick() − 1`, sets the offset from the pivot and the scale from the figure height, and plays
+one of eight one-frame animations built once into a private copy of the fighter's own sheet (the
+shipped sheet resource is never mutated; no per-frame allocation). Timing, rects, damage, hitstun,
+hitstop, J and every other fighter are untouched — the attack data still says 9 / 4 / 18 and the
+`live_match_check` K cases still measure the same rects at the same ticks. Because hitstop freezes
+`state_frame`, the contact drawing holds exactly through the 6-tick freeze without extra code.
+
+**Paths.** BaseFighter is the single source, so player, CPU/AI and any 2D presentation draw the
+chain; `FighterBillboard3D` mirrors `sprite.sprite_frames` and picks it up unchanged. The drill and
+gym already drew this set themselves. Feedback's body in the 3D arena is the skinned GLB, so no 2D
+K chain is on screen there — that is unchanged by this step and is why the browser evidence is the
+drill, not the arena.
+
+**Checks.** `live_match_check` **742 / 0** (the 733 above plus 9 chain checks: 30 drawn ticks, the
+per-drawing tick ranges, no old art on any tick, contact on authored 9, four active holds, pivots,
+figure height, flag-off restore on ticks 1/9/13 and the flag back on); `sprite_stage_check`
+**598 / 0** (+5: the drill's `box_drill_drawings()` rows equal the roster's starts, files, pivots and
+scales, so match and drill can no longer drift); `headless_roster_check` **505 / 0**;
+`facing_audit` **310 / 0**; `animation_feel_audit` **444 / 0** after re-pinning both file hashes
+(the known WALK/TAUNT sole flake did not flip).
+
+**Not done / limitations.** No pixel diff: this container has no GPU and the headless renderer draws
+nothing, so "flag off is identical to 4e824a7" is proven as an exact tuple comparison of the drawn
+texture path, offset and authored scale on K ticks 1, 9 and 13 (all three match the shipped
+`12_backhand_windup` / foot-off upload / `14_followthrough` triple), not as pixels. The 2D layer is
+also not visible in the 3D arena, so the rendered chain was checked on the drill. The visible palm
+still does not line up with the 108 × 54 rect — expected until the rect steps.

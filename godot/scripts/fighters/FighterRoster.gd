@@ -554,3 +554,66 @@ static func build_frames(key: StringName) -> SpriteFrames:
 				continue
 			frames.add_frame(anim, tex)
 	return frames
+
+
+# =============================================================================
+# STEP 2 (2026-12-03): the real match's K drawing chain
+# =============================================================================
+## Reverting the real match's K art to the shipped 12_backhand_windup / foot-off upload /
+## 14_followthrough triple is this ONE line (`false`). Nothing else changes with it: the
+## attack data, its timing, its rect and every other state are untouched either way.
+##
+## The chain is the pitcher 8-drawing set the drill and the gym already play, and the tick
+## table below IS the drill's A · 3222 timeline (`SpriteStageTest._rebuild_timing` with the
+## variant split 3 / 2 / 2 / 2): knee lift ×3 (delivery pose, 50 % lean, full lean), stride,
+## plant, pre-contact flash, contact, follow-through. Authored ticks are 0-based, so contact
+## starts on 9, the first active tick, and the follow-through holds 13..30.
+##
+## `PITCHER_BOX_PIVOTS` are the gym's authored sole-row pivots and `PITCHER_BOX_FIGURE_PX` the
+## crown-to-sole figure each drawing was measured at, so the same anchor math puts every
+## drawing's sole on y 0 at the same 1.542 m standing height.
+static var USE_PITCHER_BOX_CHAIN := true
+
+const PITCHER_BOX_DIR := "res://assets/sprites/legacy_feedback/night_grade/"
+const PITCHER_BOX_FILES: Array[String] = [
+	"box_01_knee_lift.png",
+	"box_01_knee_lift_lean50.png",
+	"box_01_knee_lift_lean100.png",
+	"box_02_stride_out.png",
+	"box_03_plant.png",
+	"box_03b_precontact.png",
+	"box_04_contact.png",
+	"box_05_followthrough.png",
+]
+const PITCHER_BOX_PIVOTS: Array[Vector2] = [
+	Vector2(424.0, 1406.0),
+	Vector2(424.0, 1406.0),
+	Vector2(424.0, 1406.0),
+	Vector2(220.0, 1351.0),
+	Vector2(218.5, 1356.0),
+	Vector2(740.5, 743.0),
+	Vector2(901.0, 898.0),
+	Vector2(912.0, 900.0),
+]
+const PITCHER_BOX_FIGURE_PX: Array[float] = [1204.0, 1204.0, 1204.0, 1204.0, 1204.0, 433.0, 488.0, 488.0]
+const PITCHER_BOX_STARTS: Array[int] = [0, 1, 2, 3, 5, 7, 9, 13]
+
+static var _pitcher_box_textures: Array[Texture2D] = []
+
+
+## Which of the eight drawings holds an authored tick (0-based). Same rule as the drill's own
+## `BoxDrill.drawing_for_tick`, read off the same start table.
+static func pitcher_box_index_for_tick(tick: int) -> int:
+	var found := 0
+	for i in PITCHER_BOX_STARTS.size():
+		if tick >= PITCHER_BOX_STARTS[i]:
+			found = i
+	return found
+
+
+## The Night-graded frame the drill and gym show on the painted Night stage. Loaded once.
+static func pitcher_box_texture(index: int) -> Texture2D:
+	if _pitcher_box_textures.is_empty():
+		for file in PITCHER_BOX_FILES:
+			_pitcher_box_textures.append(load(PITCHER_BOX_DIR + file) as Texture2D)
+	return _pitcher_box_textures[clampi(index, 0, _pitcher_box_textures.size() - 1)]

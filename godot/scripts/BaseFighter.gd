@@ -103,6 +103,12 @@ var _celebrate_anim: StringName = &""
 var _celebrate_ticks: int = 0
 var _hitstun_anim: StringName = &""
 var _grab_anim: StringName = &""
+## 2026-12-03 — `&fighter=2d` in the real match. With this on, the fighter's standing idle
+## and reaction drawings are the full-resolution legacy art (`Match2DArt`) and a hit picks a
+## reaction stage by weight: gut punch for a light hit, recoil for a heavy one, the dizzy
+## drawing for a heavy that lands on the guard, and the knockout drawing for a K.O. It is
+## presentation only — no hitstun, damage, knockback or hitbox value reads it.
+var match_2d_art := false
 var _taunt_slot: int = -1
 
 # 60 Hz tick counts. [TODO] PLACEHOLDERS unless noted: port from combatRules.ts.
@@ -584,6 +590,58 @@ func apply_fighter_profile(key: StringName) -> void:
 
 	_apply_stance(state == State.CROUCH)
 	_play_state_anim()
+
+
+## 2026-12-03 — install the crisp `&fighter=2d` art (see `Match2DArt`). Called by the real
+## arena on the 2D branch, before the billboard binds, so the first drawn frame is already
+## the full-resolution one. The fighter's own sheet is copied first: the shipped
+## `SpriteFrames` resource is shared by every instance and must never be mutated. Returns
+## false (and changes nothing) for any fighter without a 2D-match art table.
+func apply_match_2d_art() -> bool:
+	if match_2d_art:
+		return true
+	if fighter_key != &"feedback" or sprite == null or sprite.sprite_frames == null:
+		return false
+	var frames := sprite.sprite_frames.duplicate(true) as SpriteFrames
+	if frames == null:
+		return false
+	for anim in Match2DArt.FEEDBACK_ART:
+		var art: Dictionary = Match2DArt.FEEDBACK_ART[anim]
+		var tex: Texture2D = art["texture"]
+		if tex == null:
+			continue
+		if not frames.has_animation(anim):
+			frames.add_animation(anim)
+			frames.set_animation_loop(anim, false)
+			frames.set_animation_speed(anim, 1.0)
+		# One drawing per animation: drop whatever the scene had and add the crisp frame.
+		while frames.get_frame_count(anim) > 0:
+			frames.remove_frame(anim, 0)
+		frames.add_frame(anim, tex, 1.0)
+		anim_offset[anim] = art["offset"]
+		anim_scale[String(anim)] = float(art["scale"])
+		# The legacy files are imported at full size (`size_limit=0`), so the cap ratio is 1.0
+		# and the pack offsets above are used as written.
+		anim_source_max[String(anim)] = float(tex.get_width())
+	sprite.sprite_frames = frames
+	match_2d_art = true
+	# The K chain caches its own copy of the sheet; drop it so the crisp sheet is the one it
+	# duplicates the first time K runs.
+	_box_chain_frames = null
+	_box_chain_index = -1
+	_play_state_anim()
+	return true
+
+
+## Reaction drawing for a hit: only with the 2D match art on, so the shipped 3D build keeps
+## exactly the frame it had. Heavy = the three heavy strikes; anything else is light.
+func _match_2d_reaction(attack_id: StringName, is_block: bool) -> StringName:
+	if not match_2d_art:
+		return &""
+	if is_block:
+		# A heavy that lands on the guard is the guard-crush beat: the dizzy drawing.
+		return &"hit_dizzy" if attack_id in HEAVY_ATTACK_IDS else &""
+	return &"hit_recoil" if attack_id in HEAVY_ATTACK_IDS else &"hitstun"
 
 
 ## Owner direction: Likkle Moore's boom-mic thrust reaches 25 px further. The hitbox
@@ -1450,13 +1508,13 @@ func receive_strike(attacker: BaseFighter, strike: Dictionary) -> Dictionary:
 		change_state(State.KO)
 	elif blocked:
 		velocity = Vector2(BLOCK_PUSHBACK * away, 0.0)
-		_begin_stun(BLOCKSTUN_TICKS, true)
+		_begin_stun(BLOCKSTUN_TICKS, true, strike["attack_id"])
 	elif bool(a["knockdown"]):
 		velocity = Vector2(kb.x * away, kb.y)
 		change_state(State.KNOCKDOWN)
 	else:
 		velocity = Vector2(kb.x * away, kb.y)
-		_begin_stun(int(a["hitstun"]), false)
+		_begin_stun(int(a["hitstun"]), false, strike["attack_id"])
 	return result
 
 
@@ -1490,9 +1548,12 @@ func _take_parry_stun(ticks: int) -> void:
 	_begin_stun(ticks, false)
 
 
-func _begin_stun(frames: int, is_block: bool) -> void:
+func _begin_stun(frames: int, is_block: bool, attack_id: StringName = &"") -> void:
 	_stun_frames = frames
 	_stun_is_block = is_block
+	# Presentation only: with the 2D match art on, the hit's weight picks the reaction
+	# drawing. Without it this is `&""` and HITSTUN plays exactly the frame it always did.
+	_hitstun_anim = _match_2d_reaction(attack_id, is_block)
 	if state == State.HITSTUN:
 		state_frame = 0
 		_play_state_anim()
@@ -1825,13 +1886,17 @@ func _apply_box_chain_frame() -> void:
 	var tick: int = clampi(attack_tick() - 1, 0, 30)
 	var index := FighterRoster.pitcher_box_index_for_tick(tick)
 	var anim := StringName("box_chain_%d" % index)
-	if _box_chain_index == index and sprite.animation == anim:
-		return
 	var tex: Texture2D = _box_chain_frames.get_frame_texture(anim, 0)
 	if tex == null:
 		return
 	var w := float(tex.get_width())
 	var h := float(tex.get_height())
+	# Re-apply unless the sprite still carries exactly this drawing: a state change calls
+	# `_play_state_anim()` (which re-selects the move's default frame and the base scale) and
+	# writes could otherwise leave the chain's scale behind while the animation name already
+	# matches, which drew a later drawing larger than the one before it.
+	var prev_offset: Vector2 = sprite.offset
+	var prev_scale: Vector2 = sprite.scale
 	# No import-cap compensation: the legacy pitcher PNGs are imported with size_limit = 0, so
 	# their decoded pixels ARE the pivots' pixel space (the pack art is the capped one).
 	var pivot: Vector2 = FighterRoster.PITCHER_BOX_PIVOTS[index]
@@ -1845,9 +1910,16 @@ func _apply_box_chain_frame() -> void:
 	# which drew every pitcher drawing 2*(pivot.y - h/2) px BELOW the origin. On the 1024x1536
 	# knee-lift drawing that is 1276 px at the chain's own scale, i.e. ~2 m under the sand: the
 	# reason K and the box chain made Feedback vanish in the Web build (and in 2D).
-	sprite.offset = Vector2(w * 0.5 - pivot.x, h * 0.5 - pivot.y)
-	sprite.scale = Vector2(s, s)
-	_anim_base_scale = sprite.scale
+	var want_offset := Vector2(w * 0.5 - pivot.x, h * 0.5 - pivot.y)
+	var want_scale := Vector2(s, s)
+	if _box_chain_index == index and sprite.animation == anim \
+			and prev_offset.is_equal_approx(want_offset) \
+			and prev_scale.is_equal_approx(want_scale) \
+			and _anim_base_scale.is_equal_approx(want_scale):
+		return
+	sprite.offset = want_offset
+	sprite.scale = want_scale
+	_anim_base_scale = want_scale
 	sprite.play(anim)
 	_box_chain_index = index
 

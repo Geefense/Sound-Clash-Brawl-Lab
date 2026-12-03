@@ -51,11 +51,18 @@ const FIGHTERS := [&"feedback", &"lickshot", &"young_selecta"]
 ## drawing ~2 m under the sand. No FSM value, frame table, beat window, hitbox, hurtbox, damage,
 ## hitstun, hitstop or timing constant was touched; the diff is the offset expression, its
 ## comment, and nothing else.
+## 2026-12-03 (PART XIV): both hashes moved again, all presentation. BaseFighter gained the
+## `match_2d_art` flag, `apply_match_2d_art()`, `_match_2d_reaction()` and the optional
+## `attack_id` argument on `_begin_stun()` (it only picks a drawing), plus the chain's
+## offset/scale re-apply guard. FighterRoster gained `pitcher_box_index_for_anim()` /
+## `pitcher_box_figure_for_anim()` and the preload lookup in `build_frames()`. Not one frame
+## count, startup/active/recovery, damage, hitstun, hitstop, knockback, rect or timing value
+## changed — the other suites still assert every one of them directly.
 const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
-		"47081c8ccef95b8d3895e6c94a138a576d773d2ca3ccdee9ebffe3b1e48b80ad",
+		"f18e81f5237ddfd9ba1c8bbf6fb47611846591a0c85a72f86473d9f80563c55a",
 	"res://scripts/fighters/FighterRoster.gd":
-		"a94f387dafb363ff516737b8ee50ab3b23fed4924ad30ce0e5769111e6be80a9",
+		"e3a476d665f9d92b81c949c643b4834f6f8ee6b76459292e55e6c0db166b41e1",
 }
 ## The owner's 31-entry Patois collection (`TestArena.PATWA_COLLECTION`) plus the per-trigger
 ## callout pools and their English glosses. This is the dictionary PART D must not touch:

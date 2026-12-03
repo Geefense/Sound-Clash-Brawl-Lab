@@ -11254,3 +11254,109 @@ placement, so it agreed with a plate that was about to be clipped.)
 let the arena's night plate fill the sides" for free any more than a lean does: the plate covers the
 frame because it is sized from the frame's own height, so the aspect is whatever the lens is. What
 was wrong was the *plane*, not the size.
+
+## PART XIV — CRISP 2D FEEDBACK, FULL 2D L!CKSHOT, THE UNIFORM BOX BODY AND THE ROUND-2 NIGHT LOCK (2026-12-03, `preview/sprite-test`)
+
+Base: `e857bb2`. This PART is the commit that adds it on `preview/sprite-test`. Owner direction:
+the real match's `&fighter=2d` shot must show two crisp illustrated fighters on the painted Night
+stage, Feedback's K must not grow him, his hit reactions must read in stages, and the painted stage
+must survive round 2. Nothing here touches the Character Select or Title screens.
+
+### 1. Feedback's 2D art is the full-resolution set (no more capped, blurry idle)
+
+The match drew Feedback from the scene's `SpriteFrames`, whose 1536 × 1024 pack PNGs are imported
+with `process/size_limit=512`. The figure inside that cap is ~162 px, then blown up to 1.542 m on the
+3D plane — which is the blur the owner saw. `scripts/fighters/Match2DArt.gd` now `preload`s the
+legacy files, which are imported at full size (`size_limit=0`), and
+`BaseFighter.apply_match_2d_art()` installs them on a per-instance copy of the sheet (the shared
+resource is never mutated). Called from `Arena3D._make_fighter()` on the 2D branch only, before the
+billboard binds.
+
+| Animation | Drawing (1536 × 1024, full res) | Use |
+| --- | --- | --- |
+| `idle` | `legacy_feedback/night_grade/idle_01.png` | standing idle, every neutral state |
+| `hitstun` | `night_grade/move_hit_gut_punch.png` | light hit reaction |
+| `hit_recoil` | `night_grade/move_hit_recoil.png` | heavy hit reaction (new animation) |
+| `hit_dizzy` | `night_grade/move_hit_dizzy.png` | heavy that lands on the guard (guard crush) |
+| `ko` | `night_grade/move_hit_knockout.png` | K.O. |
+
+The reaction stage is chosen in `BaseFighter._begin_stun(frames, is_block, attack_id)`, which now
+takes the attack id: heavy (`strong` / `tump` / `upper_box`) → `hit_recoil`, everything else →
+`hitstun`, blocked heavy → `hit_dizzy`, and the K.O. state keeps `ko`. This is presentation only;
+`_match_2d_reaction()` returns `&""` when `match_2d_art` is off, so the shipped 3D build plays exactly
+the frame it always did, and no damage, hitstun, knockback, hitbox or frame-data value is read by it.
+
+### 2. Every drawing is seated by its measured sole row, and the BOX body is uniform
+
+`FighterBillboard3D._refresh_match_2d()` used to place the quad from the authored 2D offset, which
+carries the 2D camera's 8 px reaction lift; it now reads `Match2DArt.sole_row()` — each drawing's
+alpha-bottom row as a fraction of its canvas, measured from the PNGs (Feedback idle 899/1024, gut
+833, recoil 738, dizzy 899, knockout 922; L!ckshot's set all 512-tall frames) — and puts that row on
+**Y = 0.0**. The pitcher chain answers from its own authored sole pivots instead, so K keeps the
+gym's footing. Airborne/tumble frames keep the authored offset (their bottom edge is not a sole).
+
+K's body height now comes from `FighterRoster.pitcher_box_figure_for_anim()`, the roster's own
+per-drawing crown-to-sole table, instead of from whatever `_anim_base_scale` the sprite carried that
+tick. That is the ballooning fix: a state change calls `_play_state_anim()`, which re-selects the
+move's default frame and base scale; if the chain's animation name already matched, the old early-out
+kept the chain's drawing while the scale had been reset, and a later drawing (a 1536 × 1024 contact or
+follow-through canvas) drew much larger than the 1024 × 1536 knee lift. The chain now re-applies
+unless the sprite's offset, scale **and** `_anim_base_scale` all still match, and the billboard takes
+the figure from the table either way. Measured body heights across the eight drawings: knee lift ×3
+1.541 m, stride 1.477 (he leans), plant 1.505, pre-contact 1.539, contact 1.520, follow-through
+1.516 … 1.541 — the upright drawings are the full 1.542 m and none exceeds it.
+
+The hit-reaction **side warp** is fixed in `_place()`: the facing mirror is now about the fighter's
+origin (`position.x = −offset.x` when flipped), not the texture centre, so a drawing whose body sits
+off-centre in its canvas cannot slide to the other side of the opponent when he turns. The mirror is
+still a UV flip (`uv1_scale.x = −1`), the only mirroring Godot's billboard keeps; non-2D billboards
+keep their old placement untouched.
+
+### 3. L!ckshot is the 2D illustrated fighter in `&fighter=2d`
+
+`Arena3D._make_fighter()` builds `FighterBillboard3D` for `feedback` **and** `lickshot` when
+`FighterRoster.USE_2D_FEEDBACK` is on (`FIGHTER_2D_KEYS`). L!kkle Moore and every other fighter keep
+their previous path, and with the flag off the build is byte-for-byte the shipped one. L!ckshot draws
+at the same 1.542 m figure through the same `ArrayMesh` quad, `billboard_keep_scale`, UV-flip facing
+and y-negated placement.
+
+His frames were already in `FighterRoster.FIGHTERS[&"lickshot"]["frames"]`; they are now all
+`preload`ed by `Match2DArt.LICKSHOT_TEXTURES` (38 frame textures, 33 files) and
+`FighterRoster.build_frames()` resolves through `Match2DArt.texture_for()` first, so no state change
+can call `load()` mid-fight: idle, walk 01–04, guard stance, skank 01–08, jab, upper_box, hitstun
+01–03, airborne 01–06, ground 01–04, high_kick, sonic_clap_windup, sonic_clap_impact, celebration.
+Feedback's own `idle`/`hitstun`/`hit_recoil`/`hit_dizzy`/`ko` and all eight pitcher drawings are
+preloaded the same way (`FighterRoster.pitcher_box_texture()` already cached; the 2D table is const).
+
+### 4. Round 2 keeps the painted Night (no sunset override, no sunset banner)
+
+`TestArena.set_time_of_day()` already coerced a locked stage to `NIGHT_PAINTED_PHASE`. What was
+missing is that `RoundController._begin_round()` asks for phase 1 on round 2 with a 3 s cross-fade and
+the round banner still read `ROUND 2 — SUNSET HEAT`, so the round announced a sunset the stage was
+never going to show. `TestArena._on_round_started()` now re-asserts the whole lock on every round —
+plate visible, `set_time_of_day(NIGHT_PAINTED_PHASE, 0.0)` (kills any in-flight cross-fade), and
+`rounds.banner = night_painted_banner(round_index)` (`ROUND N — NIGHT CLASH`, final round
+`FINAL ROUND — LATE-NIGHT CLASH`). Idempotent, presentation only, and inert without
+`&shot=night_painted`.
+
+**Checks added (`live_match_check`).** L!ckshot is the billboard with his own frame, 1.542 m, and all
+38 of his frame textures resolve through the preload table; Feedback's idle is the 1536 px legacy
+drawing and its measured sole is on Y 0; every K drawing keeps the 1.542 m body; light / heavy /
+guard-crush hits each draw their own reaction on the sand (3/3); a hit does not warp Feedback to
+L!ckshot's side or flip him; and rounds 2 and 3, driven through `RoundController._begin_round()`,
+stay on `Late-Night Sound Clash` with the plate up and a NIGHT banner.
+
+**Suite counts on this PART.** `live_match_check` **777 / 0** (769 + 8 new: L!ckshot billboard,
+L!ckshot frame, L!ckshot height, preloads, crisp idle, sole row, uniform K body, reaction stages, side
+warp, round 2/3 — the existing K-drawing and hit-drawing checks were already there), `sprite_stage_check`
+**598 / 0**, `headless_roster_check` **all passed**, `facing_audit` **310 / 0**, `animation_feel_audit`
+**444 / 0**. `animation_feel_audit` flaked twice on its own long-standing sensitivity and passed on the
+rerun both times: the callout-node count (`600 frames of live callouts add no scene node`, nodes
+151 → 152) on the baseline run, and the 3D foot-pin tolerance (`feedback HITSTUN facing -1 keeps the
+sole on the sand`, +0.0107 m against a 0.01 m pin) on one run. Neither path is touched by this PART;
+the same audit passes 444 / 0 on rerun.
+
+**Not done / limitations.** No GPU in this container: every number is the headless renderer's geometry
+plus the deployed page loaded signed out. The K strip and the reaction stages are asserted per tick
+headlessly, not pixel-diffed in the browser. `apply_match_2d_art()` only exists for Feedback (L!ckshot's
+sheet is already the approved set); L!kkle Moore's placeholder sprites are deliberately not wired.

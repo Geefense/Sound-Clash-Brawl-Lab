@@ -548,7 +548,12 @@ static func build_frames(key: StringName) -> SpriteFrames:
 		frames.set_animation_loop(anim, bool(loop_table.get(anim, true)))
 		frames.set_animation_speed(anim, float(fps_table.get(anim, 1.0)))
 		for path in paths:
-			var tex := load(String(path)) as Texture2D
+			# 2026-12-03 (`&fighter=2d`): L!ckshot's frames are preloaded by `Match2DArt`, so
+			# the real match never pays a `load()` for a drawing it is about to draw. Any path
+			# outside that table still loads, so other fighters/scenes are unchanged.
+			var tex := Match2DArt.texture_for(String(path))
+			if tex == null:
+				tex = load(String(path)) as Texture2D
 			if tex == null:
 				push_warning("FighterRoster: missing texture %s" % path)
 				continue
@@ -619,6 +624,27 @@ static func pitcher_box_index_for_tick(tick: int) -> int:
 		if tick >= PITCHER_BOX_STARTS[i]:
 			found = i
 	return found
+
+
+## The chain drawing an animation name stands for (`box_chain_3` → 3), or -1 when the name is
+## not one of the eight. The 2D match billboard reads this to take each drawing's OWN figure,
+## so the on-screen body is 1.542 m on every frame of K regardless of the drawing's canvas.
+static func pitcher_box_index_for_anim(anim: StringName) -> int:
+	var name := String(anim)
+	if not name.begins_with("box_chain_"):
+		return -1
+	var index := int(name.trim_prefix("box_chain_"))
+	if index < 0 or index >= PITCHER_BOX_FILES.size():
+		return -1
+	return index
+
+
+## Crown-to-sole height, in that drawing's own pixels, of the chain frame an animation holds
+## (`0.0` for anything else). Multiplied by the plane's metres-per-pixel, this is what keeps
+## the pitcher's body the same height from the knee lift to the follow-through.
+static func pitcher_box_figure_for_anim(anim: StringName) -> float:
+	var index := pitcher_box_index_for_anim(anim)
+	return PITCHER_BOX_FIGURE_PX[index] if index >= 0 else 0.0
 
 
 ## The Night-graded frame the drill and gym show on the painted Night stage. Loaded once.

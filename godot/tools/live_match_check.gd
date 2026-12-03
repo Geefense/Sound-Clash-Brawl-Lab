@@ -2210,8 +2210,35 @@ func _check_match_2d() -> void:
 	_check(art is FighterBillboard3D and bool(art.get("match_2d")),
 		"switch on: P1 Feedback is the 2D illustrated billboard",
 		art.get_class() if art != null else "none")
-	_check(foe is FighterModel3D, "switch on: L!ckshot keeps the 3D body (mixed match)",
+	# 2026-12-03: L!ckshot joins the 2D path. He used to keep the dark 3D bake; the match
+	# now draws his own approved sprite frames through the same billboard.
+	_check(foe is FighterBillboard3D and bool(foe.get("match_2d")),
+		"switch on: L!ckshot is the 2D illustrated billboard too (no dark 3D silhouette)",
 		foe.get_class() if foe != null else "none")
+	if foe is FighterBillboard3D:
+		var lb := foe as FighterBillboard3D
+		var lb_mat: StandardMaterial3D = lb.mat
+		_check(lb_mat != null and lb_mat.albedo_texture != null
+				and lb_mat.billboard_mode == BaseMaterial3D.BILLBOARD_ENABLED
+				and String(lb_mat.albedo_texture.resource_path).contains("sprites/lickshot/"),
+			"L!ckshot's quad carries his own illustrated frame, billboarded",
+			String(lb_mat.albedo_texture.resource_path).get_file() if lb_mat != null and lb_mat.albedo_texture != null else "none")
+		_check(is_equal_approx(float(lb.model_height), 1.542),
+			"L!ckshot draws at the same 1.542 m figure as Feedback",
+			"%.3f m" % float(lb.model_height))
+		# Every frame the match can ask for is preloaded: no mid-fight `load()` in the Web build.
+		var panel: SpriteFrames = arena.p2.sprite.sprite_frames
+		var missing := ""
+		var seen := 0
+		for anim in panel.get_animation_names():
+			for i in panel.get_frame_count(anim):
+				seen += 1
+				var tex := panel.get_frame_texture(anim, i)
+				if tex == null or Match2DArt.texture_for(String(tex.resource_path)) == null:
+					missing += "%s/%d " % [anim, i]
+		_check(seen > 20 and missing == "",
+			"every L!ckshot 2D frame is statically preloaded (no runtime load on a state change)",
+			"%d frames; not preloaded: '%s'" % [seen, missing.strip_edges()])
 	if art is FighterBillboard3D:
 		var billboard := art as FighterBillboard3D
 		var quad: MeshInstance3D = billboard.quad
@@ -2231,10 +2258,17 @@ func _check_match_2d() -> void:
 		# The quad mesh is a unit square; the node scale carries the texture's size, so the
 		# pixel size is read from it rather than from the mesh.
 		var ps := quad.scale.y / maxf(tex_h, 1.0) if quad != null else 0.0
-		_check(quad != null and ps > 0.0
-				and is_equal_approx(quad.position.y, -p1.sprite.offset.y * ps),
-			"2D Feedback puts the drawn sole on the sand (2D offset, y negated)",
-			"%.4f m" % (quad.position.y if quad != null else 0.0))
+		# 2026-12-03: the idle is the full-resolution legacy drawing, and its measured sole row
+		# is what sits on the sand (not the authored 2D centre, which carried an 8 px lift).
+		_check(quad != null and ps > 0.0 and absf(billboard.drawn_sole_m()) <= 0.01,
+			"2D Feedback's drawn sole sits on Y = 0.0 (measured row, not the 2D camera offset)",
+			"sole %.4f m, quad y %.4f" % [billboard.drawn_sole_m(), quad.position.y if quad != null else 0.0])
+		var idle_tex: Texture2D = mat.albedo_texture
+		_check(idle_tex != null and idle_tex.get_width() == 1536
+				and String(idle_tex.resource_path).contains("legacy_feedback"),
+			"the standing idle is the crisp 1536 px approved drawing, not the capped pack frame",
+			"%d px %s" % [idle_tex.get_width() if idle_tex != null else 0,
+				String(idle_tex.resource_path).get_file() if idle_tex != null else "none"])
 		# K: the billboard draws the fighter's own frame, and every drawing keeps the
 		# same on-screen figure (no scale jump between the chain's drawings).
 		Input.action_press("p1_heavy")
@@ -2288,6 +2322,8 @@ func _check_2d_drawn_body(arena, art) -> void:
 	var mat: StandardMaterial3D = art.mat
 	var drawn := {}
 	var bad := ""
+	var tall_bad := ""
+	var index := 0
 	# The mirrored/flat pass above leaves its own K running; let it finish so this press is a real
 	# new K instead of a swallowed input, which would only show the tail of the first chain.
 	for i in 90:
@@ -2307,15 +2343,31 @@ func _check_2d_drawn_body(arena, art) -> void:
 		var anim := String(p1.sprite.animation)
 		if not anim.begins_with("box_chain") or drawn.has(anim):
 			continue
+		index = FighterRoster.pitcher_box_index_for_anim(StringName(anim))
 		var span := _billboard_body_span(art, mat.albedo_texture)
 		drawn[anim] = span
 		if mat.albedo_texture == null or quad.scale.y <= 0.0 \
 				or span.x < -0.08 or span.x > 0.28 or span.y < 1.2:
 			bad += "%s %.3f..%.3f " % [anim, span.x, span.y]
+		# The body itself, measured from the drawing's alpha bounds: K must not balloon on the
+		# wider contact/follow-through canvases (this was the owner's second report). The
+		# stride and plant drawings lean, so their vertical extent is legitimately a little
+		# shorter; the upright drawings (knee lift ×3, contact, follow-through) must be the
+		# full 1.542 m, and nothing may exceed it.
+		var tall := span.y - span.x
+		if tall > 1.58 or tall < 1.42:
+			tall_bad += "%s %.3f " % [anim, tall]
+		elif index in [0, 1, 2, 6, 7] and absf(tall - 1.542) > 0.035:
+			# Upright drawings must be the full figure. 35 mm of slack covers the alpha edge the
+			# 32-column sampler can miss on a thin hat tip; the old bubble-up was >20 %.
+			tall_bad += "%s %.3f " % [anim, tall]
 	p1.command.heavy = false
 	_check(drawn.size() == 8 and bad.strip_edges() == "",
 		"all 8 pitcher drawings draw a live texture on the sand (no vanished K frame)",
 		"%d drawings; off-sand: '%s'" % [drawn.size(), bad.strip_edges()])
+	_check(drawn.size() == 8 and tall_bad.strip_edges() == "",
+		"every K drawing keeps the 1.542 m body (no ballooning on a wider frame)",
+		"off-height: '%s'" % tall_bad.strip_edges())
 	# A real hit lands on the same billboard: drive P2's jab and watch P1's reaction drawing.
 	for i in 30:
 		await physics_frame
@@ -2351,6 +2403,73 @@ func _check_2d_drawn_body(arena, art) -> void:
 		swap_detail += "P2 at %+.0f: facing %+d, mirrored %s " % [side, p1.facing, mirrored]
 	_check(swap_ok, "2D Feedback flips to face his opponent after the side swap",
 		swap_detail.strip_edges())
+	# 2026-12-03: the reaction stages the owner asked for. A light hit plays the gut-punch
+	# drawing, a heavy plays the recoil, a heavy stopped by the guard plays the dizzy drawing,
+	# and every one of them keeps its measured sole on the sand.
+	var stage_bad := ""
+	var stage_seen := 0
+	for spec in [{"heavy": false, "guard": false, "want": "hitstun"},
+			{"heavy": true, "guard": false, "want": "hit_recoil"},
+			{"heavy": true, "guard": true, "want": "hit_dizzy"}]:
+		p1.reset_for_round(Vector2(500.0, 600.0))
+		p2.reset_for_round(Vector2(620.0, 600.0))
+		var got := ""
+		var span := Vector2(999.0, -999.0)
+		# A guard pressed inside the beat parry window would NEGATE the strike (the attacker
+		# eats the stun instead), so the guard is already held when the heavy arrives.
+		var press_at := 18 if bool(spec["guard"]) else 2
+		for f in 90:
+			p1.global_position = Vector2(500.0, 600.0)
+			p2.global_position = Vector2(620.0, 600.0)
+			p1.face_toward(p2.global_position.x)
+			p2.face_toward(p1.global_position.x)
+			p1.command.guard = bool(spec["guard"])
+			p2.command.heavy = bool(spec["heavy"]) and f == press_at
+			p2.command.light = not bool(spec["heavy"]) and f == press_at
+			await physics_frame
+			if p1.state == BaseFighter.State.HITSTUN:
+				got = String(p1.sprite.animation)
+				span = _billboard_body_span(art, mat.albedo_texture)
+				break
+		p1.command.guard = false
+		p2.command.heavy = false
+		p2.command.light = false
+		if got == String(spec["want"]):
+			stage_seen += 1
+		else:
+			stage_bad += "%s->%s " % [spec["want"], got]
+		if got != "" and absf(span.x) > 0.06:
+			stage_bad += "%s sole %.3f " % [got, span.x]
+	_check(stage_seen == 3 and stage_bad.strip_edges() == "",
+		"light / heavy / guard-crush hits each draw their own reaction on the sand",
+		"%d/3; '%s'" % [stage_seen, stage_bad.strip_edges()])
+	# No side warp: a hit from the right must leave him on his own side of L!ckshot, still
+	# facing him, and the drawn body must not jump across the fighter's own origin.
+	p1.reset_for_round(Vector2(500.0, 600.0))
+	p2.reset_for_round(Vector2(700.0, 600.0))
+	var warp_bad := ""
+	for f in 60:
+		p1.global_position = Vector2(500.0, 600.0)
+		p2.global_position = Vector2(700.0, 600.0)
+		p1.face_toward(p2.global_position.x)
+		p2.face_toward(p1.global_position.x)
+		p2.command.heavy = f == 2
+		await physics_frame
+		if p1.state == BaseFighter.State.HITSTUN:
+			# The DRAWING is what warped: its centre (quad position in the arena's space) must
+			# stay on Feedback's side of L!ckshot, the fighter must still face him, and the quad
+			# must not be mirrored while feedback faces right.
+			var drawn_x: float = art.global_position.x + quad.position.x
+			var own_side: bool = drawn_x < p2.global_position.x - 20.0 and drawn_x < p1.global_position.x + 40.0
+			if not own_side or p1.facing <= 0 or art.is_mirrored() or absf(quad.position.x) > 0.35:
+				warp_bad = "drawn x %.1f vs P1 %.1f / P2 %.1f, facing %+d, mirrored %s" % [
+					drawn_x, p1.global_position.x, p2.global_position.x, p1.facing,
+					str(art.is_mirrored())]
+			break
+	p2.command.heavy = false
+	_check(warp_bad == "",
+		"a hit does not warp Feedback onto L!ckshot's side or flip him",
+		warp_bad if warp_bad != "" else "stayed on his own side, still facing the attacker")
 	# The remaining reaction states draw too: knockdown and the K.O. pose (the last check, since
 	# KO is a terminal state).
 	var state_ok := true
@@ -2380,16 +2499,18 @@ func _billboard_body_span(art, texture: Texture2D) -> Vector2:
 	var h := img.get_height()
 	var top := -1
 	var bottom := -1
+	# Row-exact: a 2 px stride can miss a thin crown or the last sole row and under-report the
+	# body by several pixels, which the 1.542 m body check reads as a scale error.
 	var y := 0
 	while y < h and top < 0:
 		if _row_has_alpha(img, y, w):
 			top = y
-		y += 2
+		y += 1
 	y = h - 1
 	while y >= 0 and bottom < 0:
 		if _row_has_alpha(img, y, w):
 			bottom = y
-		y -= 2
+		y -= 1
 	if top < 0 or bottom < 0:
 		return Vector2(999.0, -999.0)
 	var px := quad.scale.y / maxf(float(h), 1.0)
@@ -2466,6 +2587,27 @@ func _check_night_painted() -> void:
 	var leaned: AABB = arena3d.night_painted_plate_aabb()
 	cam.rotation = keep_rotation
 	arena3d.call("_place_night_painted_plate")
+	# 2026-12-03: rounds 2 and 3, driven through the real round controller (not just the
+	# `set_time_of_day` coercion). `_begin_round()` is what asks for the sunset on round 2;
+	# with the painting locked every request must still resolve to the Night, the plate must
+	# stay up, and the banner must not announce a sunset the stage never shows.
+	var round_bad := ""
+	for idx in [1, 2]:
+		arena.rounds.round_index = idx
+		arena.rounds.call("_begin_round")
+		for i in 3:
+			await physics_frame
+		var phase_name := String(arena3d.phase_name())
+		var tod := String(arena.call("time_of_day_name"))
+		var banner := String(arena.rounds.banner)
+		var plate_up: bool = bool(arena3d.night_painted_visible())
+		if not (phase_name.contains("Late-Night") and tod.contains("Night") \
+				and banner.contains("NIGHT") and not banner.contains("SUNSET") and plate_up
+				and int(arena.call("time_of_day_phase")) == 2):
+			round_bad += "round %d: %s / %s / %s / plate %s " % [idx + 1, phase_name, tod, banner, str(plate_up)]
+	_check(round_bad == "",
+		"round 2 and round 3 keep the painted Night (no sunset override, no sunset banner)",
+		round_bad.strip_edges() if round_bad != "" else "both rounds stayed on Late-Night Sound Clash")
 	_check(leaned.position.z > -15.0 + 0.25,
 		"at the deepest lens lean the painting's far corner stays in front of the night backdrop",
 		"leaned far z %.2f vs backdrop -15.00" % leaned.position.z)

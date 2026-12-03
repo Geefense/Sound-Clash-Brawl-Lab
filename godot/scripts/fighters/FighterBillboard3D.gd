@@ -34,6 +34,12 @@ var _flip: bool = false
 var _offset := Vector2.ZERO
 var _centered := true
 var _pixel_size := 0.01
+## Texture row (fraction-free, in decoded pixels) that must sit on the sand, or -1.0 when the
+## drawing is not sole-anchored and the authored 2D offset decides the height. `&fighter=2d`
+## fills this from `Match2DArt.sole_row()`, which is measured from the drawing's alpha bounds
+## (the pitcher chain from its own sole pivots), so every grounded frame stands ON y 0
+## instead of inheriting the 2D camera's 8 px reaction lift.
+var _sole_row := -1.0
 
 ## 2026-12-03 — real match 2D Feedback (`FighterRoster.USE_2D_FEEDBACK`, `&fighter=2d`).
 ## With `match_2d` on this node IS the 2D illustrated fighter in the real match: the
@@ -100,6 +106,15 @@ func drawn_bottom_m() -> float:
 	return quad.position.y - quad.scale.y * 0.5
 
 
+## World y of the measured sole row (0.0 when the drawing is sole-anchored, -1.0 when the
+## authored offset is in charge). The headless checks assert this is on the sand.
+func drawn_sole_m() -> float:
+	if quad == null or _sole_row < 0.0 or mat == null or mat.albedo_texture == null:
+		return -1.0
+	var h := float(mat.albedo_texture.get_height())
+	return quad.position.y + (h * 0.5 - _sole_row) * _pixel_size
+
+
 func model_source_label() -> String:
 	return "2D sprite billboard (no 3D upload yet)"
 
@@ -155,15 +170,24 @@ func _refresh(force: bool) -> void:
 ##   drawing is bigger or smaller than the one before it and the whole body matches the 1.542 m
 ##   `FighterModel3D` measures on the real TestArena.
 func _refresh_match_2d() -> void:
-	var scale := fighter.get("_anim_base_scale") as Vector2
-	if scale == null or scale.y <= 0.0:
-		scale = fighter.sprite.scale
-	var figure := (FighterRoster.ADULT_RENDER_HEIGHT * FIGHTER_ART_SCALE
-		/ maxf(scale.y, 0.0001))
+	var anim := fighter.sprite.animation
+	# K's eight drawings have different canvases (1024 × 1536, 1264 × 848, 1536 × 1024) and
+	# each one's crown-to-sole height is authored in the roster table. Taking the figure from
+	# that table — not from whatever scale the sprite happens to carry this tick — is what
+	# keeps the pitcher's body exactly 1.542 m from the knee lift to the follow-through.
+	var figure := FighterRoster.pitcher_box_figure_for_anim(anim)
+	if figure <= 0.0:
+		var scale := fighter.get("_anim_base_scale") as Vector2
+		if scale == null or scale.y <= 0.0:
+			scale = fighter.sprite.scale
+		figure = FighterRoster.ADULT_RENDER_HEIGHT * FIGHTER_ART_SCALE / maxf(scale.y, 0.0001)
 	model_height = MATCH_2D_HEIGHT
 	_pixel_size = MATCH_2D_HEIGHT / maxf(figure, 1.0)
 	_centered = true
 	_offset = Vector2(fighter.sprite.offset.x, -fighter.sprite.offset.y)
+	# The measured sole row (a fraction of the canvas) is what seats the drawing on the sand.
+	var sole := Match2DArt.sole_row(fighter.fighter_key, anim)
+	_sole_row = sole * float(mat.albedo_texture.get_height()) if sole > 0.0 else -1.0
 
 
 ## Lay the quad out from the texture-pixel placement above. The mesh is a centred quad, so the
@@ -177,8 +201,19 @@ func _place() -> void:
 	var size := Vector2(w, h) * _pixel_size
 	var left := _offset.x - (w * 0.5 if _centered else 0.0)
 	var top := _offset.y + (h * 0.5 if _centered else 0.0)
-	quad.position = Vector3(left * _pixel_size + size.x * 0.5,
+	var where := Vector3(left * _pixel_size + size.x * 0.5,
 		top * _pixel_size - size.y * 0.5, 0.0)
+	# A measured sole row wins over the authored centre: put that row exactly on y 0.
+	if _sole_row >= 0.0:
+		where.y = (_sole_row - h * 0.5) * _pixel_size
+	# Facing mirror is about the fighter's own origin, not the texture's centre: a drawing
+	# whose body sits off-centre in its canvas must not jump to the other side of the
+	# opponent when it turns (the hit-reaction side warp). The texture itself mirrors through
+	# the UV flip below, which is the only mirroring Godot's billboard keeps. Only the 2D
+	# match asks for this; the older roster fallback keeps its authored placement untouched.
+	if _flip and match_2d:
+		where.x = -where.x
+	quad.position = where
 	# The mesh is a unit quad, so the node scale carries the texture's size.
 	# `billboard_keep_scale` keeps that scale when the quad turns to face the camera.
 	quad.scale = Vector3(size.x, size.y, 1.0)

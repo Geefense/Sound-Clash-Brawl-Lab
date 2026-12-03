@@ -65,6 +65,9 @@ const LAYOUT_SCRIPT := preload("res://scripts/stages/StageLayout.gd")
 ## lighting truss were deleted with their constants; the SpotLights that lit the yard are
 ## lights, not geometry, and stay.
 const BILLBOARD_SCRIPT := preload("res://scripts/fighters/FighterBillboard3D.gd")
+## `&fighter=2d` draws these two through the 2D billboard. L!kkle Moore is deliberately not
+## listed: his sprite set is placeholder art and his 3D body stays the shipped look.
+const FIGHTER_2D_KEYS: Array[StringName] = [&"feedback", &"lickshot"]
 const CROWD_SCRIPT := preload("res://scripts/stages/CrowdController3D.gd")
 const BOOTH_SCRIPT := preload("res://scripts/stages/DJBooth3D.gd")
 const BURST_SCRIPT := preload("res://scripts/stages/MusicNoteBurst.gd")
@@ -1919,14 +1922,18 @@ func reset_atmosphere() -> void:
 
 func _make_fighter(fighter: BaseFighter) -> Node3D:
 	var key := fighter.fighter_key
-	# 2026-12-03 — the real match 2D Feedback switch (`&fighter=2d`). Feedback —
-	# player or CPU — is drawn by the existing `FighterBillboard3D` in box-art mode, the
-	# 2D illustrated fighter on the same 3D plane. Only this key takes the branch; every
-	# other fighter keeps its 3D body, so a mixed match is unchanged for them.
-	if FighterRoster.USE_2D_FEEDBACK and key == &"feedback":
+	# 2026-12-03 — the real match 2D switch (`&fighter=2d`). Feedback AND L!ckshot — player
+	# or CPU — are drawn by the existing `FighterBillboard3D` in box-art mode, the two 2D
+	# illustrated fighters on the same 3D plane (L!ckshot used to keep the dark 3D bake).
+	# L!kkle Moore keeps his own path; every other fighter keeps its 3D body.
+	if FighterRoster.USE_2D_FEEDBACK and key in FIGHTER_2D_KEYS:
 		var art = BILLBOARD_SCRIPT.new()
 		art.match_2d = true
 		add_child(art)
+		# Feedback's crisp idle/reaction set is installed before the first bind so the opening
+		# frame is already the full-resolution drawing, not the capped pack frame.
+		if key == &"feedback":
+			fighter.apply_match_2d_art()
 		art.bind(fighter, key)
 		_set_layers_recursive(art, LAYER_FIGHTERS)
 		return art

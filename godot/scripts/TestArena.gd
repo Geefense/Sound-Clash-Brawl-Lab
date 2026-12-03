@@ -1745,10 +1745,18 @@ func _on_round_started(round_index: int) -> void:
 	if arena3d != null:
 		# No new round opens on last round's celebration.
 		arena3d.reset_atmosphere()
-		# The painted Night stage is a whole-match lock: re-assert it on every round start so a
-		# backdrop re-bind can never leave round 2 on the production plate.
 		if _night_painted:
+			# The painted Night stage is a whole-match lock: re-assert the plate, the lighting
+			# phase and the washes on EVERY round start. Round 2 used to cross-fade to the
+			# sunset preset on its own 3 s timer, and the painted stage then sat under warm
+			# dusk light with `ROUND 2 — SUNSET HEAT` on screen. `set_time_of_day` coerces a
+			# locked stage to the Night phase, so this is idempotent; it exists so no future
+			# round hook can drift the stage out from under the painting.
 			arena3d.set_night_painted(true)
+			set_time_of_day(NIGHT_PAINTED_PHASE, 0.0)
+			# The banner is part of the override: a locked stage must not announce a sunset.
+			if rounds != null:
+				rounds.banner = night_painted_banner(round_index)
 	if SoundClash != null:
 		SoundClash.play_round_start()
 	if arena3d != null:
@@ -2126,6 +2134,14 @@ static func should_draw_2d_feedback(search_query: String) -> bool:
 ## cannot make the match press a key the player never touched.
 static func should_fire_qa_k(search_query: String) -> bool:
 	return query_value(search_query, "qa_k") == "1"
+
+
+## The round banner a locked painted stage shows. Round numbers match the round controller's
+## (`round_index` is 0-based; the final round is index 2).
+func night_painted_banner(round_index: int) -> String:
+	if round_index >= 2:
+		return "FINAL ROUND — LATE-NIGHT CLASH"
+	return "ROUND %d — NIGHT CLASH" % (round_index + 1)
 
 
 ## `&shot=night_painted` — the painted Night stage, locked for the whole match. Only the exact

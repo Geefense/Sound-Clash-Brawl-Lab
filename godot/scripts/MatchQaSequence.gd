@@ -60,6 +60,10 @@ var current_tag: String = "wait_gate"
 var log: Array = []
 
 var _ticks := 0
+## Worst rendered-frame time, in milliseconds, seen during the current step. `_physics_process`
+## can run several times per drawn frame, so this samples the process delta (the frame the
+## player actually saw) and keeps the worst one.
+var _step_max_ms := 0.0
 var _defender_health := 0
 var _saw_block := false
 var _saw_hitstun := false
@@ -102,6 +106,7 @@ func _physics_process(_delta: float) -> void:
 	if done:
 		return
 	_ticks += 1
+	_step_max_ms = maxf(_step_max_ms, get_process_delta_time() * 1000.0)
 	match stage:
 		Stage.WAIT_GATE:
 			_wait_gate()
@@ -246,7 +251,9 @@ func _record(attacker: BaseFighter) -> void:
 		"blocked": _saw_block,
 		"hitstun": _saw_hitstun,
 		"started": _started,
+		"max_ms": _step_max_ms,
 	}
+	_step_max_ms = 0.0
 	log.append(entry)
 	print("[qa_seq] %-24s dmg %2d  blocked %s  hitstun %s" % [
 		current_tag, entry["damage"], str(_saw_block), str(_saw_hitstun)])
@@ -296,5 +303,6 @@ func _publish() -> void:
 		"phase": int(rounds.phase) if rounds != null else -1,
 		"banner": rounds.banner if rounds != null else "",
 		"round_index": rounds.round_index if rounds != null else -1,
+		"log": log,
 	}
 	JavaScriptBridge.eval("window.SC_QA=%s" % JSON.stringify(payload), true)

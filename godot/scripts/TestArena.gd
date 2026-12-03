@@ -2124,6 +2124,7 @@ func run_warmup() -> void:
 		for line in PerfProbe.events():
 			print("[perf]   " + line)
 		PerfProbe.reset_frames()
+		_publish_boot()
 	# `&qa_seq=1` runs only once LOADING is gone, so every scripted action is on a visible frame.
 	if _qa_seq:
 		start_qa_sequence()
@@ -2292,6 +2293,16 @@ func qa_log() -> Array:
 
 func qa_sequence_done() -> bool:
 	return qa_sequence == null or qa_sequence.is_done()
+
+
+## The `&perf=1` boot numbers, mirrored into the page: the Web build's console does not carry
+## Godot's `print()` output, so a capture harness reads them here instead of guessing.
+func _publish_boot() -> void:
+	if not OS.has_feature("web"):
+		return
+	var payload := boot_report()
+	payload["events"] = PerfProbe.events()
+	JavaScriptBridge.eval("window.SC_BOOT=%s" % JSON.stringify(payload), true)
 
 
 ## Boot numbers the `&perf=1` line prints, readable without parsing the log.

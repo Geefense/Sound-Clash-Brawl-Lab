@@ -11063,24 +11063,46 @@ wrong once the shared `BaseFighter` was used by both presentations, and it is no
   chain the drill plays (contact on tick 9, 6-tick hitstop, follow-through 13-30) at the 1.542 m
   figure height `FighterModel3D.measured_height()` reports for this arena. Only Feedback takes the
   2D branch, so a mixed match is 2D Feedback against a 3D L!ckshot on the same arena, camera,
-  lights and contact shadows. **Known blocker (2026-12-03):** in the signed-out web export the 2D
-  body does not draw — the slot, HUD and contact shadow are there and the billboard reports a
-  live texture, offset and 1.542 m figure headlessly (`live_match_check` green), but the sprite
-  never appears on screen (tried: no-depth-test, red modulate + 0.75 m lift, texture retry). The
-  switch is therefore only wired in this preview branch and stays default-off; the shipped build
-  and every other fighter are unchanged.
+  lights and contact shadows.
+* **Cause of the missing body, and the fix (2026-12-03, resolved).** The 2D body drew nothing in
+  the web export. It was bisected in one local build (a headless `export-release` served from a
+  local static server and loaded in the cloud browser) with a single on-screen `&dbg=N` probe,
+  never one hypothesis per deploy, and the answer is the renderer: **`Sprite3D` never rasterises
+  in this Web export.** `rendering_method.web` is `gl_compatibility` (single-threaded WebGL2, no
+  SharedArrayBuffer); there, a plain `Sprite3D`, a `Sprite3D` with an explicit material, an
+  untextured `Sprite3D` and any billboard built on it all draw nothing, while a textured
+  `MeshInstance3D` quad at the same position, same layers and same camera draws. The billboard is
+  therefore a `MeshInstance3D` with a unit `ArrayMesh` quad — an `ArrayMesh`, not a
+  `PrimitiveMesh`, so the "no programmer art on a character" audit keeps applying to everything
+  else — and an unshaded `StandardMaterial3D` (`BILLBOARD_ENABLED`, `billboard_keep_scale`,
+  alpha scissor 0.22, cull disabled); the node scale carries the drawing's size, which also keeps
+  the face mirroring. The second half of the bug was the offset sign: 2D sprites are y-down and
+  this plane is y-up, so the authored 2D offset is applied with **y negated**, which puts the
+  drawn sole on the sand instead of `~0.77 m` above it. Nothing else moved: no lighting, camera,
+  stage, BOX, damage, hitstun, hitstop, J or other-fighter code, and with the switch off the
+  arena builds exactly the 3D FBX body it always did.
+* **Signed-out capture.** `&qa_k=1` presses P1's K for a screenshot run with no keyboard. It now
+  retries the press (every 0.35 s, at most 20 tries) until a K actually starts, because a round
+  can still be locked or announcing when the 1 s delay expires and a swallowed press used to lose
+  the capture; it stops as soon as a K is running and is inert without the parameter.
 
-**Checks.** `live_match_check` **752 / 0** (742 as before plus 10 for the 2D switch: the `&fighter=2d`
+**Checks.** `live_match_check` **753 / 0** (742 as before plus 11 for the 2D switch: the `&fighter=2d`
 and `&qa_k=1` parse gates accept the exact value only, switch off still builds the 3D FBX body,
-switch on builds the billboard while L!ckshot keeps its 3D body, the billboard draws the 1.542 m
-figure, keeps the fighter's own sole placement, mirrors the fighter's 2D frame on every tick and
-keeps one figure size across K); `sprite_stage_check` **598 / 0**; `headless_roster_check`
+switch on builds the billboard while L!ckshot keeps its 3D body, the billboard is a billboarded
+quad and not a `Sprite3D`, it draws the 1.542 m figure, keeps the fighter's own sole placement,
+mirrors the fighter's 2D frame on every tick and keeps one figure size across K); `sprite_stage_check` **598 / 0**; `headless_roster_check`
 **505 / 0**; `facing_audit` **310 / 0**; `animation_feel_audit` **444 / 0** after re-pinning
 `FighterRoster.gd` (the new `USE_2D_FEEDBACK` static; the known WALK/TAUNT sole flake did not flip).
 
-**Not done / limitations.** No pixel diff: this container has no GPU and the headless renderer draws
-nothing, so "flag off is identical to 4e824a7" is proven as an exact tuple comparison of the drawn
-texture path, offset and authored scale on K ticks 1, 9 and 13 (all three match the shipped
-`12_backhand_windup` / foot-off upload / `14_followthrough` triple), not as pixels. The 2D layer is
-also not visible in the 3D arena, so the rendered chain was checked on the drill. The visible palm
-still does not line up with the 108 × 54 rect — expected until the rect steps.
+**Not done / limitations.** No pixel diff of the switch-off build: this container has no GPU and
+the headless renderer draws nothing, so "flag off is identical to 4e824a7" is proven as an exact
+tuple comparison of the drawn texture path, offset and authored scale on K ticks 1, 9 and 13 (all
+three match the shipped `12_backhand_windup` / foot-off upload / `14_followthrough` triple), not as
+pixels. The visible body was verified in the screenshots instead: the illustrated fighter stands on
+the sand with his contact shadow beside the 3D L!ckshot, facing him, and his crown-to-sole figure
+measures 505 px against L!ckshot's 518 px for 1.542 m against 1.58 m (327.5 vs 327.8 px per metre,
+under 0.1 % apart). Night is round 2's grade and was not captured in the browser; the change touches
+only the fighter's draw node, not the lighting. The K was frozen on its contact drawing (chain 4)
+rather than captured tick by tick: the web capture harness could hold one drawing per page load, so
+the chain's rects and drawings are covered by `live_match_check`'s per-tick K cases, not by a strip.
+The visible palm still does not line up with the 108 × 54 rect — expected until the rect steps.

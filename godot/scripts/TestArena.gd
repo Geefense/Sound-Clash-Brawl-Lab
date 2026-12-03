@@ -342,12 +342,15 @@ const NO_SEPARATION_STATES := [
 ## off, and off is the shipped build, byte-for-byte as at b9fd472.
 @export var fighter_2d: bool = false
 var _qa_k := false
+var _qa_k_presses := 0
 var _qa_k_delay := -1.0
 var _qa_k_hold := -1
 ## QA-only K hook (`&qa_k=1`): K is pressed on P1 (Feedback) this long after a round
 ## starts and held for this many physics ticks, so a signed-out capture needs no keyboard.
 const QA_K_ACTION := "p1_heavy"
 const QA_K_DELAY := 1.0
+const QA_K_RETRY_SECONDS := 0.35
+const QA_K_MAX_PRESSES := 20
 const QA_K_HOLD_TICKS := 2
 var arena3d: Arena3D = null
 ## PART B commit 5 — render quality (F7) and the resolution guard. Fast is MSAA off, Crisp is 2×
@@ -1730,6 +1733,7 @@ func _on_round_started(round_index: int) -> void:
 	# QA-only K hook: re-armed on every round start, and only when `&qa_k=1` was present.
 	_qa_k_delay = QA_K_DELAY if _qa_k else -1.0
 	_qa_k_hold = -1
+	_qa_k_presses = 0
 
 
 ## Show the next match-intro proverb and advance the rotation. Returns false only when the
@@ -2126,6 +2130,16 @@ func _qa_k_hook(delta: float) -> void:
 	_qa_k_delay -= delta
 	if _qa_k_delay > 0.0:
 		return
-	_qa_k_delay = -1.0
+	if p1 != null and p1.attack_tick() > 0:
+		_qa_k_delay = -1.0          # the K is running: the hook is done
+		return
+	# Retry with the same press until a K actually starts: a round can still be locked or
+	# announcing when the delay expires, and a press swallowed by that lock must not lose
+	# the capture. Each retry is one more ordinary K press.
+	if _qa_k_presses >= QA_K_MAX_PRESSES:
+		_qa_k_delay = -1.0
+		return
 	Input.action_press(QA_K_ACTION)
 	_qa_k_hold = QA_K_HOLD_TICKS
+	_qa_k_presses += 1
+	_qa_k_delay = QA_K_RETRY_SECONDS

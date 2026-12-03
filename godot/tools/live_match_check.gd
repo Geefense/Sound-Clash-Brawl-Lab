@@ -2213,13 +2213,27 @@ func _check_match_2d() -> void:
 		foe.get_class() if foe != null else "none")
 	if art is FighterBillboard3D:
 		var billboard := art as FighterBillboard3D
-		var sprite: Sprite3D = billboard.sprite
-		_check(sprite != null and is_equal_approx(float(art.get("model_height")), 1.542),
+		var quad: MeshInstance3D = billboard.quad
+		var mat: StandardMaterial3D = billboard.mat
+		# The Web build rasterises a textured quad but never a Sprite3D (the 2026-12-03 bug), so
+		# the body must be a billboarded quad with the fighter's own frame in its albedo.
+		_check(quad is MeshInstance3D and mat != null and mat.albedo_texture != null
+				and mat.billboard_mode == BaseMaterial3D.BILLBOARD_ENABLED,
+			"2D Feedback is a billboarded quad (not a Sprite3D, which the Web build never draws)",
+			quad.get_class() if quad != null else "none")
+		_check(is_equal_approx(float(art.get("model_height")), 1.542),
 			"2D Feedback draws at the 3D body's 1.542 m height",
 			"%.3f m" % float(art.get("model_height")))
-		_check(sprite != null and sprite.centered \
-				and sprite.offset.is_equal_approx(p1.sprite.offset),
-			"2D Feedback keeps the fighter's own sole placement (offset copied)")
+		# 2D is y-down and this plane is y-up: the authored 2D offset is applied with y negated,
+		# so the drawn sole lands on the sand instead of under it (the original bug).
+		var tex_h := float(mat.albedo_texture.get_height()) if mat.albedo_texture != null else 1.0
+		# The quad mesh is a unit square; the node scale carries the texture's size, so the
+		# pixel size is read from it rather than from the mesh.
+		var ps := quad.scale.y / maxf(tex_h, 1.0) if quad != null else 0.0
+		_check(quad != null and ps > 0.0
+				and is_equal_approx(quad.position.y, -p1.sprite.offset.y * ps),
+			"2D Feedback puts the drawn sole on the sand (2D offset, y negated)",
+			"%.4f m" % (quad.position.y if quad != null else 0.0))
 		# K: the billboard draws the fighter's own frame, and every drawing keeps the
 		# same on-screen figure (no scale jump between the chain's drawings).
 		Input.action_press("p1_heavy")
@@ -2228,19 +2242,21 @@ func _check_match_2d() -> void:
 		var detail := ""
 		for i in 12:
 			await physics_frame
-			if sprite == null or sprite.texture == null:
+			if quad == null or mat == null or mat.albedo_texture == null:
 				continue
 			var frames := p1.sprite.sprite_frames
 			var want := frames.get_frame_texture(p1.sprite.animation, p1.sprite.frame)
-			if sprite.texture != want:
+			if mat.albedo_texture != want:
 				mirrored = false
 			# The drawing's crown-to-sole px is what BaseFighter's own scale authored:
-			# ADULT_RENDER_HEIGHT x FIGHTER_ART_SCALE / scale.y. The billboard's pixel size must
-			# be recomputed from that on every frame, so every drawing renders 1.542 m.
+			# ADULT_RENDER_HEIGHT x FIGHTER_ART_SCALE / scale.y. The quad must be resized from that
+			# on every frame, so every drawing renders 1.542 m.
 			var base_scale: Vector2 = p1.get("_anim_base_scale")
 			var figure_px := (FighterRoster.ADULT_RENDER_HEIGHT * BaseFighter.FIGHTER_ART_SCALE
 				/ maxf(base_scale.y, 0.0001))
-			var drawn := figure_px * float(sprite.pixel_size)
+			# Unit quad: the node's scale carries the drawing's size.
+			var drawn := figure_px * (quad.scale.y
+				/ maxf(float(mat.albedo_texture.get_height()), 1.0))
 			if absf(drawn - 1.542) > 0.02:
 				flat = false
 				detail += "%.3f " % drawn

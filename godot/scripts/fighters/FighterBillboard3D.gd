@@ -3,10 +3,16 @@ extends Node3D
 ## 2.5D fallback for a roster entry with no 3D upload (L!kkle Moore, AGENTS.md §9 item 43).
 ##
 ## The fighter's existing `AnimatedSprite2D` is hidden by `BaseFighter.set_3d_presentation()`
-## and its current frame is mirrored onto a camera-facing `Sprite3D` on the 3D fighting plane.
-## That keeps the approved sprite art, the y 592 sole alignment and the whole shared FSM,
-## while the arena, lights, camera and impact notes are true 3D. When his `.glb` arrives he
-## moves to `FighterModel3D` with no combat change.
+## and its current frame is mirrored onto a camera-facing quad on the 3D fighting plane. That
+## keeps the approved sprite art, the y 592 sole alignment and the whole shared FSM, while the
+## arena, lights, camera and impact notes are true 3D. When his `.glb` arrives he moves to
+## `FighterModel3D` with no combat change.
+##
+## The quad is a `MeshInstance3D` + unshaded `StandardMaterial3D` in billboard mode, NOT a
+## `Sprite3D`. In the shipped Web build (single-threaded WebGL2 / GL Compatibility) a `Sprite3D`
+## never rasterises — its node is visible, in the frustum, with a live texture and matching
+## layers, and nothing appears — while the same textured quad mesh draws normally. Found by the
+## `&dbg=N` bisect on 2026-12-03 (variants 1 and 2 drew, every Sprite3D variant stayed blank).
 
 const PX_PER_M := 140.0
 ## Adult 3D models are authored at 1.55 m; the billboard keeps the roster's relative scale
@@ -14,13 +20,20 @@ const PX_PER_M := 140.0
 const ADULT_HEIGHT := 1.55
 
 var fighter: BaseFighter = null
-var sprite: Sprite3D = null
+var quad: MeshInstance3D = null
+var mat: StandardMaterial3D = null
 var triangles: int = 0
 var model_height: float = 0.0
+var _mesh: ArrayMesh = null
 var _texture: Texture2D = null
 var _anim: StringName = &""
 var _frame: int = -1
 var _flip: bool = false
+## Placement, in texture pixels, exactly as `Sprite3D` would read them: `centered` puts the
+## texture centre on the node origin, then `offset` shifts it. y is UP.
+var _offset := Vector2.ZERO
+var _centered := true
+var _pixel_size := 0.01
 
 ## 2026-12-03 — real match 2D Feedback (`FighterRoster.USE_2D_FEEDBACK`, `&fighter=2d`).
 ## With `match_2d` on this node IS the 2D illustrated fighter in the real match: the
@@ -36,20 +49,24 @@ const FIGHTER_ART_SCALE := 1.24
 
 func bind(target: BaseFighter, _key: StringName = &"") -> bool:
 	fighter = target
-	sprite = Sprite3D.new()
-	sprite.name = "FighterBillboard"
-	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sprite.shaded = false
-	sprite.double_sided = true
-	sprite.transparent = true
-	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	sprite.alpha_scissor_threshold = 0.22
-	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	sprite.centered = false
-	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(sprite)
+	quad = MeshInstance3D.new()
+	quad.name = "FighterBillboard"
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	quad.extra_cull_margin = 8.0        # billboard rotation can otherwise cull at the edges
+	_mesh = _unit_quad()
+	quad.mesh = _mesh
+	mat = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.22
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	quad.material_override = mat
+	add_child(quad)
 	_refresh(true)
-	return sprite.texture != null
+	return mat.albedo_texture != null
 
 
 func describe() -> Dictionary:
@@ -77,7 +94,7 @@ func _process(_delta: float) -> void:
 
 
 func _refresh(force: bool) -> void:
-	if fighter == null or sprite == null or fighter.sprite == null:
+	if fighter == null or quad == null or fighter.sprite == null:
 		return
 	var frames := fighter.sprite.sprite_frames
 	if frames == null:
@@ -87,34 +104,41 @@ func _refresh(force: bool) -> void:
 	var flip := fighter.facing < 0
 	if not force and anim == _anim and frame == _frame and flip == _flip:
 		return
+	var texture := frames.get_frame_texture(anim, frame)
+	if texture == null:
+		# A frame can still be unready when the arena binds this node. Do not latch the
+		# anim/frame/flip triple until a texture exists, or the early-out above would skip this
+		# frame forever and the body would never be drawn.
+		_anim = &""
+		return
 	_anim = anim
 	_frame = frame
 	_flip = flip
-	var texture := frames.get_frame_texture(anim, frame)
-	if texture == null:
-		return
-	sprite.texture = texture
-	sprite.flip_h = flip
+	mat.albedo_texture = texture
 	if match_2d:
 		_refresh_match_2d()
+		_place()
 		_texture = texture
 		return
 	# Normalise to the 3D plane instead of the old 2D camera framing: the roster's relative
 	# stand height decides the target, so the kid stays visibly smaller than an adult.
 	var relative := clampf(float(fighter.stand_size.y) / 160.0, 0.5, 1.25)
 	model_height = ADULT_HEIGHT * relative
-	sprite.pixel_size = model_height / maxf(float(texture.get_height()), 1.0)
-	sprite.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
+	_pixel_size = model_height / maxf(float(texture.get_height()), 1.0)
+	_centered = false
+	_offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
+	_place()
 	_texture = texture
 
 
-## The 2D illustrated fighter: the drawn sole on y 0, every frame the same on-screen
-## figure. Both numbers come from the fighter's own 2D transform, not from new art:
-##   the offset is copied verbatim, so the sole lands exactly where the 2D sprite puts it;
-##   figure px = ADULT_RENDER_HEIGHT × FIGHTER_ART_SCALE / scale.y — the 151 px figure
-##   every BaseFighter animation is authored to draw at, the 8-drawing pitcher chain
-##   included — so no drawing is bigger or smaller than the one before it and the whole
-##   body matches the 1.542 m `FighterModel3D` measures on the real TestArena.
+## The 2D illustrated fighter: the drawn sole on y 0, every frame the same on-screen figure.
+## Both numbers come from the fighter's own 2D transform, not from new art:
+##   the offset is copied from the 2D sprite, so the sole lands exactly where the 2D sprite
+##   puts it (with y negated: the 2D sprite is y-down, this plane is y-up);
+##   figure px = ADULT_RENDER_HEIGHT × FIGHTER_ART_SCALE / scale.y — the 151 px figure every
+##   BaseFighter animation is authored to draw at, the 8-drawing pitcher chain included — so no
+##   drawing is bigger or smaller than the one before it and the whole body matches the 1.542 m
+##   `FighterModel3D` measures on the real TestArena.
 func _refresh_match_2d() -> void:
 	var scale := fighter.get("_anim_base_scale") as Vector2
 	if scale == null or scale.y <= 0.0:
@@ -122,6 +146,43 @@ func _refresh_match_2d() -> void:
 	var figure := (FighterRoster.ADULT_RENDER_HEIGHT * FIGHTER_ART_SCALE
 		/ maxf(scale.y, 0.0001))
 	model_height = MATCH_2D_HEIGHT
-	sprite.pixel_size = MATCH_2D_HEIGHT / maxf(figure, 1.0)
-	sprite.centered = true
-	sprite.offset = fighter.sprite.offset
+	_pixel_size = MATCH_2D_HEIGHT / maxf(figure, 1.0)
+	_centered = true
+	_offset = Vector2(fighter.sprite.offset.x, -fighter.sprite.offset.y)
+
+
+## Lay the quad out from the texture-pixel placement above. The mesh is a centred quad, so the
+## node position is the texture centre: top-left = offset - size/2 (y-up), and the quad hangs
+## down from there.
+func _place() -> void:
+	if quad == null or _mesh == null or mat.albedo_texture == null:
+		return
+	var w := float(mat.albedo_texture.get_width())
+	var h := float(mat.albedo_texture.get_height())
+	var size := Vector2(w, h) * _pixel_size
+	var left := _offset.x - (w * 0.5 if _centered else 0.0)
+	var top := _offset.y + (h * 0.5 if _centered else 0.0)
+	quad.position = Vector3(left * _pixel_size + size.x * 0.5,
+		top * _pixel_size - size.y * 0.5, 0.0)
+	# Face mirroring: the 2D sprite uses flip_h, so mirror the quad itself. The material is
+	# double sided, so inverting the winding is harmless.
+	# The mesh is a unit quad, so the node scale carries the texture's size (and the mirror).
+	# `billboard_keep_scale` keeps that scale when the quad turns to face the camera.
+	quad.scale = Vector3((-1.0 if _flip else 1.0) * size.x, size.y, 1.0)
+
+
+## A unit quad (+Z facing, UVs the right way up) as an `ArrayMesh` rather than a `PrimitiveMesh`:
+## the body here is the fighter's own illustrated frame, not programmer art, and the audit that
+## forbids primitives on characters must keep applying to everything else.
+func _unit_quad() -> ArrayMesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([
+		Vector3(-0.5, -0.5, 0.0), Vector3(0.5, -0.5, 0.0),
+		Vector3(0.5, 0.5, 0.0), Vector3(-0.5, 0.5, 0.0)])
+	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([
+		Vector2(0.0, 1.0), Vector2(1.0, 1.0), Vector2(1.0, 0.0), Vector2(0.0, 0.0)])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

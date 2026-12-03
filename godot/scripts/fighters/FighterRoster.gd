@@ -574,6 +574,16 @@ static func build_frames(key: StringName) -> SpriteFrames:
 ## drawing's sole on y 0 at the same 1.542 m standing height.
 static var USE_PITCHER_BOX_CHAIN := true
 
+## 2026-12-03 — 2D Feedback in the real match (`&fighter=2d`, `TestArena.fighter_2d`).
+## ON draws Feedback — player or CPU — as the 2D illustrated fighter in the real 3D
+## arena, through the existing `FighterBillboard3D` (the fighter's own sprite frames on
+## a camera-facing plane). OFF is the shipped build: the skinned FBX body, byte-for-byte
+## as at b9fd472. Only Feedback takes the 2D branch; L!ckshot and L!kkle Moore keep
+## their 3D bodies, so a mixed match is 2D Feedback against a 3D opponent on the same
+## arena, camera, lights and contact shadows. It changes no art, rect, timing or damage,
+## and K still shows the pitcher chain through the fighter's own 2D sprite either way.
+static var USE_2D_FEEDBACK := false
+
 const PITCHER_BOX_DIR := "res://assets/sprites/legacy_feedback/night_grade/"
 const PITCHER_BOX_FILES: Array[String] = [
 	"box_01_knee_lift.png",

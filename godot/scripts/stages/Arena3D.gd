@@ -1760,6 +1760,17 @@ func reset_atmosphere() -> void:
 
 func _make_fighter(fighter: BaseFighter) -> Node3D:
 	var key := fighter.fighter_key
+	# 2026-12-03 — the real match 2D Feedback switch (`&fighter=2d`). Feedback —
+	# player or CPU — is drawn by the existing `FighterBillboard3D` in box-art mode, the
+	# 2D illustrated fighter on the same 3D plane. Only this key takes the branch; every
+	# other fighter keeps its 3D body, so a mixed match is unchanged for them.
+	if FighterRoster.USE_2D_FEEDBACK and key == &"feedback":
+		var art = BILLBOARD_SCRIPT.new()
+		art.match_2d = true
+		add_child(art)
+		art.bind(fighter, key)
+		_set_layers_recursive(art, LAYER_FIGHTERS)
+		return art
 	if MODEL_SCRIPT.MODEL_SOURCES.has(key):
 		var model = MODEL_SCRIPT.new()
 		add_child(model)

@@ -337,6 +337,18 @@ const NO_SEPARATION_STATES := [
 
 ## 3D presentation toggle (AGENTS.md §9 item 43). Presentation only.
 @export var presentation_3d: bool = true
+## 2026-12-03 — the 2D Feedback switch's other half. `true` is the same as `&fighter=2d`:
+## a real match draws Feedback — player or CPU — as the 2D illustrated fighter. Default
+## off, and off is the shipped build, byte-for-byte as at b9fd472.
+@export var fighter_2d: bool = false
+var _qa_k := false
+var _qa_k_delay := -1.0
+var _qa_k_hold := -1
+## QA-only K hook (`&qa_k=1`): K is pressed on P1 (Feedback) this long after a round
+## starts and held for this many physics ticks, so a signed-out capture needs no keyboard.
+const QA_K_ACTION := "p1_heavy"
+const QA_K_DELAY := 1.0
+const QA_K_HOLD_TICKS := 2
 var arena3d: Arena3D = null
 ## PART B commit 5 — render quality (F7) and the resolution guard. Fast is MSAA off, Crisp is 2×
 ## (the project default), Max is 4×. Compatibility supports MSAA 3D (Godot 4.5 renderer
@@ -457,6 +469,15 @@ func _ready() -> void:
 	# wrong Character Select hand-off is visible in the log instead of guessed at.
 	print("[match] P1 = %s   P2 = %s" % [MatchSetup.p1_fighter_id, MatchSetup.p2_fighter_id])
 
+	# 2D Feedback switch (2026-12-03): `&fighter=2d` (or the `fighter_2d` export) draws
+	# Feedback — player or CPU — as the 2D illustrated fighter instead of the FBX body. Off
+	# is the shipped build. `&qa_k=1` is the QA-only K hook below. Both are inert without
+	# their parameter: the flags default off and nothing else reads the query.
+	var query := _web_search_query()
+	if fighter_2d or should_draw_2d_feedback(query):
+		FighterRoster.USE_2D_FEEDBACK = true
+	_qa_k = should_fire_qa_k(query)
+
 	# 3D presentation is installed before the round controller applies round 1 lighting, so
 	# the first announce already has an arena to light.
 	_setup_3d_presentation()
@@ -557,6 +578,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_qa_k_hook(delta)
 	hitch_log.record_frame(delta, _hitch_tag)
 	if hitch_log.spike_count() != _hitch_spike_seen:
 		_hitch_spike_seen = hitch_log.spike_count()
@@ -1705,6 +1727,9 @@ func _on_round_started(round_index: int) -> void:
 	# Match intro (round 1 only): the rotating Patois wisdom banner, with the V-key gloss.
 	if round_index == 0:
 		_show_match_proverb()
+	# QA-only K hook: re-armed on every round start, and only when `&qa_k=1` was present.
+	_qa_k_delay = QA_K_DELAY if _qa_k else -1.0
+	_qa_k_hold = -1
 
 
 ## Show the next match-intro proverb and advance the rotation. Returns false only when the
@@ -2041,3 +2066,66 @@ func _calibrate_quality() -> void:
 	quality_calibrated = true
 	print("[quality] calibration %.2f ms over %d frames -> %s" % [
 		quality_calibration_ms, counted, render_quality_label()])
+
+
+# =========================================================================
+# 2D Feedback switch (2026-12-03)
+# =========================================================================
+## Preview/QA URL gate: the value of one query parameter, or "" when absent. A pure
+## parse of the query string, so a headless check can prove the routing.
+static func query_value(search_query: String, name: String) -> String:
+	var query := search_query.strip_edges()
+	if query.begins_with("?"):
+		query = query.substr(1)
+	if query == "":
+		return ""
+	for pair in query.split("&", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() == 2 and parts[0].uri_decode() == name:
+			return parts[1].uri_decode()
+	return ""
+
+
+## `&fighter=2d` — only that exact value counts; `fighter=3d`, a bare `fighter` or a
+## near miss leave the shipped 3D body in place.
+static func should_draw_2d_feedback(search_query: String) -> bool:
+	return query_value(search_query, "fighter") == "2d"
+
+
+## `&qa_k=1` — the QA-only K hook. Only the exact value `1` counts, so a near miss
+## cannot make the match press a key the player never touched.
+static func should_fire_qa_k(search_query: String) -> bool:
+	return query_value(search_query, "qa_k") == "1"
+
+
+## The browser's `window.location.search`, or "" outside a Web build.
+func _web_search_query() -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var raw = JavaScriptBridge.eval("window.location.search", true)
+	if raw == null:
+		return ""
+	return String(raw)
+
+
+## QA-only K hook (`&qa_k=1`). Presses P1's (Feedback's) K `QA_K_DELAY` seconds after
+## a round start and releases it after `QA_K_HOLD_TICKS` physics ticks, so a signed-out
+## capture needs no keyboard. Inert when `_qa_k` is false, so a normal match never
+## presses an input it did not receive.
+func _qa_k_hook(delta: float) -> void:
+	if not _qa_k:
+		return
+	if _qa_k_hold >= 0:
+		_qa_k_hold -= 1
+		if _qa_k_hold <= 0:
+			_qa_k_hold = -1
+			Input.action_release(QA_K_ACTION)
+		return
+	if _qa_k_delay < 0.0:
+		return
+	_qa_k_delay -= delta
+	if _qa_k_delay > 0.0:
+		return
+	_qa_k_delay = -1.0
+	Input.action_press(QA_K_ACTION)
+	_qa_k_hold = QA_K_HOLD_TICKS

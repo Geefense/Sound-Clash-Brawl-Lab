@@ -50,7 +50,7 @@ const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
 		"752aa352859f59a9d9e339b25c641a15c39554ea6af18b4e75705bf40b942387",
 	"res://scripts/fighters/FighterRoster.gd":
-		"b6bee3d48367c552f072481e92ece365d5bf9543658b2fcd7734b7b5c2abed53",
+		"a94f387dafb363ff516737b8ee50ab3b23fed4924ad30ce0e5769111e6be80a9",
 }
 ## The owner's 31-entry Patois collection (`TestArena.PATWA_COLLECTION`) plus the per-trigger
 ## callout pools and their English glosses. This is the dictionary PART D must not touch:

@@ -95,6 +95,7 @@ func _run() -> void:
 	await _check_punch_reach()
 	await _check_heavy_reach()
 	await _check_box_chain()
+	await _check_match_2d()
 	await _check_punch_twist()
 	await _check_quality_governor()
 	await _check_arena_integrity()
@@ -2169,6 +2170,86 @@ func _k_case(defender: StringName, spacing_index: int, label: String, spacing: f
 			"%s: %s today" % [tag, "K lands" if touches else "K whiffs"],
 			"%d hit(s)" % landed[0])
 	await _free(arena)
+
+
+## 2D Feedback switch (`&fighter=2d` / `FighterRoster.USE_2D_FEEDBACK`): the real match
+## builds Feedback — player and CPU — as the 2D illustrated billboard, L!ckshot keeps the
+## 3D model (a mixed match), the drawn figure is the 1.542 m the 3D body measures, and
+## the billboard mirrors the fighter's own 2D sprite frame on every tick (the pitcher
+## chain included) without a size jump between drawings.
+func _check_match_2d() -> void:
+	print("\n-- MATCH 2D SWITCH: Feedback drawn as the 2D illustrated fighter")
+	var plain = await _spawn(&"feedback", &"lickshot")
+	var plain3d = plain.get("arena3d")
+	var plain_model: Node3D = plain3d.models.get("p1") if plain3d != null else null
+	_check(plain_model is FighterModel3D, "switch off: P1 Feedback is the 3D FBX body",
+		plain_model.get_class() if plain_model != null else "none")
+	await _free(plain)
+
+	var _test_arena_script = load("res://scripts/TestArena.gd")
+	_check(_test_arena_script.should_draw_2d_feedback("?sprite=1&fighter=2d") \
+			and _test_arena_script.should_draw_2d_feedback("?fighter=2d&qa_k=1"),
+		"`&fighter=2d` is the gate, in any position")
+	_check(not _test_arena_script.should_draw_2d_feedback("") \
+			and not _test_arena_script.should_draw_2d_feedback("?fighter=3d") \
+			and not _test_arena_script.should_draw_2d_feedback("?fighter") \
+			and not _test_arena_script.should_draw_2d_feedback("?not_fighter=2d"),
+		"a near miss or a bare `fighter` leaves the shipped 3D body")
+	_check(_test_arena_script.should_fire_qa_k("?fighter=2d&qa_k=1") \
+			and not _test_arena_script.should_fire_qa_k("?qa_k=0") \
+			and not _test_arena_script.should_fire_qa_k("")
+			and not _test_arena_script.should_fire_qa_k("?qa_k"),
+		"`&qa_k=1` is the QA hook gate and is inert otherwise")
+	FighterRoster.USE_2D_FEEDBACK = true
+	var arena = await _spawn(&"feedback", &"lickshot")
+	var arena3d = arena.get("arena3d")
+	var p1: BaseFighter = arena.p1
+	var art: Node3D = arena3d.models.get("p1") if arena3d != null else null
+	var foe: Node3D = arena3d.models.get("p2") if arena3d != null else null
+	_check(art is FighterBillboard3D and bool(art.get("match_2d")),
+		"switch on: P1 Feedback is the 2D illustrated billboard",
+		art.get_class() if art != null else "none")
+	_check(foe is FighterModel3D, "switch on: L!ckshot keeps the 3D body (mixed match)",
+		foe.get_class() if foe != null else "none")
+	if art is FighterBillboard3D:
+		var billboard := art as FighterBillboard3D
+		var sprite: Sprite3D = billboard.sprite
+		_check(sprite != null and is_equal_approx(float(art.get("model_height")), 1.542),
+			"2D Feedback draws at the 3D body's 1.542 m height",
+			"%.3f m" % float(art.get("model_height")))
+		_check(sprite != null and sprite.centered \
+				and sprite.offset.is_equal_approx(p1.sprite.offset),
+			"2D Feedback keeps the fighter's own sole placement (offset copied)")
+		# K: the billboard draws the fighter's own frame, and every drawing keeps the
+		# same on-screen figure (no scale jump between the chain's drawings).
+		Input.action_press("p1_heavy")
+		var mirrored := true
+		var flat := true
+		var detail := ""
+		for i in 12:
+			await physics_frame
+			if sprite == null or sprite.texture == null:
+				continue
+			var frames := p1.sprite.sprite_frames
+			var want := frames.get_frame_texture(p1.sprite.animation, p1.sprite.frame)
+			if sprite.texture != want:
+				mirrored = false
+			# The drawing's crown-to-sole px is what BaseFighter's own scale authored:
+			# ADULT_RENDER_HEIGHT x FIGHTER_ART_SCALE / scale.y. The billboard's pixel size must
+			# be recomputed from that on every frame, so every drawing renders 1.542 m.
+			var base_scale: Vector2 = p1.get("_anim_base_scale")
+			var figure_px := (FighterRoster.ADULT_RENDER_HEIGHT * BaseFighter.FIGHTER_ART_SCALE
+				/ maxf(base_scale.y, 0.0001))
+			var drawn := figure_px * float(sprite.pixel_size)
+			if absf(drawn - 1.542) > 0.02:
+				flat = false
+				detail += "%.3f " % drawn
+		Input.action_release("p1_heavy")
+		_check(mirrored, "the billboard mirrors the fighter's own 2D frame on every tick")
+		_check(flat, "every drawing keeps the 1.542 m figure (no size jump across K)",
+			detail.strip_edges())
+	await _free(arena)
+	FighterRoster.USE_2D_FEEDBACK = false
 
 
 ## STEP 2: the real match's K draws the pitcher chain. One real K against a parked defender,

@@ -11046,9 +11046,23 @@ hitstop, J and every other fighter are untouched — the attack data still says 
 
 **Paths.** BaseFighter is the single source, so player, CPU/AI and any 2D presentation draw the
 chain; `FighterBillboard3D` mirrors `sprite.sprite_frames` and picks it up unchanged. The drill and
-gym already drew this set themselves. Feedback's body in the 3D arena is the skinned GLB, so no 2D
-K chain is on screen there — that is unchanged by this step and is why the browser evidence is the
-drill, not the arena.
+gym already drew this set themselves.
+
+**Correction (2026-12-03) — what a real match actually plays.** Earlier text here said a real
+match still plays the `12_backhand_windup` / foot-off upload / `14_followthrough` art. That was
+wrong once the shared `BaseFighter` was used by both presentations, and it is now stated exactly:
+
+* **Real match, switch OFF (shipped default, `FighterRoster.USE_2D_FEEDBACK = false`):** Feedback
+  is the skinned 3D FBX body (`FighterModel3D`, `feedback_rigged.fbx`). K plays the Mixamo
+  `right-hook` take (`MixamoClips.ROLE_FILES["feedback"]["strong"]`) over the procedural
+  lunge — **not** the pitcher chain, and not the 12 / foot-off / 14 art. The 2D chain is still
+  written into the hidden `AnimatedSprite2D` and is not on screen.
+* **Real match, switch ON (`&fighter=2d` or `TestArena.fighter_2d`):** Feedback — player or CPU —
+  is the 2D illustrated fighter through the existing `FighterBillboard3D` in box-art mode, and K
+  plays the same 8-drawing pitcher BOX chain the drill plays (contact on tick 9, 6-tick hitstop,
+  follow-through 13-30) at the 1.542 m figure height the 3D body measures. Off is byte-for-byte
+  the shipped build. Only Feedback takes the 2D branch, so a mixed match is 2D Feedback against a
+  3D L!ckshot on the same arena, camera, lights and contact shadows.
 
 **Checks.** `live_match_check` **742 / 0** (the 733 above plus 9 chain checks: 30 drawn ticks, the
 per-drawing tick ranges, no old art on any tick, contact on authored 9, four active holds, pivots,

@@ -687,6 +687,20 @@ func atmosphere_triangles() -> int:
 	return total
 
 
+## 2026-12-04 (`&perf=1` preload/warm): every 2D fighter billboard draws each of its drawings
+## once, behind the LOADING overlay, so no first-use texture upload or material compile can land
+## in the middle of a round. Returns how many drawings were drawn. 3D bodies are skipped: their
+## clips are warmed by `_warm_clips()` already.
+func warm_fighter_billboards() -> int:
+	var steps := 0
+	for key in models:
+		var art := models[key] as FighterBillboard3D
+		if art == null or not is_instance_valid(art):
+			continue
+		steps += await art.warm_drawings()
+	return steps
+
+
 func model_for(fighter: BaseFighter) -> Node3D:
 	for key in models:
 		if fighters.get(key) == fighter:

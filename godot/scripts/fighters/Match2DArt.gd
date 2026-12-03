@@ -142,6 +142,53 @@ static func texture_for(path: String) -> Texture2D:
 	return LICKSHOT_TEXTURES.get(path, null)
 
 
+# ---- K's eight pitcher drawings (2026-12-04) ---------------------------------------------
+## K's chain used to `load()` these eight PNGs the first time the button was pressed, which is a
+## decode + upload in the middle of a round. They are preloaded here instead, and
+## `FighterRoster.pitcher_box_texture()` reads this table before it ever falls back to `load()`.
+## The drawings themselves, their pivots and the tick table are unchanged.
+const PITCHER_BOX_FILES: Array[String] = [
+	"box_01_knee_lift.png",
+	"box_01_knee_lift_lean50.png",
+	"box_01_knee_lift_lean100.png",
+	"box_02_stride_out.png",
+	"box_03_plant.png",
+	"box_03b_precontact.png",
+	"box_04_contact.png",
+	"box_05_followthrough.png",
+]
+
+const PITCHER_BOX_TEXTURES: Array = [
+	preload("res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift.png"),
+	preload("res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean50.png"),
+	preload("res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean100.png"),
+	preload("res://assets/sprites/legacy_feedback/night_grade/box_02_stride_out.png"),
+	preload("res://assets/sprites/legacy_feedback/night_grade/box_03_plant.png"),
+	preload("res://assets/sprites/legacy_feedback/night_grade/box_03b_precontact.png"),
+	preload("res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png"),
+	preload("res://assets/sprites/legacy_feedback/night_grade/box_05_followthrough.png"),
+]
+
+
+## The preloaded drawing for one chain index, or null when the index is out of range.
+static func pitcher_box_texture(index: int) -> Texture2D:
+	if index < 0 or index >= PITCHER_BOX_TEXTURES.size():
+		return null
+	return PITCHER_BOX_TEXTURES[index] as Texture2D
+
+
+## Decoded RGBA size of a set of drawings, in bytes — the base mip level the GPU holds once
+## each one is uploaded. Reported by the `&perf=1` boot line; mipmaps add roughly a third.
+static func decoded_bytes(textures: Array) -> int:
+	var total := 0
+	for entry in textures:
+		var tex := entry as Texture2D
+		if tex == null:
+			continue
+		total += tex.get_width() * tex.get_height() * 4
+	return total
+
+
 ## Sole row of a drawing as a fraction of its canvas height, or -1.0 when the drawing is not
 ## sole-anchored. The pitcher chain answers from its own authored sole pivots, so K keeps the
 ## gym's footing.

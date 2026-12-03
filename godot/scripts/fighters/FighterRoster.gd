@@ -647,9 +647,18 @@ static func pitcher_box_figure_for_anim(anim: StringName) -> float:
 	return PITCHER_BOX_FIGURE_PX[index] if index >= 0 else 0.0
 
 
-## The Night-graded frame the drill and gym show on the painted Night stage. Loaded once.
+## The Night-graded frame the drill and gym show on the painted Night stage. Built once.
+## 2026-12-04 (`&perf=1`): the eight drawings are `preload`ed by `Match2DArt`, so the first K no
+## longer decodes a PNG mid-round; the `load()` below is only the fallback for a path the
+## preload table does not carry, and it is timed so the boot line can prove which one ran.
 static func pitcher_box_texture(index: int) -> Texture2D:
 	if _pitcher_box_textures.is_empty():
-		for file in PITCHER_BOX_FILES:
-			_pitcher_box_textures.append(load(PITCHER_BOX_DIR + file) as Texture2D)
+		for i in PITCHER_BOX_FILES.size():
+			var tex := Match2DArt.pitcher_box_texture(i)
+			if tex == null:
+				var started := Time.get_ticks_usec()
+				tex = load(PITCHER_BOX_DIR + PITCHER_BOX_FILES[i]) as Texture2D
+				PerfProbe.note("load() " + PITCHER_BOX_FILES[i],
+					float(Time.get_ticks_usec() - started) / 1000.0)
+			_pitcher_box_textures.append(tex)
 	return _pitcher_box_textures[clampi(index, 0, _pitcher_box_textures.size() - 1)]

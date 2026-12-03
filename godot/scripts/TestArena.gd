@@ -357,6 +357,23 @@ const QA_K_DELAY := 1.0
 const QA_K_RETRY_SECONDS := 0.35
 const QA_K_MAX_PRESSES := 20
 const QA_K_HOLD_TICKS := 2
+## 2026-12-04 — three more inert URL gates. `&perf=1` draws the frame-time overlay and the
+## first-use log; `&qa_seq=1` runs the deterministic capture sequence (K, L!ckshot's light and
+## heavy, a blocked heavy, the K.O. and round 2); `&warm=0` runs the same match WITHOUT this
+## pass's 2D preload/warm so the cold numbers can be measured on the same build. Off is the
+## shipped build: no overlay node, no sequence node, no extra work.
+var _perf := false
+var _qa_seq := false
+var _warm_2d := true
+var perf_overlay: PerfOverlay = null
+var qa_sequence: MatchQaSequence = null
+## Boot timing, reported by the `&perf=1` boot line: how long LOADING was up, how much of that
+## was the warm pass, and how many drawings / decoded bytes the 2D match holds.
+var _loading_started_ms := 0.0
+var _loading_ms := 0.0
+var _warm_ms := 0.0
+var _match_2d_draws := 0
+var _match_2d_bytes := 0
 var arena3d: Arena3D = null
 ## PART B commit 5 — render quality (F7) and the resolution guard. Fast is MSAA off, Crisp is 2×
 ## (the project default), Max is 4×. Compatibility supports MSAA 3D (Godot 4.5 renderer
@@ -486,10 +503,18 @@ func _ready() -> void:
 		FighterRoster.USE_2D_FEEDBACK = true
 	_qa_k = should_fire_qa_k(query)
 	_night_painted = should_lock_night_painted(query)
+	_perf = should_show_perf(query)
+	_qa_seq = should_run_qa_sequence(query)
+	_warm_2d = should_warm_match_2d(query)
+	# Before the 3D layer builds: `apply_match_2d_art()` runs there and its sheet copy is one of
+	# the boot costs this records.
+	PerfProbe.configure(_perf)
 
 	# 3D presentation is installed before the round controller applies round 1 lighting, so
 	# the first announce already has an arena to light.
 	_setup_3d_presentation()
+	if _perf:
+		_setup_perf_overlay()
 	_setup_render_quality()
 	# `&shot=night_painted`: the painting goes on before round 1 lights the yard, and
 	# `set_time_of_day` then pins every phase request to the Night it was painted for.
@@ -591,7 +616,15 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_qa_k_hook(delta)
+	# `&perf=1`: one static bool read on the shipped build; the overlay's whole input otherwise.
+	if _perf:
+		PerfProbe.frame(delta * 1000.0)
+	# The two QA drivers are alternatives: `&qa_seq=1` presses every action itself, so the
+	# older K-only hook must not also press.
+	if _qa_seq:
+		_qa_k_delay = -1.0
+	else:
+		_qa_k_hook(delta)
 	hitch_log.record_frame(delta, _hitch_tag)
 	if hitch_log.spike_count() != _hitch_spike_seen:
 		_hitch_spike_seen = hitch_log.spike_count()
@@ -1991,6 +2024,7 @@ func quality_writes_allowed() -> bool:
 func _show_loading_overlay() -> void:
 	if _loading_layer != null:
 		return
+	_loading_started_ms = Time.get_ticks_msec()
 	_loading_layer = CanvasLayer.new()
 	_loading_layer.name = "LoadingOverlay"
 	_loading_layer.layer = 3
@@ -2029,6 +2063,7 @@ func run_warmup() -> void:
 	var headless := DisplayServer.get_name() == "headless"
 	if not headless:
 		_show_loading_overlay()
+	var warm_started := Time.get_ticks_msec()
 	warmup_steps = 0
 	if arena3d != null:
 		# Both looks across every time of day: six combinations of sky shader, environment,
@@ -2049,6 +2084,11 @@ func run_warmup() -> void:
 	if not headless:
 		warmup_steps += _prewarm_effects()
 	warmup_steps += _warm_clips()
+	# 2026-12-04: every 2D first-use cost (`&fighter=2d`) is paid here, behind the overlay: the
+	# eight K chain drawings, the per-fighter K sheet copy, and one draw of every fighter
+	# drawing through the billboard's own material. `&warm=0` skips it for the cold comparison.
+	if _warm_2d and FighterRoster.USE_2D_FEEDBACK:
+		warmup_steps += await _warm_match_2d()
 	# PART L3: the whole combined strike-FX path, warmed here so the first heavy counter, the
 	# first rapid combo and the first `SPEAKER BOX!` pay nothing mid-match.
 	warmup_steps += _warm_strike_fx()
@@ -2064,6 +2104,7 @@ func run_warmup() -> void:
 		warmup_steps += 5
 	if SoundClash != null:
 		warmup_steps += SoundClash.prewarm_streams()
+	_warm_ms = float(Time.get_ticks_msec() - warm_started)
 	warmup_done = true
 	print("[boot] warm-up done: %d passes, %d audio cues" % [
 		warmup_steps, SoundClash.stream_cache_size() if SoundClash != null else 0])
@@ -2073,6 +2114,19 @@ func run_warmup() -> void:
 		return
 	await _calibrate_quality()
 	_hide_loading_overlay()
+	_loading_ms = float(Time.get_ticks_msec() - _loading_started_ms)
+	# The boot frames are not what the overlay is asked to report: it measures the match. The
+	# first-use list stays, and is echoed once here so the boot costs are in the log even when
+	# the overlay is read later.
+	if _perf:
+		print("[perf] boot: LOADING %.0f ms, warm pass %.0f ms, 2D drawings %d, %.1f MB decoded" % [
+			_loading_ms, _warm_ms, _match_2d_draws, float(_match_2d_bytes) / 1048576.0])
+		for line in PerfProbe.events():
+			print("[perf]   " + line)
+		PerfProbe.reset_frames()
+	# `&qa_seq=1` runs only once LOADING is gone, so every scripted action is on a visible frame.
+	if _qa_seq:
+		start_qa_sequence()
 
 
 ## Every animation clip both bodies own, played once at time zero so its tracks are bound.
@@ -2191,3 +2245,103 @@ func _qa_k_hook(delta: float) -> void:
 	_qa_k_hold = QA_K_HOLD_TICKS
 	_qa_k_presses += 1
 	_qa_k_delay = QA_K_RETRY_SECONDS
+
+
+# =========================================================================
+# 2026-12-04: perf overlay, 2D preload/warm, scripted capture (`&perf=1`, `&warm=0`, `&qa_seq=1`)
+# =========================================================================
+## `&perf=1` — the on-screen frame-time overlay and first-use log. Only that flag creates it.
+static func should_show_perf(search_query: String) -> bool:
+	return query_value(search_query, "perf") == "1"
+
+
+## `&qa_seq=1` — the deterministic capture sequence. Only the exact value counts.
+static func should_run_qa_sequence(search_query: String) -> bool:
+	return query_value(search_query, "qa_seq") == "1"
+
+
+## `&warm=0` — the same match with the new 2D preload/warm pass skipped, so the cold numbers
+## come from the same build. Absent (or any other value) is the warm run.
+static func should_warm_match_2d(search_query: String) -> bool:
+	return query_value(search_query, "warm") != "0"
+
+
+func _setup_perf_overlay() -> void:
+	if perf_overlay != null:
+		return
+	perf_overlay = PerfOverlay.new()
+	perf_overlay.name = "PerfOverlay"
+	add_child(perf_overlay)
+
+
+## Start the scripted capture sequence (`&qa_seq=1`, and the headless check that proves it).
+## Idempotent: a second call keeps the running sequence.
+func start_qa_sequence() -> void:
+	if qa_sequence != null:
+		return
+	qa_sequence = MatchQaSequence.new()
+	add_child(qa_sequence)
+	qa_sequence.setup(self)
+	_qa_seq = true
+
+
+## One entry per scripted step: {tag, actor, move, damage, blocked, hitstun, started}.
+func qa_log() -> Array:
+	return qa_sequence.log_entries() if qa_sequence != null else []
+
+
+func qa_sequence_done() -> bool:
+	return qa_sequence == null or qa_sequence.is_done()
+
+
+## Boot numbers the `&perf=1` line prints, readable without parsing the log.
+func boot_report() -> Dictionary:
+	return {
+		"loading_ms": _loading_ms,
+		"warm_ms": _warm_ms,
+		"drawings": _match_2d_draws,
+		"decoded_bytes": _match_2d_bytes,
+	}
+
+
+## The 2D preload/warm pass. Three costs that used to be paid mid-round are paid here, behind
+## the LOADING overlay, and counted so the boot line can report them:
+##   1. K's eight chain drawings are decoded and uploaded (`FighterRoster.pitcher_box_texture`
+##      reads the `Match2DArt` preloads) — the first K used to `load()` all eight;
+##   2. each fighter's private K sheet copy (`BaseFighter.warm_match_2d_art`);
+##   3. every drawing both fighters can show is drawn once through that fighter's own billboard
+##      quad and material, so the texture is resident and the unshaded billboard material is
+##      compiled before the first round.
+## Returns the number of counted steps; sets `_match_2d_draws` / `_match_2d_bytes`.
+func _warm_match_2d() -> int:
+	var started := Time.get_ticks_msec()
+	var steps := 0
+	for i in FighterRoster.PITCHER_BOX_FILES.size():
+		if FighterRoster.pitcher_box_texture(i) != null:
+			steps += 1
+	for fighter in [p1, p2]:
+		var one: BaseFighter = fighter
+		if one != null and one.warm_match_2d_art() > 0:
+			steps += 1
+	var draws := 0
+	var textures: Dictionary = {}
+	if arena3d != null:
+		draws += await arena3d.warm_fighter_billboards()
+		for key in arena3d.models:
+			var art := arena3d.models[key] as FighterBillboard3D
+			if art == null or not is_instance_valid(art):
+				continue
+			for entry in art.drawings():
+				var tex := entry as Texture2D
+				if tex != null:
+					textures[tex.get_instance_id()] = tex
+	for i in FighterRoster.PITCHER_BOX_FILES.size():
+		var chain := FighterRoster.pitcher_box_texture(i)
+		if chain != null:
+			textures[chain.get_instance_id()] = chain
+	_match_2d_draws = draws
+	_match_2d_bytes = Match2DArt.decoded_bytes(textures.values())
+	PerfProbe.note("warm: %d billboard drawings, %d textures, %.1f MB" % [
+		draws, textures.size(), float(_match_2d_bytes) / 1048576.0],
+		float(Time.get_ticks_msec() - started))
+	return steps + draws

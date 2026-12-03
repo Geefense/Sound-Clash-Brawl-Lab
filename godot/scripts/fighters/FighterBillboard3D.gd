@@ -144,6 +144,11 @@ func _refresh(force: bool) -> void:
 	_anim = anim
 	_frame = frame
 	_flip = flip
+	# `&perf=1`: one entry per distinct drawing, so the overlay can say which art first
+	# appeared on which frame — the texture upload and the material's shader compile land in
+	# that frame's time. Inert (one static bool read) when the overlay is not asked for.
+	if PerfProbe.enabled:
+		PerfProbe.first_draw(String(fighter.fighter_key), String(anim))
 	mat.albedo_texture = texture
 	if match_2d:
 		_refresh_match_2d()
@@ -227,6 +232,57 @@ func _place() -> void:
 	var mirror := -1.0 if _flip else 1.0
 	mat.uv1_scale = Vector3(mirror, 1.0, 1.0)
 	mat.uv1_offset = Vector3(1.0 if _flip else 0.0, 0.0, 0.0)
+
+
+## Every distinct drawing this billboard can be asked to show, in sheet order: the fighter's
+## own SpriteFrames (K's eight chain animations included, once the chain sheet is built) with
+## each texture counted once. The warm pass walks this list, so nothing has to know which
+## animation names a fighter owns.
+func drawings() -> Array:
+	var out: Array = []
+	if fighter == null or fighter.sprite == null or fighter.sprite.sprite_frames == null:
+		return out
+	var frames := fighter.sprite.sprite_frames
+	var seen := {}
+	for anim in frames.get_animation_names():
+		for i in frames.get_frame_count(anim):
+			var tex := frames.get_frame_texture(anim, i)
+			if tex == null:
+				continue
+			var id := tex.get_instance_id()
+			if seen.has(id):
+				continue
+			seen[id] = true
+			out.append(tex)
+	return out
+
+
+## 2026-12-04 (`&perf=1` preload/warm): draw every one of those drawings once through this
+## billboard's own quad and material, behind the LOADING overlay. That is what makes the first
+## appearance of a drawing mid-match free: the texture is already uploaded and the unshaded
+## billboard material has already been compiled for it. A drawn frame is awaited every few
+## uploads so the GPU actually sees them; headless has no renderer, so it only assigns them.
+## The fighter's current drawing is put back before this returns.
+func warm_drawings() -> int:
+	if mat == null:
+		return 0
+	var list := drawings()
+	if list.is_empty():
+		return 0
+	var live := DisplayServer.get_name() != "headless"
+	var previous := mat.albedo_texture
+	var steps := 0
+	for entry in list:
+		mat.albedo_texture = entry as Texture2D
+		steps += 1
+		if live and steps % 4 == 0:
+			await get_tree().process_frame
+	if previous != null:
+		mat.albedo_texture = previous
+	# Force the next refresh to lay this frame out again, so the quad cannot be left holding
+	# the last warmed drawing's placement.
+	_anim = &""
+	return steps
 
 
 ## A unit quad (+Z facing, UVs the right way up) as an `ArrayMesh` rather than a `PrimitiveMesh`:

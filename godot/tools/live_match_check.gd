@@ -100,6 +100,7 @@ func _run() -> void:
 	await _check_punch_twist()
 	await _check_quality_governor()
 	await _check_arena_integrity()
+	await _check_perf_and_qa_sequence()
 	print("\n%d checks, %d FAIL%s" % [_checks, _fails, "" if _fails == 0 else "S"])
 	print("ALL LIVE MATCH CHECKS PASSED" if _fails == 0 else "LIVE MATCH CHECKS FAILED")
 	quit(1 if _fails > 0 else 0)
@@ -2788,6 +2789,105 @@ func _k_tick_samples() -> Dictionary:
 	p1.command.heavy = false
 	await _free(arena)
 	return samples
+
+
+## 2026-12-04: the three inert URL gates, the preloaded K chain, the perf probe's own
+## arithmetic, and the whole `&qa_seq=1` capture sequence run on the REAL arena — the same
+## scripted presses a browser capture would drive, verified without a browser.
+func _check_perf_and_qa_sequence() -> void:
+	print("\n-- PERF/QA: &perf=1, &qa_seq=1, &warm=0 and the scripted capture sequence")
+	var arena_script = load("res://scripts/TestArena.gd")
+	_check(bool(arena_script.should_show_perf("?perf=1")) \
+		and not bool(arena_script.should_show_perf("?perf=0")) \
+		and not bool(arena_script.should_show_perf("?perf")) \
+		and not bool(arena_script.should_show_perf("?performance=1")) \
+		and not bool(arena_script.should_show_perf("")),
+		"&perf=1 is the only value that shows the overlay")
+	_check(bool(arena_script.should_run_qa_sequence("?qa_seq=1")) \
+		and not bool(arena_script.should_run_qa_sequence("?qa_seq=0")) \
+		and not bool(arena_script.should_run_qa_sequence("?qa_seq=true")) \
+		and not bool(arena_script.should_run_qa_sequence("")),
+		"&qa_seq=1 is the only value that runs the sequence")
+	_check(bool(arena_script.should_warm_match_2d("")) \
+		and bool(arena_script.should_warm_match_2d("?perf=1")) \
+		and not bool(arena_script.should_warm_match_2d("?warm=0")),
+		"&warm=0 is the only value that skips the 2D preload/warm pass")
+
+	var loaded := 0
+	for i in FighterRoster.PITCHER_BOX_FILES.size():
+		var tex := Match2DArt.pitcher_box_texture(i)
+		if tex != null and tex.resource_path.ends_with(FighterRoster.PITCHER_BOX_FILES[i]):
+			loaded += 1
+	_check(loaded == FighterRoster.PITCHER_BOX_FILES.size(),
+		"all 8 K chain drawings are preloaded, so the first K decodes nothing", "%d/8" % loaded)
+
+	# The probe's own arithmetic: a 41 ms frame is over 33 ms and not over 50 ms; a 56 ms one is
+	# over both.
+	PerfProbe.configure(true)
+	for i in 60:
+		PerfProbe.frame(41.0 if i == 10 else 16.0)
+	_check(PerfProbe.frames() == 60 and PerfProbe.over_33() == 1 and PerfProbe.over_50() == 0,
+		"the probe counts a 41 ms frame as over 33 ms only",
+		"%d frames, %d over 33, %d over 50" % [PerfProbe.frames(), PerfProbe.over_33(), PerfProbe.over_50()])
+	_check(absf(PerfProbe.max_ms() - 41.0) < 0.01 and PerfProbe.avg_ms() > 16.0,
+		"the 5 s window keeps the worst frame and the mean", "max %.1f" % PerfProbe.max_ms())
+	# A first-use stamp is published with the NEXT frame's cost: the frame that paid for it.
+	PerfProbe.stamp("probe self test")
+	PerfProbe.frame(11.0)
+	_check(PerfProbe.events().is_empty(), "a stamp is not published on its own frame")
+	PerfProbe.frame(41.5)
+	var probe_events := PerfProbe.events()
+	_check(probe_events.size() == 1 and String(probe_events[0]).ends_with("probe self test")
+		and String(probe_events[0]).begins_with("  41.5"),
+		"a stamp is published with the frame that paid for it",
+		String(probe_events[0]) if probe_events.size() > 0 else "none")
+	PerfProbe.configure(false)
+
+	# The warm pass only runs for a 2D match, so the probe arena is one.
+	FighterRoster.USE_2D_FEEDBACK = true
+	var arena = await _spawn(&"feedback", &"lickshot", true)
+	FighterRoster.USE_2D_FEEDBACK = false
+	var boot: Dictionary = arena.boot_report()
+	_check(int(boot.get("drawings", 0)) > 0 and int(boot.get("decoded_bytes", 0)) > 0,
+		"the 2D warm pass reports its drawings and decoded texture memory",
+		"%d drawings, %.1f MB" % [int(boot.get("drawings", 0)),
+			float(boot.get("decoded_bytes", 0)) / 1048576.0])
+	arena.start_qa_sequence()
+	var guard := 0
+	while not arena.qa_sequence_done() and guard < 1000:
+		await physics_frame
+		guard += 1
+	var entries: Array = arena.qa_log()
+	var by_tag := {}
+	for entry in entries:
+		by_tag[String(entry["tag"])] = entry
+	_check(entries.size() == 9, "the sequence runs all 9 scripted steps", "%d steps" % entries.size())
+	var all_started := true
+	for entry in entries:
+		if not bool(entry["started"]):
+			all_started = false
+	_check(all_started, "every step's attack actually starts")
+	_check(int(by_tag.get("feedback_k_1", {}).get("damage", 0)) > 0 \
+		and int(by_tag.get("feedback_k_2", {}).get("damage", 0)) > 0,
+		"Feedback's K lands both times",
+		"%d / %d dmg" % [int(by_tag.get("feedback_k_1", {}).get("damage", 0)),
+			int(by_tag.get("feedback_k_2", {}).get("damage", 0))])
+	_check(int(by_tag.get("lickshot_light_1", {}).get("damage", 0)) > 0,
+		"L!ckshot's light lands on Feedback",
+		"%d dmg" % int(by_tag.get("lickshot_light_1", {}).get("damage", 0)))
+	var heavy_dmg := int(by_tag.get("lickshot_heavy_1", {}).get("damage", 0))
+	_check(heavy_dmg > 0, "L!ckshot's heavy lands on Feedback", "%d dmg" % heavy_dmg)
+	var block_dmg := int(by_tag.get("feedback_block_heavy_1", {}).get("damage", 0))
+	_check(block_dmg < heavy_dmg and bool(by_tag.get("feedback_block_heavy_1", {}).get("blocked", false)),
+		"holding guard turns the same heavy into chip damage",
+		"blocked %d vs hit %d" % [block_dmg, heavy_dmg])
+	_check(int(by_tag.get("feedback_ko", {}).get("damage", 0)) > 0,
+		"the last heavy is lethal", "%d dmg" % int(by_tag.get("feedback_ko", {}).get("damage", 0)))
+	var rounds_node = arena.rounds
+	_check(int(rounds_node.round_index) >= 1,
+		"the K.O. starts round 2 with no keyboard input", "round index %d, banner '%s'" % [
+			int(rounds_node.round_index), String(rounds_node.banner)])
+	await _free(arena)
 
 
 ## Fix pass commit 4: no fighter GLB has a skeleton, so the strike line cannot be aimed through

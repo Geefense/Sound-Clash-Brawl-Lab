@@ -602,6 +602,9 @@ func apply_match_2d_art() -> bool:
 		return true
 	if fighter_key != &"feedback" or sprite == null or sprite.sprite_frames == null:
 		return false
+	# `&perf=1`: the per-instance copy is one of the costs this task had to name. Timed here,
+	# behind the boot, so the overlay can show what the sheet install actually took.
+	var started := Time.get_ticks_usec()
 	var frames := sprite.sprite_frames.duplicate(true) as SpriteFrames
 	if frames == null:
 		return false
@@ -630,7 +633,24 @@ func apply_match_2d_art() -> bool:
 	_box_chain_frames = null
 	_box_chain_index = -1
 	_play_state_anim()
+	PerfProbe.note("2D art install (%s sheet copy)" % String(fighter_key),
+		float(Time.get_ticks_usec() - started) / 1000.0)
 	return true
+
+
+## 2026-12-04 (`&perf=1` preload/warm): pay the K chain's own first-use cost behind the
+## LOADING overlay. `_ensure_box_chain()` deep-copies the fighter's SpriteFrames and adds the
+## eight pitcher animations, and until now that copy happened on the first real K press. The
+## drawings are `preload`ed and the pivots, ticks and figure heights are untouched, so this is
+## the same work, moved earlier. Returns 1 when the chain was actually built.
+func warm_match_2d_art() -> int:
+	if not match_2d_art or fighter_key != &"feedback":
+		return 0
+	var started := Time.get_ticks_usec()
+	var built := _ensure_box_chain()
+	PerfProbe.note("K chain sheet copy (8 drawings)",
+		float(Time.get_ticks_usec() - started) / 1000.0)
+	return 1 if built else 0
 
 
 ## Reaction drawing for a hit: only with the 2D match art on, so the shipped 3D build keeps

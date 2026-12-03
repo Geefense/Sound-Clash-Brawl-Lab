@@ -58,11 +58,17 @@ const FIGHTERS := [&"feedback", &"lickshot", &"young_selecta"]
 ## `pitcher_box_figure_for_anim()` and the preload lookup in `build_frames()`. Not one frame
 ## count, startup/active/recovery, damage, hitstun, hitstop, knockback, rect or timing value
 ## changed — the other suites still assert every one of them directly.
+## 2026-12-04: re-pinned for PART XV. The two diffs are the `&perf=1` instrumentation and the
+## preload/warm path only: `PerfProbe.note()` around `apply_match_2d_art()`'s existing sheet
+## copy, the new `warm_match_2d_art()` (which calls the existing `_ensure_box_chain()`), and
+## `pitcher_box_texture()` reading the `Match2DArt` preloads before its `load()` fallback. No
+## frame count, startup/active/recovery, damage, hitstun, hitstop, knockback, rect, pivot or
+## timing value changed — the other suites still assert every one of them directly.
 const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
-		"f18e81f5237ddfd9ba1c8bbf6fb47611846591a0c85a72f86473d9f80563c55a",
+		"e0c4b018d7ab56208a177d87ce0985007bd52322056bbfde3b824813eb864fe4",
 	"res://scripts/fighters/FighterRoster.gd":
-		"e3a476d665f9d92b81c949c643b4834f6f8ee6b76459292e55e6c0db166b41e1",
+		"40185cf0a04133ac0d870289bce3b1f95b674b8b48b66e452ab9b64892d4317a",
 }
 ## The owner's 31-entry Patois collection (`TestArena.PATWA_COLLECTION`) plus the per-trigger
 ## callout pools and their English glosses. This is the dictionary PART D must not touch:

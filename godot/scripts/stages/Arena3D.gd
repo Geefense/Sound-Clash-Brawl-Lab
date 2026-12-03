@@ -1760,8 +1760,6 @@ func reset_atmosphere() -> void:
 
 func _make_fighter(fighter: BaseFighter) -> Node3D:
 	var key := fighter.fighter_key
-	JavaScriptBridge.eval("console.log('[qa2d] make_fighter %s use2d=%s hasmodel=%s')" % [
-		String(key), FighterRoster.USE_2D_FEEDBACK, MODEL_SCRIPT.MODEL_SOURCES.has(key)], true)
 	# 2026-12-03 — the real match 2D Feedback switch (`&fighter=2d`). Feedback —
 	# player or CPU — is drawn by the existing `FighterBillboard3D` in box-art mode, the
 	# 2D illustrated fighter on the same 3D plane. Only this key takes the branch; every
@@ -1769,7 +1767,6 @@ func _make_fighter(fighter: BaseFighter) -> Node3D:
 	if FighterRoster.USE_2D_FEEDBACK and key == &"feedback":
 		var art = BILLBOARD_SCRIPT.new()
 		art.match_2d = true
-		print("[qa2d] arena builds the 2D billboard for ", key)
 		add_child(art)
 		art.bind(fighter, key)
 		_set_layers_recursive(art, LAYER_FIGHTERS)

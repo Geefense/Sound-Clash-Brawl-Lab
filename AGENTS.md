@@ -11058,19 +11058,25 @@ wrong once the shared `BaseFighter` was used by both presentations, and it is no
   lunge — **not** the pitcher chain, and not the 12 / foot-off / 14 art. The 2D chain is still
   written into the hidden `AnimatedSprite2D` and is not on screen.
 * **Real match, switch ON (`&fighter=2d` or `TestArena.fighter_2d`):** Feedback — player or CPU —
-  is the 2D illustrated fighter through the existing `FighterBillboard3D` in box-art mode, and K
-  plays the same 8-drawing pitcher BOX chain the drill plays (contact on tick 9, 6-tick hitstop,
-  follow-through 13-30) at the 1.542 m figure height the 3D body measures. Off is byte-for-byte
-  the shipped build. Only Feedback takes the 2D branch, so a mixed match is 2D Feedback against a
-  3D L!ckshot on the same arena, camera, lights and contact shadows.
+  is built as the 2D illustrated fighter through the existing `FighterBillboard3D` in box-art
+  mode, so the drawn art is the fighter's own 2D sprite and K is the same 8-drawing pitcher BOX
+  chain the drill plays (contact on tick 9, 6-tick hitstop, follow-through 13-30) at the 1.542 m
+  figure height `FighterModel3D.measured_height()` reports for this arena. Only Feedback takes the
+  2D branch, so a mixed match is 2D Feedback against a 3D L!ckshot on the same arena, camera,
+  lights and contact shadows. **Known blocker (2026-12-03):** in the signed-out web export the 2D
+  body does not draw — the slot, HUD and contact shadow are there and the billboard reports a
+  live texture, offset and 1.542 m figure headlessly (`live_match_check` green), but the sprite
+  never appears on screen (tried: no-depth-test, red modulate + 0.75 m lift, texture retry). The
+  switch is therefore only wired in this preview branch and stays default-off; the shipped build
+  and every other fighter are unchanged.
 
-**Checks.** `live_match_check` **742 / 0** (the 733 above plus 9 chain checks: 30 drawn ticks, the
-per-drawing tick ranges, no old art on any tick, contact on authored 9, four active holds, pivots,
-figure height, flag-off restore on ticks 1/9/13 and the flag back on); `sprite_stage_check`
-**598 / 0** (+5: the drill's `box_drill_drawings()` rows equal the roster's starts, files, pivots and
-scales, so match and drill can no longer drift); `headless_roster_check` **505 / 0**;
-`facing_audit` **310 / 0**; `animation_feel_audit` **444 / 0** after re-pinning both file hashes
-(the known WALK/TAUNT sole flake did not flip).
+**Checks.** `live_match_check` **752 / 0** (742 as before plus 10 for the 2D switch: the `&fighter=2d`
+and `&qa_k=1` parse gates accept the exact value only, switch off still builds the 3D FBX body,
+switch on builds the billboard while L!ckshot keeps its 3D body, the billboard draws the 1.542 m
+figure, keeps the fighter's own sole placement, mirrors the fighter's 2D frame on every tick and
+keeps one figure size across K); `sprite_stage_check` **598 / 0**; `headless_roster_check`
+**505 / 0**; `facing_audit` **310 / 0**; `animation_feel_audit` **444 / 0** after re-pinning
+`FighterRoster.gd` (the new `USE_2D_FEEDBACK` static; the known WALK/TAUNT sole flake did not flip).
 
 **Not done / limitations.** No pixel diff: this container has no GPU and the headless renderer draws
 nothing, so "flag off is identical to 4e824a7" is proven as an exact tuple comparison of the drawn

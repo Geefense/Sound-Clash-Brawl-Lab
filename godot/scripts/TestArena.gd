@@ -477,7 +477,6 @@ func _ready() -> void:
 	if fighter_2d or should_draw_2d_feedback(query):
 		FighterRoster.USE_2D_FEEDBACK = true
 	_qa_k = should_fire_qa_k(query)
-	JavaScriptBridge.eval("console.log('[qa2d] ready query=' + String(window.location.search) + ' use2d=' + str(" + str(FighterRoster.USE_2D_FEEDBACK) + "))", true)
 
 	# 3D presentation is installed before the round controller applies round 1 lighting, so
 	# the first announce already has an arena to light.

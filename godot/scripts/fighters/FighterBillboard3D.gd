@@ -94,12 +94,17 @@ func _refresh(force: bool) -> void:
 	var flip := fighter.facing < 0
 	if not force and anim == _anim and frame == _frame and flip == _flip:
 		return
+	var texture := frames.get_frame_texture(anim, frame)
+	if texture == null:
+		# A frame can still be unready when the arena binds this node (the web export
+		# streams the sheet in). Do not latch the anim/frame/flip triple until a texture
+		# exists, or the early-out above would skip this frame forever and the body would
+		# never be drawn.
+		_anim = &""
+		return
 	_anim = anim
 	_frame = frame
 	_flip = flip
-	var texture := frames.get_frame_texture(anim, frame)
-	if texture == null:
-		return
 	sprite.texture = texture
 	sprite.flip_h = flip
 	if match_2d:

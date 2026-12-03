@@ -73,15 +73,12 @@ func model_source_label() -> String:
 
 
 func _process(_delta: float) -> void:
-	if match_2d and Engine.get_process_frames() % 120 == 0:
-		var msg := "vis=%s tree=%s pos=%s size=%s ps=%.5f off=%s cen=%s bb=%d fvis=%s dims=%s/%s fscale=%s" % [
-			visible, is_visible_in_tree(), global_position,
+	if fighter != null and fighter.fighter_key == &"feedback" and Engine.get_process_frames() % 120 == 0:
+		var msg := "m2d=%s vis=%s tree=%s pos=%s sprpos=%s size=%s ps=%.5f off=%s cen=%s fvis=%s anim=%s/%d" % [
+			match_2d, visible, is_visible_in_tree(), global_position, sprite.position,
 			str(sprite.texture.get_size()) if sprite.texture != null else "null",
-			sprite.pixel_size, sprite.offset, sprite.centered, sprite.billboard,
-			fighter.sprite.visible if fighter != null else "?",
-			fighter.sprite.sprite_frames.get_frame_count(fighter.sprite.animation) if fighter != null and fighter.sprite.sprite_frames != null else -1,
-			fighter.sprite.frame if fighter != null else -1,
-			fighter.sprite.scale if fighter != null else "?"]
+			sprite.pixel_size, sprite.offset, sprite.centered,
+			fighter.sprite.visible, fighter.sprite.animation, fighter.sprite.frame]
 		JavaScriptBridge.eval("console.log('[qa2d] " + msg + "')", true)
 	_refresh(false)
 
@@ -126,9 +123,11 @@ func _refresh(force: bool) -> void:
 ##   included — so no drawing is bigger or smaller than the one before it and the whole
 ##   body matches the 1.542 m `FighterModel3D` measures on the real TestArena.
 func _refresh_match_2d() -> void:
-	# TEMP diagnostic: draw over everything so a missing body tells us depth vs placement.
+	# TEMP diagnostic: red and lifted, so a visible body proves this branch runs.
 	sprite.no_depth_test = true
 	sprite.render_priority = 1
+	sprite.position = Vector3(0.0, 0.75, 0.0)
+	sprite.modulate = Color(1.0, 0.25, 0.25)
 	var scale := fighter.get("_anim_base_scale") as Vector2
 	if scale == null or scale.y <= 0.0:
 		scale = fighter.sprite.scale

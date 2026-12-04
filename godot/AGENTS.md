@@ -11889,7 +11889,26 @@ weakened:
   `PATOIS_CALLOUTS` 46, new blob sha.
 * `headless_roster_check`'s collection count moves 31 → 47 for the same reason.
 
-### G. Limitations
+### G. Signed-out verification of the deployed build
+
+The push published `Deploy Sprite Preview` and the served `index.pck` is **87,241,436 B**, byte-for-byte
+the local export above, so the site is running this commit and nothing else. Signed out in the cloud
+browser (no user gesture, so the browser's own audio-autoplay warning is the only console line):
+
+* `?sprite=1&shot=night_painted` — boots to the Night stage with Feedback drawn at the locked scale and
+  his soles on the sand, **34 fps** in the software renderer, no hang, no console error.
+* `?shot=night_painted&perf=1` — boots cleanly to the title card, **42 fps**, no hang, no console error.
+* `?sprite=1&shot=night_painted&perf=1` — the same stage with the perf flag on, **33 fps**, no hang, no
+  console error.
+
+What is **not** proven by that: a Chromebook GPU. All three runs are the VM's software renderer, so the
+frame counts say "the tab keeps painting" rather than "it is fast". One real observation is worth the
+owner's attention: `window.SC_PERF` / `window.SC_BOOT` were **null** on all three URLs, so the perf ring
+did not come up in `&perf=1` on this build — a `?shot=` sprite-preview boot draws no arena HUD, and the
+publish therefore never runs. It is a harness gap, not a new regression (the boot still completes), and
+it is the first thing to fix if the ring is wanted on the shot pages.
+
+### H. Limitations
 
 * **No GPU in this VM.** The freeze fix is code reasoning plus the suites' warm-pass checks, not a
   Chromebook capture; the deployed `?shot=night_painted` and `&perf=1` boot is the evidence that

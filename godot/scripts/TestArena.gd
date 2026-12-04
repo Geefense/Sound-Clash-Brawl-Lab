@@ -373,6 +373,11 @@ var _loading_started_ms := 0.0
 var _loading_ms := 0.0
 var _warm_ms := 0.0
 var _match_2d_draws := 0
+## `&perf=1` (PART XVI A1): the last state/animation each fighter showed, so one physics-
+## rate comparison per drawn frame can name what changed in a slow one. Fixed arrays, no
+## allocation per frame, and nothing is read unless the overlay was asked for.
+var _perf_state := PackedInt32Array([-1, -1])
+var _perf_anim: Array[StringName] = [&"", &""]
 var _match_2d_bytes := 0
 var arena3d: Arena3D = null
 ## PART B commit 5 — render quality (F7) and the resolution guard. Fast is MSAA off, Crisp is 2×
@@ -499,8 +504,13 @@ func _ready() -> void:
 	# is the shipped build. `&qa_k=1` is the QA-only K hook below. Both are inert without
 	# their parameter: the flags default off and nothing else reads the query.
 	var query := _web_search_query()
-	if fighter_2d or should_draw_2d_feedback(query):
-		FighterRoster.USE_2D_FEEDBACK = true
+	# PART XVI A6 (2026-12-04): the 2D illustrated fighters are the DEFAULT for a real match in
+	# the Web build, so a player who opens the plain link gets them. `&fighter=3d` restores the
+	# shipped skinned bodies; `&fighter=2d` still forces them on, and a desktop/headless run
+	# keeps the 3D bodies unless it asks for 2D, so the audit suites measure what they always
+	# measured. The assignment is explicit, never inherited from a previous scene.
+	FighterRoster.USE_2D_FEEDBACK = fighter_2d or should_draw_2d_feedback(query) \
+			or (OS.has_feature("web") and not should_draw_3d_feedback(query))
 	_qa_k = should_fire_qa_k(query)
 	_night_painted = should_lock_night_painted(query)
 	_perf = should_show_perf(query)
@@ -615,9 +625,27 @@ func _ready() -> void:
 	run_warmup()
 
 
+## Record a fighter's state and drawing for the frame being drawn, as events, so a frame over
+## 50 ms can say what changed in it. Called only when `&perf=1` is on.
+func _perf_sample(f: BaseFighter, slot: int) -> void:
+	if f == null:
+		return
+	if f.state != _perf_state[slot]:
+		_perf_state[slot] = f.state
+		PerfProbe.event(PerfProbe.EV_STATE, f.fighter_key, BaseFighter.STATE_LABEL[f.state])
+	if f.sprite == null:
+		return
+	var anim: StringName = f.sprite.animation
+	if anim != _perf_anim[slot]:
+		_perf_anim[slot] = anim
+		PerfProbe.event(PerfProbe.EV_ANIM, f.fighter_key, anim)
+
+
 func _process(delta: float) -> void:
 	# `&perf=1`: one static bool read on the shipped build; the overlay's whole input otherwise.
 	if _perf:
+		_perf_sample(p1, 0)
+		_perf_sample(p2, 1)
 		PerfProbe.frame(delta * 1000.0)
 	# The two QA drivers are alternatives: `&qa_seq=1` presses every action itself, so the
 	# older K-only hook must not also press.
@@ -2183,6 +2211,12 @@ static func query_value(search_query: String, name: String) -> String:
 ## near miss leave the shipped 3D body in place.
 static func should_draw_2d_feedback(search_query: String) -> bool:
 	return query_value(search_query, "fighter") == "2d"
+
+
+## PART XVI A6: `&fighter=3d` restores the shipped 3D bodies in the Web build, where the 2D
+## illustrated fighters are otherwise the default for a real match.
+static func should_draw_3d_feedback(search_query: String) -> bool:
+	return query_value(search_query, "fighter") == "3d"
 
 
 ## `&qa_k=1` — the QA-only K hook. Only the exact value `1` counts, so a near miss

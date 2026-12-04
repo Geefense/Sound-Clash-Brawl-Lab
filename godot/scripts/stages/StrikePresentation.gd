@@ -185,6 +185,9 @@ func commit() -> Dictionary:
 func _fire_word(category: StringName) -> bool:
 	if comic == null or _attacker == null:
 		return false
+	# `&perf=1` (PART XVI A1): the word callout is one of the frame's events.
+	if PerfProbe.enabled:
+		PerfProbe.event(PerfProbe.EV_FX, &"word", category)
 	if category == &"block":
 		return comic.register_block(_attacker, _pos)
 	return comic.register_hit(_attacker, _attack_id, _counter, _beat, _pos, _downed)
@@ -193,6 +196,9 @@ func _fire_word(category: StringName) -> bool:
 func _fire_spark() -> bool:
 	if arcade == null:
 		return false
+	# `&perf=1` (PART XVI A1): the attack spark is one of the frame's events.
+	if PerfProbe.enabled:
+		PerfProbe.event(PerfProbe.EV_FX, &"spark", _attack_id if _attacker != null else &"hit")
 	if _counter and _heavy:
 		return arcade.play_accent(&"hit_spark", _pos, SPARK_COUNTER_ACCENT, SPARK_TINT, 0.6)
 	return arcade.play_at_world(&"hit_spark", _pos, 0.55 if _beat else 0.4, SPARK_TINT)

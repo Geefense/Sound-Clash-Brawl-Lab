@@ -187,6 +187,9 @@ func _play(kind: StringName, world_pos: Vector3, strength: float, from: Color, m
 		to: Color, mode: int, scale_mult: float) -> bool:
 	if not enabled or camera == null or not _pools.has(kind):
 		return false
+	# `&perf=1` (PART XVI A1): a pooled sprite claiming a slot is one of the frame's events.
+	if PerfProbe.enabled:
+		PerfProbe.event(PerfProbe.EV_FX, &"fx", kind)
 	var slot := _claim(kind)
 	if slot == null:
 		return false

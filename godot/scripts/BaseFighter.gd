@@ -18,6 +18,12 @@ enum State {
 	GRAB, GRABBED, THROWN,
 }
 
+## State names for the `&perf=1` slow-frame lines (PART XVI A1). Indexed by `State`, so the
+## attribution never builds a String to name a state.
+const STATE_LABEL := ["IDLE", "WALK", "JUMP", "CROUCH",
+	"STARTUP", "ACTIVE", "RECOVERY", "TAUNT", "HITSTUN", "KNOCKDOWN", "KO",
+	"GRAB", "GRABBED", "THROWN"]
+
 signal state_changed(old_state: State, new_state: State)
 signal health_changed(current: int, maximum: int)
 signal hype_changed(current: int, maximum: int)

@@ -152,6 +152,10 @@ func announce_subtitle(patois: String, translation: String) -> bool:
 	_sub_translation = translation
 	_sub_life = SUBTITLE_SECONDS
 	_sub_cooldown = SUBTITLE_COOLDOWN_SECONDS
+	# `&perf=1` (PART XVI A1): a HUD rebuild that re-measures the pill band is one of the
+	# frame's events. One static bool read when the overlay is not asked for.
+	if PerfProbe.enabled:
+		PerfProbe.event(PerfProbe.EV_HUD, &"hud", &"callout")
 	# The pill band is measured from the callout text, so a longer line re-measures it.
 	_layout = {}
 	_layout_key = Vector2(-1.0, -1.0)

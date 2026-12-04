@@ -77,6 +77,9 @@ func play(cue: StringName) -> bool:
 	_cursor[voice] = 0
 	played += 1
 	last_cue = cue
+	# `&perf=1` (PART XVI A1): a cue starting is one of the frame's events. One static bool.
+	if PerfProbe.enabled:
+		PerfProbe.event(PerfProbe.EV_AUDIO, &"audio", cue)
 	_feed(voice)
 	return true
 

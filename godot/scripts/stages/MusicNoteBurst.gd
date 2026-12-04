@@ -40,6 +40,10 @@ static var _meshes: Array = []
 
 ## Build a burst at a world-space point. `power` 0.4 = a jab tick, 1.0 = a heavy contact.
 func burst(at: Vector3, power: float, base_angle: float = 0.0) -> void:
+	# `&perf=1` (PART XVI A1): a note burst builds meshes and a shader material, so a frame that
+	# pays for the first one must be able to say so.
+	if PerfProbe.enabled:
+		PerfProbe.event(PerfProbe.EV_FX, &"notes", &"burst")
 	position = at
 	heavy = power >= 0.75
 	_create_flash(power)

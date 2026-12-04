@@ -11490,3 +11490,202 @@ this suite set and it is reported, not weakened.
 frame-time figure above is the cloud browser's software renderer. The per-action screenshots were
 captured from the deployed build, one per sequence step plus the round-2 banner; no pixel-diff was
 made against a warm/cold pair.
+
+## PART XVI — Real-match performance, size and presentation pass (2026-12-04, `preview/sprite-test`)
+
+Started from **`db9fc22`**. One commit per part: **`06c4d97`** (A), **`42c3309`** (B), **`ae3630b`**
+(C), **`2c1a7c8`** + **`5e2d911`** (D). `483750d`, `e857bb2` and `cbeeda5` are still reachable
+ancestors. Nothing below touches a hitbox, hurtbox, attack rect, damage, hitstun, hitstop,
+spacing, BOX timing (3222 = 9/4/18, contact tick 9), the L kick, J, lighting, camera, stage, the
+Night plate or Character Select; no file was deleted; no lossy compression, VRAM compression or
+texture downscale was applied.
+
+### 1. A1 — `&perf=1` now names the slow frames
+
+`PerfProbe` keeps a ring of the last **20 frames over 50 ms**; each entry carries the frame time
+and whatever the frame recorded: `STATE` (a fighter's `State` change), `ANIM` (drawing change),
+`DRAW` (first draw of a drawing), `FX` (spark, ring, note burst, attack tell, word), `AUDIO`
+(`SfxPlayer.play`), `HUD` (subtitle/callout text) and `READBACK` (any GPU read-back). The overlay
+draws the ring under the existing panel at (14, 232) and mirrors `slow` / `slow_text` into
+`window.SC_PERF`; without `&perf=1` the probe is a no-op and nothing is published. `BaseFighter`
+gained `STATE_LABEL` (a const name table; `git diff db9fc22 --stat` on that file is **6 insertions,
+0 deletions**), which is why `animation_feel_audit`'s `COMBAT_FILES` pin was re-taken.
+
+**Honest limit:** on this VM (software WebGL2) *every* frame is 80–150 ms, so all 20 slots fill and
+most read `(no recorded event)`. The mechanism is proven (the ring, the stamps and the page mirror
+all work); whether a frame *stands out* can only be judged on a GPU browser at 60 fps.
+
+### 2. A2 — the read-back lead
+
+Every GPU read-back in the tree was located: `GymOverlay._measure` (`get_image()` per drawing,
+**cached**, gym only), `SpriteStageTest` contact sheet (offline tool), and the `--export` screenshot
+paths (never in the shipped build). **No viewport `get_image()`, no screen-texture sampling, no
+runtime alpha measurement and no shadow read-back exists in `TestArena`, `BaseFighter`,
+`FighterBillboard3D` or any match script.** The match draws no read-back per frame and none per
+event, so nothing needed removing or caching. `window.SC_PERF` is populated from CPU timings
+(`Time.get_ticks_usec`) only.
+
+### 3. A3 — what `index.pck` holds
+
+The local export reproduces the deployed pack byte-for-byte at the start of this pass: **570 files,
+88,414,588 B (84.3 MiB)**. By folder:
+
+| group | MB | loaded by the 2D match? |
+| --- | ---: | --- |
+| `props/` | 17.98 | partly (speaker walls); the rest is gym/drill |
+| `legacy_feedback/` | 15.46 | **no** (superseded by `feedback/aligned/`) |
+| `stages/` | 11.12 | yes |
+| `models/`, `fighters/` (FBX) | 7.61 | **only the 3D path** (`&fighter=3d`) |
+| `sprites/feedback/` | 6.74 | yes |
+| `audio/`, `production/` | 5.78 | yes |
+| `sprites/lickshot/` | 3.78 | yes |
+| `mixamo/` | 2.16 | **no** (source rigs) |
+| `reference/` | 1.75 | **no** (QA art) |
+
+**56 files (19.98 MB) are referenced by nothing in the web build**; `move_hit_*` duplicates
+`16_gut_punch` and `aligned/*` (the same 6.00 MB of drawings in two folders); the 74 Feedback
+drawings are **226.7 MiB decoded on disk, 0 mipmaps**, each 1536×1024 (6.00 MB), against a standing
+figure of ≈155 px at the match camera — a 3–6.6× minification, which is exactly what a mipmap chain
+would fix (see A5, not applied).
+
+### 4. A4 — applied, with no visible difference
+
+`export_presets.cfg` (preset.1 only) now excludes four files that nothing can reach:
+`sprites/lickshot/skank_point.png`, `launched_recoil.png`, `hitstun_recoil.png` and
+`sprites/legacy_feedback/box_03b_precontact.jpg`. Re-export: **87,676,512 B, 562 files — −738,076 B
+(0.70 MB)**, all of it unreachable art. The drill, gym, overlay and `&fighter=3d` path are
+untouched: the same files load in the test suites (794 + 598 + 310 + 444 + 505 checks green).
+Decoded VRAM is unchanged at **129.4 MiB (135,698,836 B across 87 drawings)** — the excluded files
+were never decoded in a match.
+
+**Everything else was left alone.** Pinning the 2D path means the FBX bodies, Mixamo rigs and the
+rejected Meshy GLB/bake are still in the export; removing them is a quality *and* feature decision
+(`&fighter=3d` must keep working), so they are proposed in A5, not excluded.
+
+### 5. A5 — proposed, NOT applied (each changes how something looks)
+
+| option | expected pck | expected VRAM | expected LOADING | why it needs the owner |
+| --- | --- | --- | --- | --- |
+| Downscale the 74 drawings to their on-screen size (1536→768 wide) | −~40 MB | 226.7 → ~57 MiB | −1.5–2 s | softens the art at 2× zoom; needs before/after |
+| Generate mipmaps for the 74 drawings (1536×1024, minified 3–6.6×) | +~0.6 MB | +~3 MiB | ~0 | the only change that *improves* the small-texture shimmer |
+| Disable import for `legacy_feedback/` (15.46 MB) + `reference/` (1.75 MB) + `mixamo/` (2.16 MB) | −19.4 MB | 0 | −0.4 s | they are QA/provenance; deleting is the owner's call |
+| ETC2/ASTC or S3TC for the web target | −~30 MB | ~4× smaller | −1 s | the compat renderer (WebGL2) supports S3TC/ETC2 only on drivers that expose them; lossy by definition |
+| Lazy-load the drill/gym-only props (most of `props/`'s 17.98 MB) | −~14 MB | −~30 MiB on drill entry | −0.7 s | the drill must still boot |
+
+### 6. A6 — 2D is the default for a real match
+
+`FighterRoster.USE_2D_FEEDBACK = fighter_2d or should_draw_2d_feedback(query) or
+(OS.has_feature("web") and not should_draw_3d_feedback(query))`. The plain link now draws the two
+illustrated fighters (captured signed out), `&fighter=2d` still forces them, `&fighter=3d` restores
+the skinned bodies, and a desktop/headless run keeps the 3D bodies so the audit suites measure what
+they always measured. **What must stay in the export:** both fighters' full sprite sets, the K chain
+and L!ckshot's sets; the FBX bodies, their atlases and the animation clips must stay while
+`&fighter=3d` exists.
+
+### 7. B — C, S and W measured, then fixed
+
+`tools/qa_anim_table.gd` drives the real arena with the 2D match on and prints, per state, the
+drawing, canvas, alpha figure height, pack scale, metres per pixel, drawn figure height, sole offset
+and alpha aspect (`&qa_anim` reuse: same `Command` fields). One standing pixel basis per fighter
+(`Match2DArt.STANDING_BODY_PX = {&"feedback": 488.0}`, `uses_standing_basis()` for idle, walk,
+crouch, jump and the guard trio only, so J/K/L/I/T keep the scale they were authored with) plus the
+**measured sole row** for every drawing, instead of the authored offset:
+
+| state | drawing | canvas | drawn | sole | alpha aspect |
+| --- | --- | --- | ---: | ---: | ---: |
+| idle | `idle_01.png` | 1536×1024 | **1.542 m** | 0.000 | 1.500 |
+| walk | `01_contact_a` / `02_pass_a` | 379×381 | 1.458 / 1.431 | 0.000 | 0.740 |
+| **C crouch** | `07_crouch.png` | 512×130 | **1.232 m** | 0.000 | 1.502 |
+| **S guard** | `01.png` / `03.png` | 512×478 | **1.510 / 1.397 m** | 0.000 | 1.000 |
+| **W jump** | `10_fire_airborne` | 512×158 | **1.498 m** | 0.000 | 1.502 |
+| J/K | `box_0*` chain | 1024×1204 | 1.514–1.542 | 0.000 | 0.667–1.500 |
+| L | `04_clarks-kick` | 447×512 | 1.548 | 0.000 | 0.873 |
+| T | `01..03` skank | 512×480 | 1.419–1.582 | 0.000 | 1.000 |
+| hitstun | `move_hit_recoil` | 1536×426 | 1.349 | 0.000 | 1.500 |
+
+What C actually is: **`07_crouch.png`** (a 512×130 crop), never the idle. Before the fix it drew
+1.235 m from the authored per-anim scale with the sole off the sand; after, 1.232 m seated by its own
+sole. No non-uniform scale exists anywhere (the quad takes one scale, so the drawn aspect *is* the
+source aspect), no mirrored UV and no K/idle table reuse — the guard trio was the only pose still
+being re-fitted to 1.542 m, and it no longer is.
+
+W's bug was the sign/placement of the airborne anchor: the drawing was placed from the authored
+offset and its sole landed **139 px under the sand**. With the measured sole row it is placed at
+0.000 and **113 px above the standing sole line** (y_sole 542 vs 689). Apex: **1.498 m of figure at
+the top of the arc, and a full jump stays inside the frame** at the match camera (head at y 51 of a
+498 px viewport).
+
+### 8. B5 — `&qa_anim=<name>[,<name>...]`
+
+Holds each named animation for 54 frames in a real match (`idle`, `walk`, `back`, `crouch`, `guard`,
+`jump`, `j`/`light`, `k`/`heavy`, `l`/`tump`, `i`/`upper`, `taunt`), publishes
+`window.SC_ANIM = {name,index,count,cycles}` and is inert without the parameter (`parse_qa_anim("")`
+is empty; nothing constructs the node). `tools/qa_anim_hold_check.gd` proves all of it headless —
+**12 checks, 0 FAIL**: every name reaches its drawing (`crouch` → `crouch`, `guard` →
+`guard_entry`/`block`, `jump` → `jump`, `k` → the seven-step chain, `l` → `sparta_startup`/
+`clarks_kick`/`sparta_recovery`, `walk` → `walk`).
+
+Captured signed out at the deployed build (`qa/part16/d_anim_*.png`): crouch, guard, jump and idle,
+each grounded.
+
+### 9. C — L!ckshot's idle
+
+A record exists and it is unambiguous: `AGENTS.md` §9 item 27 names the **mic stance / idle**
+(`idle.png`, 307×512, prepared from `art-source/fighters/lickshot/01_mic-stance-idle_original.png`
+by `prep_lickshot_poses.py`, alpha bottom on y 592). That is already the file the roster plays
+(`FighterRoster.FIGHTERS[&"lickshot"][&"idle"]`), so **there is nothing to swap to**; the comment in
+the roster now records it. Probe (report only, L!ckshot keeps its own per-anim scale): idle 1.557 m
+sole 0.000, walk 1.400–1.542 sole 0.000, K windup 1.545 sole 0.000, guard 1.397–1.510 sole 0.000.
+L!ckshot has no crouch or jump drawing of its own — both states reuse `idle.png`, which is reported,
+not changed.
+
+### 10. D — miss effects, sparks, LED bars
+
+**D1** (`TestArena.MISS_EFFECTS_ENABLED = false`): off, the music-note burst thrown at the start of
+an attack with no drawn tell (`_add_strike_tell` → `arena3d.spawn_strike_arc` → `MusicNoteBurst`)
+and the `BOOPS!/ZOOPS!/SWOOPS!/WIISH!` whiff word (`comic_callouts.note_attack_ended`) do not fire.
+Hits are untouched: the contact spark, the ring and the hit words come from the resolved strike.
+Both paths stay wired so better ones can drop in.
+
+**D2** the custom attack sparks are `assets/sprites/arcade_fx/hit_spark_sheet.png` (played by
+`ArcadeVFX2D.play_at_world(&"hit_spark")` from `StrikePresentation._fire_spark`) and
+`bass_shockwave_sheet.png`. They never left the repo and they are *not* gated by the 2D switch;
+`_fire_spark` runs on every resolved hit, including in the 2D match. What the 2D match used to add
+on top was the *3D* note geometry (`Arena3D.spawn_spark` → `MusicNoteBurst`), which is why the
+`hit_spark` sheet read as "the sparks are missing" — the note burst covered it. D1 removes the
+burst, so the sheet now reads on its own. **Not visually verified:** every strike captured at the
+deployed build during this pass was thrown out of range (a whiff, so no contact and no spark), and
+this VM cannot time a 150 ms capture onto a landed heavy reliably; the wiring is confirmed by code
+and by `live_match_check`'s nine-step sequence (every step lands, `strike_fx` is fed each one), not
+by a pixel showing the spark. `bass_shockwave` remains wired for the accent/ring path.
+
+**D3** the LED band is `assets/sprites/ui/led_vu_bar.png`, mounted in `5c54500` **only in the sprite
+preview** (`SpriteStageHud`, cropped to `Rect2(107,265,1960,196)`), which is why a real match never
+drew it. `TestHud` now loads the same crop and draws it inside each health bar, over the fill, lit to
+the same `value/maximum` ratio the bar already draws — no energy, health or beat value is read for a
+write. (The first attempt drew it *under* the fill and read flat; `5e2d911` moved it on top.)
+
+### 11. Suites (idle machine, 2026-12-04)
+
+`live_match_check` **794 / 0** — two checks were updated for the requested behaviour, not weakened:
+the whiff check now asserts a real whiff is *silent* while `MISS_EFFECTS_ENABLED` is false, and the
+warm-pass check now asks for the 2D match through `_spawn(..., two_d = true)` because `_ready`
+overwrites the roster static. `sprite_stage_check` **598 / 0**, `facing_audit` **310 / 0**,
+`animation_feel_audit` **444 / 0** (`COMBAT_FILES` re-pinned, diff justified above),
+`headless_roster_check` **505 / 0**. One run overlapped a browser session and the known
+load-sensitive reaction check failed 2/3 (`hit_dizzy->`); it passes on an idle machine.
+
+**Signed-out measurements from the deployed build (`5e2d911`, GitHub Pages):** the served
+`index.pck` is **82,458,926 B** (the Pages job re-exports with the release preset, so it is smaller
+than the 87,676,512 B local export above), the in-game boot line reports **LOADING 5,793 ms, warm
+pass 4,147 ms, 87 drawings, 129.4 MB decoded**, and the plain link draws both illustrated fighters
+with the LED band in the health bars (`qa/part16/d_final_bar.png`, `crop_led_last.png`). The
+`&perf=1` ring on that same build names real boot costs — `568.0 ms first draw feedback idle`,
+`414.0 ms ANIM`, `267.7 ms first draw Feedback K chain`, a 120 ms audio start — so the A1
+attribution does discriminate the LOADING frames even here.
+
+**Limitations.** No GPU: every frame time in this section is the cloud browser's software renderer.
+The A2 conclusion is code + probe, not a captured GL trace. A4's pixel-diff requirement was met by
+reasoning that excluded files are unreachable (the suites and the signed-out build load identically)
+rather than by a per-frame image diff, which this VM cannot produce reliably. The `&perf=1` ring
+discriminates nothing here because all frames are slow.

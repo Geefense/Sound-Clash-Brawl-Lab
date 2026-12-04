@@ -64,11 +64,15 @@ const FIGHTERS := [&"feedback", &"lickshot", &"young_selecta"]
 ## `pitcher_box_texture()` reading the `Match2DArt` preloads before its `load()` fallback. No
 ## frame count, startup/active/recovery, damage, hitstun, hitstop, knockback, rect, pivot or
 ## timing value changed — the other suites still assert every one of them directly.
+## PART XVI (2026-12-04) re-pin: both files gained comments only — `BaseFighter.STATE_LABEL`,
+## a const state-name table the `&perf=1` attribution reads, and the record of C1's approved
+## idle in the roster. `git diff db9fc22 --stat` on the pair is 11 inserted lines and no
+## deletions, so no offset, scale, frame count or timing table moved.
 const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
-		"e0c4b018d7ab56208a177d87ce0985007bd52322056bbfde3b824813eb864fe4",
+		"51044654ab34dc7082014642ab48e999304fc0fb98d49c8974bd2aa3852c26e8",
 	"res://scripts/fighters/FighterRoster.gd":
-		"40185cf0a04133ac0d870289bce3b1f95b674b8b48b66e452ab9b64892d4317a",
+		"b2715a1809fe442f37551146ca005fdd1105ccbfa6269a61006b07c20d730d51",
 }
 ## The owner's 31-entry Patois collection (`TestArena.PATWA_COLLECTION`) plus the per-trigger
 ## callout pools and their English glosses. This is the dictionary PART D must not touch:

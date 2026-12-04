@@ -1944,10 +1944,11 @@ func _make_fighter(fighter: BaseFighter) -> Node3D:
 		var art = BILLBOARD_SCRIPT.new()
 		art.match_2d = true
 		add_child(art)
-		# Feedback's crisp idle/reaction set is installed before the first bind so the opening
-		# frame is already the full-resolution drawing, not the capped pack frame.
-		if key == &"feedback":
-			fighter.apply_match_2d_art()
+		# The 2D-match art is installed before the first bind so the opening frame is already the
+		# right drawing. PART XVIII: both 2D fighters install a table now — Feedback's crisp
+		# idle/reactions and his approved walk, L!ckshot's staged hit reactions — instead of only
+		# Feedback's, which left the whole reaction path dead for the other half of the roster.
+		fighter.apply_match_2d_art()
 		art.bind(fighter, key)
 		_set_layers_recursive(art, LAYER_FIGHTERS)
 		return art

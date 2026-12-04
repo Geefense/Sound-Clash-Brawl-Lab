@@ -606,7 +606,12 @@ func apply_fighter_profile(key: StringName) -> void:
 func apply_match_2d_art() -> bool:
 	if match_2d_art:
 		return true
-	if fighter_key != &"feedback" or sprite == null or sprite.sprite_frames == null:
+	# PART XVIII: the table decides, not the fighter key. Feedback gets his crisp idle/reaction
+	# set AND his approved four-key walk; L!ckshot gets the two staged reactions his sheet was
+	# missing (heavy recoil, guard-crush dizzy), which also turns `_match_2d_reaction()` on for
+	# him — it used to answer only for Feedback.
+	var table: Dictionary = Match2DArt.art_table(fighter_key)
+	if table.is_empty() or sprite == null or sprite.sprite_frames == null:
 		return false
 	# `&perf=1`: the per-instance copy is one of the costs this task had to name. Timed here,
 	# behind the boot, so the overlay can show what the sheet install actually took.
@@ -614,26 +619,41 @@ func apply_match_2d_art() -> bool:
 	var frames := sprite.sprite_frames.duplicate(true) as SpriteFrames
 	if frames == null:
 		return false
-	for anim in Match2DArt.FEEDBACK_ART:
-		var art: Dictionary = Match2DArt.FEEDBACK_ART[anim]
-		var tex: Texture2D = art["texture"]
-		if tex == null:
-			continue
+	for anim in table:
+		var art: Dictionary = table[anim]
+		# An entry is either one drawing (`texture`) or a sequence (`textures`), so a walk cycle
+		# installs exactly like a single pose and nothing outside this loop changes.
+		var list: Array = art.get("textures", [])
+		if list.is_empty():
+			if art.get("texture", null) == null:
+				continue
+			list = [art["texture"]]
 		if not frames.has_animation(anim):
 			frames.add_animation(anim)
 			frames.set_animation_loop(anim, false)
 			frames.set_animation_speed(anim, 1.0)
-		# One drawing per animation: drop whatever the scene had and add the crisp frame.
+		# Drop whatever the scene/roster had and add the crisp drawing(s).
 		while frames.get_frame_count(anim) > 0:
 			frames.remove_frame(anim, 0)
-		frames.add_frame(anim, tex, 1.0)
-		anim_offset[anim] = art["offset"]
-		anim_scale[String(anim)] = float(art["scale"])
+		for entry in list:
+			var tex := entry as Texture2D
+			if tex == null:
+				continue
+			frames.add_frame(anim, tex, 1.0)
+		if art.has("offset"):
+			anim_offset[anim] = art["offset"]
+		if art.has("scale"):
+			anim_scale[String(anim)] = float(art["scale"])
 		# The drawing's authored longest side (1536), NOT the imported texture's width: since
 		# PART XVII P1 these five import at `size_limit=768`, and writing 768 here would make
 		# the cap ratio 1.0 and draw every reaction at half size.
-		anim_source_max[String(anim)] = float(art.get("source_max", tex.get_width()))
+		var first := list[0] as Texture2D
+		anim_source_max[String(anim)] = float(art.get("source_max",
+			first.get_width() if first != null else ANIM_SOURCE_MAX_DEFAULT))
 	sprite.sprite_frames = frames
+	# The roster authors uneven walk timing PER FRAME (1.3 / 0.75 / 1.3 / 0.75). The frames above
+	# were re-added at 1.0, so re-apply it or the approved walk plays flat.
+	FighterRoster.apply_frame_durations(frames, fighter_key)
 	match_2d_art = true
 	# The K chain caches its own copy of the sheet; drop it so the crisp sheet is the one it
 	# duplicates the first time K runs.

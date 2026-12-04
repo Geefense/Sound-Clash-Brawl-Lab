@@ -2316,8 +2316,52 @@ func _check_match_2d() -> void:
 			detail.strip_edges())
 		await _check_2d_drawn_body(arena, art)
 		await _check_locked_scale(arena, art)
+		await _check_restored_art(arena, art)
 	await _free(arena)
 	FighterRoster.USE_2D_FEEDBACK = false
+
+
+## PART XVIII: the approved art has to BE the art the match installs, not merely exist in the
+## repository. Feedback's walk must be his four approved keys (the study frames were what the
+## build actually walked on before), L!ckshot must have his staged reactions and the reaction
+## chooser must answer for him, his punch and his two-hand slap must still resolve, and every
+## grounded drawing must sit its measured sole on Y = 0.0.
+func _check_restored_art(arena, art) -> void:
+	var p1: BaseFighter = arena.p1
+	var p2: BaseFighter = arena.p2
+	var art2: Node3D = arena.arena3d.models.get("p2")
+	var approved := ["walk_01_contact_a.png", "walk_02_pass_a.png",
+		"walk_03_contact_b.png", "walk_04_pass_b.png"]
+	var wired: Array = []
+	var frames := p1.sprite.sprite_frames
+	for i in frames.get_frame_count(&"walk"):
+		var tex := frames.get_frame_texture(&"walk", i)
+		wired.append(tex.resource_path.get_file() if tex != null else "null")
+	_check(wired == approved,
+		"Feedback walks on his approved four-key cycle, not the study frames", "%s" % [wired])
+	var reachable := true
+	for anim in [&"jab", &"sonic_clap_windup", &"sonic_clap_impact", &"hit_recoil", &"hit_dizzy"]:
+		if not p2.sprite.sprite_frames.has_animation(anim) \
+				or p2.sprite.sprite_frames.get_frame_texture(anim, 0) == null:
+			reachable = false
+	_check(reachable,
+		"L!ckshot's punch, two-hand slap and both staged reactions resolve to drawings")
+	_check(p2.call("_match_2d_reaction", &"strong", false) == &"hit_recoil" \
+			and p2.call("_match_2d_reaction", &"strong", true) == &"hit_dizzy" \
+			and p2.call("_match_2d_reaction", &"jab", false) == &"hitstun",
+		"L!ckshot's reactions are staged like Feedback's: light hitstun, heavy recoil, \
+		guard-crush dizzy")
+	var walk_span: Vector2 = await _pose_span(p1, art, &"walk")
+	var rec_span: Vector2 = await _pose_span(p2, art2, &"hit_recoil")
+	var diz_span: Vector2 = await _pose_span(p2, art2, &"hit_dizzy")
+	_check(absf(walk_span.x) < 0.06 and absf(rec_span.x) < 0.06 and absf(diz_span.x) < 0.06,
+		"the approved walk and both staged reactions seat their sole on Y = 0.0",
+		"walk %+.3f, recoil %+.3f, dizzy %+.3f" % [walk_span.x, rec_span.x, diz_span.x])
+	var slap: Vector2 = await _pose_span(p2, art2, &"sonic_clap_impact")
+	var punch: Vector2 = await _pose_span(p2, art2, &"jab")
+	_check(slap.y - slap.x > 0.5 and punch.y - punch.x > 1.0,
+		"the two-hand slap and the punch draw at their locked scale",
+		"slap %.3f m, jab %.3f m" % [slap.y - slap.x, punch.y - punch.x])
 
 
 ## PART XVII P2: ONE locked metres-per-pixel per fighter. These read the drawn body off the

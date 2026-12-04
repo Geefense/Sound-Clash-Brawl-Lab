@@ -11919,3 +11919,113 @@ it is the first thing to fix if the ring is wanted on the shot pages.
 * The third-arm reading is a visual judgement from `qa/lickshot_and_walk_review.png`, not a claim
   that the owner's original report was wrong: the sheet puts all four frames at one scale so the
   frame they mean can be pointed at.
+## PART XVIII — Feedback's approved walk, L!ckshot's staged reactions, and the art that was not there (2026-12-04, `preview/sprite-test`)
+
+**The brief.** Wire Feedback's owner-approved four-key walk into the real 2D match, swap L!ckshot
+to his approved white-background idle, clean the phantom "third arm" out of his `walk_02`, and
+restore his punch, his staged hit reactions and his two-hand slap — all at the one locked
+metres-per-pixel scale, every grounded drawing seated on its measured alpha sole row, everything
+preloaded and warmed behind LOADING, no combat number, Patois line, camera, stage or Character
+Select value touched.
+
+### P1. Delivery — Feedback now walks on his approved cycle
+
+`Match2DArt.FEEDBACK_WALK_01..04` preload the four approved keys and `FEEDBACK_ART[&"walk"]` installs
+them as the animation's four frames:
+
+| key | file |
+| --- | --- |
+| 1 | `res://assets/sprites/legacy_feedback/walk_01_contact_a.png` |
+| 2 | `res://assets/sprites/legacy_feedback/walk_02_pass_a.png` |
+| 3 | `res://assets/sprites/legacy_feedback/walk_03_contact_b.png` |
+| 4 | `res://assets/sprites/legacy_feedback/walk_04_pass_b.png` |
+
+Before this the match actually walked on the `feedback/walk-four-keys/poses` **study** at 379×512;
+the approved cycle is 460×620 with a 460 px body, so at the locked 488 px/m it draws 1.45 m against
+his 1.54 m idle — the same standing figure, mid-stride — and its measured sole row (572/620, the
+`SOLE` table's 573/620) seats it on Y = 0.0. `apply_match_2d_art()` now re-applies the roster's
+per-frame walk timing (1.3 / 0.75 / 1.3 / 0.75) after replacing the frames, or every key would have
+played flat at 1.0. All four are `preload`ed, so the Web build pays for them at boot and the warm
+pass pays the upload one drawing per frame behind LOADING.
+
+### P2. L!ckshot's idle and his walk `02` cable — what the repository actually holds
+
+**There is no white-background idle.** Every L!ckshot source was measured rather than assumed:
+`art-source/fighters/lickshot/01..04` (idle, high kick, Sonic Clap windup, impact) are **dark
+plum-background** renders (background ≈ `#291A26`); only `05..11` and the `16_walk-sheet-clean` sheet
+are white-background, and every one of those is already keyed into `godot/assets/sprites/lickshot/`.
+`01_mic-stance-idle_original.png` (1122×1402) **is** the approved idle reference the brief describes —
+leaned-back wide stance, rasta mesh vest, olive cargos, tan Clarks, mic down at his right — and it was
+keyed cleanly here (flood from the border across the flat plum, 75.8 % of the canvas) and seated at a
+511 px body. The result is saved for review as `godot/qa/lickshot_idle_reference_keyed.png`
+(**not** wired), because two things make it the wrong idle to ship:
+
+* it wears a **white durag**, while every other frame of his sheet — walk, jab, upper box, high kick,
+  both Sonic Clap frames, the ground set — wears the **bucket hat**. Swapping the idle alone would
+  break hat continuity on the very first frame the player sees; and
+* the render carries **baked white "tear" patches** across the vest and the cargos (visible in the QA
+  copy). They are opaque white pixels, not transparency, so they would read as damage holes over the
+  sand.
+
+The wired `idle.png` is the same approved pose, clean and hat-consistent, and already sits at the
+locked 511 px / 1.542 m scale with its sole on Y = 0.0. **The safest choice was to leave it wired**
+and hand the owner the keyed candidate to approve or reject in the morning.
+
+**The `walk_02` "third arm".** Zoomed to 4×, the phantom hand is the cable's **wrist coils**: two dark
+rings sitting immediately beside the mic hand, drawn in the same near-black as the glove. Two
+independent retouches were attempted — dark-pixel removal filled from the nearest skin along the
+column, then row-wise between skin neighbours with a hue filter — and both left grey/white smears
+where no skin source existed (the coil shares its columns with the mic's silver highlight and its
+rows run past the arm's silhouette). A clean removal here is a **redraw of that wrist**, not an image
+filter, so **no retouched file was committed** and `walk/02.png` is byte-for-byte unchanged. The
+finding, the crop and the retouch recipe are recorded here so the redraw is a ten-minute job for an
+artist.
+
+### P3. L!ckshot's punch, staged reactions and two-hand slap
+
+**The real gap was the install gate.** `Arena3D._spawn_billboard()` called
+`fighter.apply_match_2d_art()` only `if key == &"feedback"`, and `apply_match_2d_art()` itself
+returned `false` for any other key. Everything downstream of that one flag was therefore dead for
+L!ckshot, including `BaseFighter._match_2d_reaction()`, which answers `&""` unless `match_2d_art` is
+true — so his heavy hits and his guard-crush had no staged drawings **by construction**, and no
+amount of art in the repository could have shown them.
+
+* `Match2DArt.art_table(key)` now returns Feedback's table or L!ckshot's, and
+  `apply_match_2d_art()` installs whichever one it gets — for either 2D fighter.
+* `LICKSHOT_ART` adds the two reactions his sheet was missing: `hit_recoil` →
+  `hitstun_recoil.png` (already in the repository, wired into nothing) and `hit_dizzy` →
+  **`hit_dizzy.png`**, which did not exist: it is the owner's `09_head-back-recoil` drawing keyed off
+  its white background (65.6 % of the canvas) and scaled to a 511 px body, 390×511.
+* His light hit still plays the roster's own three-frame `hitstun/01..03`, so the ladder is now
+  light → 3-frame hitstun, heavy → `hit_recoil`, blocked heavy → `hit_dizzy`, exactly Feedback's.
+* Both new drawings are `preload`ed and registered in `LICKSHOT_TEXTURES`, which is what the existing
+  "every L!ckshot 2D frame is statically preloaded" check reads.
+
+**Punch.** `jab.png` (445×512, body 512, sole 1.000) is wired as his `jab` and resolves; the suite now
+asserts it draws at the locked scale (1.55 m of canvas, 1.5 m of figure).
+
+**The two-hand slap.** `sonic_clap_windup` (457×512) and `sonic_clap_impact` (512×307) both exist and
+are both preloaded, and `attack_anims[&"strong"]` maps his K to windup → impact. The mapping was
+**never** removed: what was missing is the install gate above, which meant the 2D layer never touched
+his sheet, and the impact frame's authored `anim_scale` 0.43021 / offset (141, −167.5) — values written
+for the Sprite2D path — are ignored by the billboard's locked scale, so the shockwave is drawn at 512 px
+wide (1.55 m) instead of the 0.66 m the old scale implied. It is now a big, visible two-hand clap
+rather than a small one, and the suite asserts the drawing resolves and draws at least 0.5 m tall.
+If the owner still reads it as "missing" on screen, the next step is a per-frame zoom entry for
+`sonic_clap_impact`, not a wiring change.
+
+### P4. Suites and re-pins
+
+`live_match_check` **804 / 0** (799 + 5: the approved walk cycle, L!ckshot's punch/slap/reactions
+resolving, the staged reaction chooser, soles on Y = 0.0, and the slap/punch drawn scale),
+`sprite_stage_check` **598 / 0**, `facing_audit` **310 / 0**, `headless_roster_check` **pass**,
+`animation_feel_audit` **444 / 0** (`COMBAT_FILES` re-pinned for `BaseFighter.gd`; the diff is the
+install gate, the `textures` sequence support and the walk-timing re-apply — presentation only).
+
+### P5. Limitations
+
+* Two PART 2 items are **not** delivered as asked, by choice, and both are documented above: the idle
+  swap (wrong hat plus baked white holes) and the `walk_02` cable retouch (needs an artist's wrist
+  redraw; two filter attempts made it worse). The keyed idle candidate is in `qa/` for approval.
+* The slap's on-screen size is inferred from the drawing's canvas and the locked scale, not from a
+  captured frame.

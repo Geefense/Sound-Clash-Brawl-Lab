@@ -78,9 +78,15 @@ const FIGHTERS := [&"feedback", &"lickshot", &"young_selecta"]
 ##   * the Patois dictionary gained the owner's sixteen approved face-off / Dead lines (47
 ##     collection entries, 46 pool entries), verbatim, with their glosses and delivery notes.
 ## Every combat number is still asserted directly by the other suites.
+## PART XVIII (2026-12-04) re-pin. The diff is presentation wiring only: `apply_match_2d_art()`
+## now installs whichever table `Match2DArt.art_table()` returns (so L!ckshot gets his staged
+## reactions, which also switches `_match_2d_reaction()` on for him), accepts a `textures`
+## sequence as well as a single drawing (Feedback's four-key approved walk), and re-applies the
+## roster's per-frame walk timing after replacing frames. No frame table, damage, hitstun,
+## hitstop, knockback, rect or timing value moved; the other suites assert those directly.
 const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
-		"0a3db9ef692891cd4d1746c8fe1bd39810ed233e5aea2593dbde975698f08956",
+		"7a18f15c9ca5e41c0a88562d08ad267e10c4cc2fdd07638dc68d268ee5a64fbc",
 	"res://scripts/fighters/FighterRoster.gd":
 		"b2715a1809fe442f37551146ca005fdd1105ccbfa6269a61006b07c20d730d51",
 }

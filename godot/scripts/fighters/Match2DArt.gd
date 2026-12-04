@@ -26,6 +26,17 @@ const FEEDBACK_HIT_RECOIL := preload("res://assets/sprites/legacy_feedback/night
 const FEEDBACK_HIT_DIZZY := preload("res://assets/sprites/legacy_feedback/night_grade/move_hit_dizzy.png")
 const FEEDBACK_KO := preload("res://assets/sprites/legacy_feedback/night_grade/move_hit_knockout.png")
 
+## PART XVIII P1 — Feedback's APPROVED forward walk cycle, four keys from `legacy_feedback/`
+## (460x620 each). Before this the real match walked on the `walk-four-keys/poses` study at
+## 379x512, which was never the approved walking art and was also seated by a sole row
+## measured on a different canvas. These four are the owner's walk: contact A, pass A,
+## contact B, pass B. Every key draws a 460 px body, so at the locked 488 px/m each is
+## 1.45 m tall — the same scale as his idle, with the measured sole row 572/620 seating it.
+const FEEDBACK_WALK_01 := preload("res://assets/sprites/legacy_feedback/walk_01_contact_a.png")
+const FEEDBACK_WALK_02 := preload("res://assets/sprites/legacy_feedback/walk_02_pass_a.png")
+const FEEDBACK_WALK_03 := preload("res://assets/sprites/legacy_feedback/walk_03_contact_b.png")
+const FEEDBACK_WALK_04 := preload("res://assets/sprites/legacy_feedback/walk_04_pass_b.png")
+
 ## Animation → the drawing, its pack offset (`h/2 − sole row`, y down) and its pack scale.
 ## `source_max` is the drawing's AUTHORED longest side (1536), never the imported texture's
 ## size: PART XVII P1 imports these five at `size_limit=768` to halve their decoded memory, and
@@ -34,6 +45,10 @@ const FEEDBACK_KO := preload("res://assets/sprites/legacy_feedback/night_grade/m
 const FEEDBACK_ART := {
 	&"idle": {"texture": FEEDBACK_IDLE, "offset": Vector2(0, -388), "scale": 0.25,
 		"source_max": 1536.0},
+	# PART XVIII P1: the approved walk, all four keys, on the roster's uneven 1.3/0.75/1.3/0.75
+	# timing (re-applied after the frames are installed, or every key would play at 1.0).
+	&"walk": {"textures": [FEEDBACK_WALK_01, FEEDBACK_WALK_02, FEEDBACK_WALK_03, FEEDBACK_WALK_04],
+		"source_max": 620.0},
 	&"hitstun": {"texture": FEEDBACK_HIT_GUT, "offset": Vector2(0, -349), "scale": 0.25,
 		"source_max": 1536.0},
 	&"hit_recoil": {"texture": FEEDBACK_HIT_RECOIL, "offset": Vector2(0, -253), "scale": 0.25,
@@ -78,6 +93,32 @@ const LS_HIGH_KICK := preload("res://assets/sprites/lickshot/high_kick.png")
 const LS_SONIC_WINDUP := preload("res://assets/sprites/lickshot/sonic_clap_windup.png")
 const LS_SONIC_IMPACT := preload("res://assets/sprites/lickshot/sonic_clap_impact.png")
 const LS_CELEBRATION := preload("res://assets/sprites/lickshot/celebration.png")
+## PART XVIII P3 — L!ckshot's staged hit reactions. `hitstun_recoil.png` was in the repository
+## but wired into nothing, and `hit_dizzy.png` did not exist at all: it is the owner's
+## `09_head-back-recoil` drawing, keyed off its white background and seated at 511 px so it is
+## the same 1.542 m adult as every other frame of his sheet.
+const LS_HIT_RECOIL := preload("res://assets/sprites/lickshot/hitstun_recoil.png")
+const LS_HIT_DIZZY := preload("res://assets/sprites/lickshot/hit_dizzy.png")
+
+## PART XVIII P3 — the reactions `BaseFighter._match_2d_reaction()` asks for. Before this the
+## install only ever ran for Feedback, so L!ckshot's heavy hits and guard-crush falls fell back
+## to his one generic `hitstun` loop; these two entries are his heavy recoil and his dizzy/
+## guard-crush drawing, and `hitstun` stays the roster's own three-frame light-hit sequence.
+const LICKSHOT_ART := {
+	&"hit_recoil": {"texture": LS_HIT_RECOIL, "source_max": 512.0},
+	&"hit_dizzy": {"texture": LS_HIT_DIZZY, "source_max": 511.0},
+}
+
+
+## The 2D-match art table for a fighter: what `BaseFighter.apply_match_2d_art()` installs, and
+## the only two keys the 2D match draws. An empty table means "keep the roster's own sheet".
+static func art_table(key: StringName) -> Dictionary:
+	if key == &"feedback":
+		return FEEDBACK_ART
+	if key == &"lickshot":
+		return LICKSHOT_ART
+	return {}
+
 
 const LICKSHOT_TEXTURES := {
 	"res://assets/sprites/lickshot/idle.png": LS_IDLE,
@@ -113,6 +154,10 @@ const LICKSHOT_TEXTURES := {
 	"res://assets/sprites/lickshot/sonic_clap_windup.png": LS_SONIC_WINDUP,
 	"res://assets/sprites/lickshot/sonic_clap_impact.png": LS_SONIC_IMPACT,
 	"res://assets/sprites/lickshot/celebration.png": LS_CELEBRATION,
+	# PART XVIII P3: the staged reactions are preloads too, and this map is what the suite's
+	# "every L!ckshot frame is statically preloaded" check reads.
+	"res://assets/sprites/lickshot/hitstun_recoil.png": LS_HIT_RECOIL,
+	"res://assets/sprites/lickshot/hit_dizzy.png": LS_HIT_DIZZY,
 }
 
 ## Measured alpha-bottom rows as a fraction of the canvas height. Only grounded drawings are

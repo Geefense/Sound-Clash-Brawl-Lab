@@ -17,6 +17,16 @@ var rounds: RoundController
 const BAR_W := 442.0
 const BAR_H := 32.0
 const MARGIN := 22.0
+## PART XVI D3 (2026-12-04): the delivered dual-row LED VU bar. It shipped in 5c54500 mounted
+## only in the sprite preview (`SpriteStageHud`), so a real match never loaded it and the bars
+## went flat. The same crop is drawn under both health fills here. It reads `value/maximum`,
+## exactly the ratio the bar already draws — no energy, health or beat value is written.
+const TEX_LED_VU := preload("res://assets/sprites/ui/led_vu_bar.png")
+## Alpha bbox of the two LED rows inside the 2172x724 canvas (measured; identical to
+## `SpriteStageHud.VU_REGION`).
+const LED_REGION := Rect2(107, 265, 1960, 196)
+## Unlit LEDs sit at this brightness so the band still reads as a meter while drained.
+const LED_DIM := Color(0.30, 0.30, 0.36, 0.55)
 ## Rasta/gold arcade frame around every readout.
 const FRAME_DARK := Color(0.04, 0.035, 0.05, 0.86)
 const CYAN := Color(0.36, 0.88, 1.0)
@@ -105,6 +115,8 @@ var _music_toast: String = ""
 var _music_life: float = 0.0
 ## Entrance-pop ages, one per banner kind, advanced in `_process`.
 var _pop: Dictionary = {}
+## Built once on the first bar draw: the cropped LED VU band (D3).
+var _led_atlas: AtlasTexture = null
 var _last_banner: String = ""
 var _surge_shown: bool = false
 
@@ -325,6 +337,27 @@ func _fit_size(font: Font, text: String, preferred: int, max_width: float) -> in
 ## Health bar with an arcade frame: dark plate, gold border, Rasta corner block, a bright
 ## two-tone fill (lit top edge over the base colour) and a trailing "lost health" ghost so a
 ## hit reads instantly at Chromebook size.
+## The LED VU band inside the health bar's inner rect: the unlit row at `LED_DIM`, then the lit
+## portion cropped — not stretched — out of the atlas, so the LEDs keep their pitch at any health.
+func _led_band(inner: Rect2, ratio: float, right_aligned: bool) -> void:
+	if _led_atlas == null:
+		_led_atlas = AtlasTexture.new()
+		_led_atlas.atlas = TEX_LED_VU
+		_led_atlas.region = LED_REGION
+	draw_texture_rect(_led_atlas, inner, false, LED_DIM)
+	if ratio <= 0.0:
+		return
+	var src := LED_REGION.size.x * ratio
+	var dest_w := inner.size.x * ratio
+	var dest := Rect2(inner.position, Vector2(dest_w, inner.size.y))
+	var from := LED_REGION
+	if right_aligned:
+		dest.position.x = inner.end.x - dest_w
+		from.position.x = LED_REGION.end.x - src
+	from.size.x = src
+	draw_texture_rect_region(_led_atlas, dest, from)
+
+
 func _bar(pos: Vector2, w: float, value: int, maximum: float, colour: Color, right_aligned: bool) -> void:
 	var h := BAR_H
 	var ratio := clampf(float(value) / maxf(maximum, 1.0), 0.0, 1.0)
@@ -337,6 +370,7 @@ func _bar(pos: Vector2, w: float, value: int, maximum: float, colour: Color, rig
 	draw_rect(tab, tab_colour, true)
 	var inner := Rect2(pos + Vector2(9, 4), Vector2(w - 13.0, h - 8.0))
 	draw_rect(inner, Color(0.10, 0.09, 0.12, 0.94), true)
+	_led_band(inner, ratio, right_aligned)
 	var fill := Rect2(inner.position, Vector2(inner.size.x * ratio, inner.size.y))
 	if right_aligned:
 		fill.position.x = inner.end.x - fill.size.x

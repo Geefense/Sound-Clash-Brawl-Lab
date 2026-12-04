@@ -122,6 +122,42 @@ func _run() -> void:
 	for i in 40:
 		await physics_frame
 		_sample(p1, art, "KO")
+	# PART XVI B1/C2: L!ckshot's own table, REPORT ONLY. Same columns, so the two fighters can be
+	# read side by side; nothing here writes a scale, an offset or a sole row.
+	var art2: Node3D = arena3d.models.get("p2") if arena3d != null else null
+	if art2 != null and p2 != null:
+		print("\nPROBE  L!ckshot 2D billboard  texture=%s" % String(art2.name))
+		var lic_caps := [
+			{"tag": "LIC idle", "cmd": {}, "ticks": 3},
+			{"tag": "LIC walk", "cmd": {"move_x": 1.0}, "ticks": 20},
+			{"tag": "LIC crouch", "cmd": {"crouch": true}, "ticks": 6},
+			{"tag": "LIC jump", "cmd": {"jump_on": true}, "ticks": 10},
+			{"tag": "LIC taunt", "cmd": {"taunt_on": true}, "ticks": 24},
+			{"tag": "LIC K", "cmd": {"heavy_on": true}, "ticks": 10},
+			{"tag": "LIC L", "cmd": {"tump_on": true}, "ticks": 8},
+		]
+		for cap in lic_caps:
+			_blank(cmd2)
+			var lic_tick := 0
+			var lic_key := ""
+			for k in ["jump_on", "heavy_on", "tump_on", "light_on", "upper_box_on", "taunt_on"]:
+				if cap["cmd"].has(k):
+					lic_key = k
+			while lic_tick < int(cap["ticks"]):
+				_blank(cmd2)
+				cmd2.move_x = float(cap["cmd"].get("move_x", 0.0))
+				cmd2.crouch = bool(cap["cmd"].get("crouch", false))
+				cmd2.guard = bool(cap["cmd"].get("guard", false))
+				if lic_key != "":
+					cmd2.set(lic_key.trim_suffix("_on"), lic_tick == 2)
+				p2.command = cmd2
+				await physics_frame
+				_sample(p2, art2, String(cap["tag"]))
+				lic_tick += 1
+			_blank(cmd2)
+			p2.command = cmd2
+			for i in 14:
+				await physics_frame
 	print("")
 	for key in _order:
 		print(_rows[key])

@@ -668,9 +668,15 @@ func _check_comic_callouts() -> void:
 	for i in 18:
 		await physics_frame
 	Input.action_release("p1_light")
-	_check(comic.fire_count(&"whiff") > whiff_before,
-		"a real jab that ends its ACTIVE window untouched fires the whiff callout",
-		"%d -> %d" % [whiff_before, comic.fire_count(&"whiff")])
+	# PART XVI D1 (2026-12-04): the miss flourishes are off behind `TestArena.MISS_EFFECTS_ENABLED`,
+	# so a real whiff must now stay silent while the layer itself still works (the light callout
+	# check above proves that). Flipping the constant back to true restores the old assertion.
+	var arena_script = load("res://scripts/TestArena.gd")
+	_check(not bool(arena_script.MISS_EFFECTS_ENABLED)
+			and comic.fire_count(&"whiff") == whiff_before,
+		"a real jab that ends its ACTIVE window untouched is silent (miss effects off)",
+		"%d -> %d, MISS_EFFECTS_ENABLED=%s" % [whiff_before, comic.fire_count(&"whiff"),
+			str(arena_script.MISS_EFFECTS_ENABLED)])
 	await _free(arena)
 
 
@@ -2849,8 +2855,10 @@ func _check_perf_and_qa_sequence() -> void:
 	PerfProbe.configure(false)
 
 	# The warm pass only runs for a 2D match, so the probe arena is one.
+	# PART XVI A6: the 2D match is asked for on the arena (`two_d`, the 4th argument); the
+	# roster static is overwritten by `_ready` now, so setting it here reaches nothing.
 	FighterRoster.USE_2D_FEEDBACK = true
-	var arena = await _spawn(&"feedback", &"lickshot", true)
+	var arena = await _spawn(&"feedback", &"lickshot", true, true)
 	FighterRoster.USE_2D_FEEDBACK = false
 	var boot: Dictionary = arena.boot_report()
 	_check(int(boot.get("drawings", 0)) > 0 and int(boot.get("decoded_bytes", 0)) > 0,

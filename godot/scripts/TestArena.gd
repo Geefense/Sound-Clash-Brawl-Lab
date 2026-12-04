@@ -157,6 +157,13 @@ const MAX_ACTIVE_BIRDS := 1           # one bird in the air at a time, however f
 const MAX_PARRY_SPARKS := 4           # oldest spark is recycled once four are alive
 const MAX_PARTICLE_AMOUNT := 16       # hard ceiling applied to every CPUParticles2D
 const MAX_STRIKE_TELLS := 4           # attack smears, same cap policy as the sparks
+## PART XVI D1 (2026-12-04): the swing-and-miss flourishes, behind one switch. Off removes the
+## music-note burst thrown at the start of an attack that has no drawn tell, and the WHIFF /
+## BOOPS / ZOOPS word when the active window closes on air. Set it to true to bring the current
+## ones back; they are kept wired rather than deleted so better ones can replace them.
+## Hits keep every effect: the contact spark, the ring and the hit words all fire from the
+## resolved strike, not from this switch.
+const MISS_EFFECTS_ENABLED := false
 ## 2.5D impact juice (AGENTS.md §9 item 41). Note trails and the comic impact frame are
 ## transient primitives under the same cap policy as the sparks, so a long brawl never piles
 ## nodes up on a Chromebook.
@@ -1641,7 +1648,7 @@ func _on_fighter_state_changed(old_state: int, new_state: int, fighter: BaseFigh
 	_tag_hitch(&"state_change")
 	# PART D: an ACTIVE window that ends into RECOVERY without contact was a whiff. An
 	# interruption (HITSTUN, KNOCKDOWN, KO) is not a whiff and falls through untouched.
-	if comic_callouts != null and fighter != null and arena3d != null \
+	if MISS_EFFECTS_ENABLED and comic_callouts != null and fighter != null and arena3d != null \
 			and old_state == BaseFighter.State.ATTACK_ACTIVE \
 			and new_state == BaseFighter.State.ATTACK_RECOVERY:
 		var whiff_at := fighter.global_position + Vector2(float(fighter.facing) * 62.0, -150.0)
@@ -1664,6 +1671,8 @@ func _on_fighter_state_changed(old_state: int, new_state: int, fighter: BaseFigh
 
 
 func _add_strike_tell(fighter: BaseFighter) -> void:
+	if not MISS_EFFECTS_ENABLED:
+		return
 	var volume := fighter.attack_volume()
 	if volume.size == Vector2.ZERO:
 		return

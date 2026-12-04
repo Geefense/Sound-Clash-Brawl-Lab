@@ -364,9 +364,12 @@ const QA_K_HOLD_TICKS := 2
 ## shipped build: no overlay node, no sequence node, no extra work.
 var _perf := false
 var _qa_seq := false
+var _qa_anim_names: Array[StringName] = []
 var _warm_2d := true
 var perf_overlay: PerfOverlay = null
 var qa_sequence: MatchQaSequence = null
+## `&qa_anim=...` — the animation hold used for captures (PART XVI B5). Null unless asked.
+var anim_hold: MatchAnimHold = null
 ## Boot timing, reported by the `&perf=1` boot line: how long LOADING was up, how much of that
 ## was the warm pass, and how many drawings / decoded bytes the 2D match holds.
 var _loading_started_ms := 0.0
@@ -515,6 +518,7 @@ func _ready() -> void:
 	_night_painted = should_lock_night_painted(query)
 	_perf = should_show_perf(query)
 	_qa_seq = should_run_qa_sequence(query)
+	_qa_anim_names = parse_qa_anim(query)
 	_warm_2d = should_warm_match_2d(query)
 	# Before the 3D layer builds: `apply_match_2d_art()` runs there and its sheet copy is one of
 	# the boot costs this records.
@@ -2156,6 +2160,9 @@ func run_warmup() -> void:
 	# `&qa_seq=1` runs only once LOADING is gone, so every scripted action is on a visible frame.
 	if _qa_seq:
 		start_qa_sequence()
+	# `&qa_anim=...` holds one named animation at a time for a capture run (PART XVI B5).
+	if not _qa_anim_names.is_empty():
+		start_anim_hold(_qa_anim_names)
 
 
 ## Every animation clip both bodies own, played once at time zero so its tracks are bound.
@@ -2295,6 +2302,20 @@ static func should_run_qa_sequence(search_query: String) -> bool:
 	return query_value(search_query, "qa_seq") == "1"
 
 
+## `&qa_anim=idle,crouch,jump` — the names to hold, in order. Empty when absent, so the hook
+## is inert without its parameter.
+static func parse_qa_anim(search_query: String) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var raw := query_value(search_query, "qa_anim")
+	if raw == "":
+		return out
+	for piece in raw.split(",", false):
+		var name := piece.strip_edges()
+		if name != "":
+			out.append(StringName(name))
+	return out
+
+
 ## `&warm=0` — the same match with the new 2D preload/warm pass skipped, so the cold numbers
 ## come from the same build. Absent (or any other value) is the warm run.
 static func should_warm_match_2d(search_query: String) -> bool:
@@ -2311,6 +2332,20 @@ func _setup_perf_overlay() -> void:
 
 ## Start the scripted capture sequence (`&qa_seq=1`, and the headless check that proves it).
 ## Idempotent: a second call keeps the running sequence.
+## `&qa_anim=...`: hold Feedback in each named animation for a capture run.
+func start_anim_hold(list: Array[StringName]) -> void:
+	if anim_hold != null or list.is_empty():
+		return
+	anim_hold = MatchAnimHold.new()
+	add_child(anim_hold)
+	anim_hold.setup(self, list)
+
+
+## The `&qa_anim` name on screen right now, or "" when the hook is off.
+func anim_hold_name() -> String:
+	return anim_hold.current_name() if anim_hold != null else ""
+
+
 func start_qa_sequence() -> void:
 	if qa_sequence != null:
 		return

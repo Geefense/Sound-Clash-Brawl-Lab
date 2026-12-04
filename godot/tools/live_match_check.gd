@@ -116,12 +116,17 @@ func _check(ok: bool, label: String, detail: String = "") -> void:
 		print("PASS  %s" % line)
 
 
-func _spawn(p1_key: StringName, p2_key: StringName, rounds_enabled: bool = false):
+func _spawn(p1_key: StringName, p2_key: StringName, rounds_enabled: bool = false,
+		two_d: bool = false):
 	var setup = root.get_node_or_null("MatchSetup")
 	setup.commit_match(p1_key, p2_key)
 	setup.ai_mode = 0
 	var packed := load("res://scenes/TestArena.tscn") as PackedScene
 	var arena := packed.instantiate()
+	# PART XVI A6: the Web build draws the 2D fighters by default; a headless run keeps the 3D
+	# bodies unless a check asks for the 2D match by name, so the export-grounded switch is
+	# `fighter_2d` on the arena, not the roster static it used to be.
+	arena.fighter_2d = two_d
 	var rounds := arena.get_node_or_null("RoundController")
 	if rounds != null and not rounds_enabled:
 		rounds.enabled = false
@@ -2203,7 +2208,7 @@ func _check_match_2d() -> void:
 			and not _test_arena_script.should_fire_qa_k("?qa_k"),
 		"`&qa_k=1` is the QA hook gate and is inert otherwise")
 	FighterRoster.USE_2D_FEEDBACK = true
-	var arena = await _spawn(&"feedback", &"lickshot")
+	var arena = await _spawn(&"feedback", &"lickshot", false, true)
 	var arena3d = arena.get("arena3d")
 	var p1: BaseFighter = arena.p1
 	var art: Node3D = arena3d.models.get("p1") if arena3d != null else null

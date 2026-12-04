@@ -182,10 +182,24 @@ func _refresh_match_2d() -> void:
 	# keeps the pitcher's body exactly 1.542 m from the knee lift to the follow-through.
 	var figure := FighterRoster.pitcher_box_figure_for_anim(anim)
 	if figure <= 0.0:
-		var scale := fighter.get("_anim_base_scale") as Vector2
-		if scale == null or scale.y <= 0.0:
-			scale = fighter.sprite.scale
-		figure = FighterRoster.ADULT_RENDER_HEIGHT * FIGHTER_ART_SCALE / maxf(scale.y, 0.0001)
+		# PART XVI B: one pixel scale for the whole fighter, measured against the standing
+		# drawing, so a crouch is drawn shorter instead of being re-fitted to 1.542 m. `cap`
+		# converts the standing body's own pixels into the decoded texture's pixels, which is
+		# the same ratio BaseFighter applies to `ANIM_SCALE`.
+		var standing := Match2DArt.standing_body_px(fighter.fighter_key)
+		if standing > 0.0 and Match2DArt.uses_standing_basis(anim):
+			var decoded := float(maxi(mat.albedo_texture.get_width(), mat.albedo_texture.get_height()))
+			var cap := 1.0
+			if decoded > 0.0:
+				var source_max: float = float(fighter.anim_source_max.get(String(anim),
+						fighter.anim_source_max_default))
+				cap = maxf(source_max / decoded, 0.01)
+			figure = standing / cap
+		else:
+			var scale := fighter.get("_anim_base_scale") as Vector2
+			if scale == null or scale.y <= 0.0:
+				scale = fighter.sprite.scale
+			figure = FighterRoster.ADULT_RENDER_HEIGHT * FIGHTER_ART_SCALE / maxf(scale.y, 0.0001)
 	model_height = MATCH_2D_HEIGHT
 	_pixel_size = MATCH_2D_HEIGHT / maxf(figure, 1.0)
 	_centered = true

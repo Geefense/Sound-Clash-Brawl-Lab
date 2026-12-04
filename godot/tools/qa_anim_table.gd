@@ -45,6 +45,9 @@ func _run() -> void:
 		setup.ai_mode = 0
 	var packed := load("res://scenes/TestArena.tscn") as PackedScene
 	var arena = packed.instantiate()
+	# PART XVI A6: the 2D match is the export's default now, so the probe asks for it on the
+	# arena rather than through the roster static `_ready` overwrites.
+	arena.fighter_2d = true
 	var rounds := arena.get_node_or_null("RoundController")
 	if rounds != null:
 		rounds.enabled = false
@@ -59,7 +62,10 @@ func _run() -> void:
 	var art: Node3D = arena3d.models.get("p1") if arena3d != null else null
 	_camera = arena3d.camera if arena3d != null else null
 	if art == null or p1 == null:
-		print("PROBE FAIL: no 2D billboard")
+		print("PROBE FAIL: no 2D billboard  arena3d=%s p1=%s models=%s 2d=%s" % [
+			str(arena3d != null), str(p1 != null),
+			str(arena3d.models.keys() if arena3d != null else []),
+			str(FighterRoster.USE_2D_FEEDBACK)])
 		quit(1)
 		return
 	arena.sparring.set_process(false)
@@ -158,7 +164,8 @@ func _sample(p1: BaseFighter, art, tag: String) -> void:
 	# metres-per-pixel that no frame ever had.
 	if mat.albedo_texture != tex:
 		return
-	var key := "%s|%s" % [tag, String(anim)]
+	var frame := p1.sprite.frame
+	var key := "%s|%s|%d" % [tag, String(anim), frame]
 	if _seen.has(key):
 		return
 	_seen[key] = true
@@ -182,10 +189,12 @@ func _sample(p1: BaseFighter, art, tag: String) -> void:
 		var centre: Vector3 = quad.global_position
 		sole_screen = match_cam.unproject_position(centre + Vector3(0, -sole_px * px, 0)).y
 		crown_screen = match_cam.unproject_position(centre + Vector3(0, -crown_px * px, 0)).y
-	var line := "%-9s %-16s %-9s %-5d %-5d %-9.4f %-9.5f %-8.3f %-8.3f %-7.4f %-6.1f %-6.1f" % [
+	var sole_frac := float(box.position.y + box.size.y) / maxf(tex_h, 1.0)
+	var fig_frac := used_h / maxf(tex_h, 1.0)
+	var line := "%-9s %-16s %-22s %-4d %-4d %-9.4f %-9.5f %-8.3f %-8.3f %-7.4f %-6.1f %-6.1f  f=%-8d sole=%.6f fig=%.6f" % [
 		tag, String(anim), String(tex.resource_path).get_file(), int(tex.get_width()), int(used_h),
 		float(p1.get("_anim_base_scale").y), px, drawn, art.drawn_sole_m(), aspect_src,
-		sole_screen, crown_screen]
+		sole_screen, crown_screen, frame, sole_frac, fig_frac]
 	_rows[key] = line
 	_order.append(key)
 

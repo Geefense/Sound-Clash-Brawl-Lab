@@ -112,6 +112,36 @@ const LICKSHOT_TEXTURES := {
 ## Measured alpha-bottom rows as a fraction of the canvas height. Only grounded drawings are
 ## listed: an airborne or tumbling frame's bottom edge is not a sole, so the billboard keeps
 ## the authored offset for those (see the file header).
+## PART XVI B (2026-12-04) — the body height, in the standing drawing's own pixels, that the
+## 2D match measures 1.542 m against. Every Feedback drawing is then drawn at ONE pixel scale
+## (1.542 m per this many source pixels, corrected for the import cap), so a crouch stays a
+## crouch instead of being re-fitted to the standing height, and every pose keeps its own
+## drawn proportions. Measured from `idle_01.png`'s alpha box at the billboard's 0.22 scissor
+## threshold: rows 410..903 of 1024 = 493 px, of which 488 px are solid enough to draw.
+const STANDING_BODY_PX := {&"feedback": 488.0}
+
+## Which animations take that one standing pixel scale. The neutral, movement and guard poses
+## do; the attack and taunt poses keep the per-animation scale they were authored with, so J,
+## K, L, I and the skank are byte-for-byte the size they are today. Before this table the
+## guard frames were re-fitted to 1.542 m as if they were idle (1.556 m and 1.439 m for the
+## entry and the brace) and the crouch borrowed the idle canvas' scale.
+const STANDING_BASIS_ANIMS: Array[StringName] = [
+	&"idle", &"walk", &"crouch", &"jump",
+	&"guard_entry", &"block", &"guard_recovery",
+]
+
+
+## True when this animation must be drawn at the fighter's one standing pixel scale.
+static func uses_standing_basis(anim: StringName) -> bool:
+	return anim in STANDING_BASIS_ANIMS
+
+
+## The standing body in that fighter's own pixels, or 0.0 when the fighter has no 2D table
+## (the billboard then keeps the older per-animation scale).
+static func standing_body_px(key: StringName) -> float:
+	return float(STANDING_BODY_PX.get(key, 0.0))
+
+
 const SOLE := {
 	&"feedback": {
 		&"idle": 899.0 / 1024.0,
@@ -120,6 +150,28 @@ const SOLE := {
 		&"hit_dizzy": 899.0 / 1024.0,
 		&"ko": 922.0 / 1024.0,
 		&"knockdown": 900.0 / 1024.0,
+		# PART XVI B2/B3/B4 — measured from each drawing's alpha box (threshold 0.22), so the
+		# drawn sole sits on the sand for C, S, W and the walk instead of trusting an authored
+		# centre that was written for the 2D camera. `jump` is the airborne pose: anchoring its
+		# own sole row is what keeps the take-off on the ground and the arc above it, rather than
+		# 139 px under the sand as the old centre-offset placement did.
+		&"walk": 573.0 / 620.0,
+		&"crouch": 901.0 / 1024.0,
+		&"guard_entry": 491.0 / 512.0,
+		&"block": 492.0 / 512.0,
+		&"guard_recovery": 491.0 / 512.0,
+		&"sparta_startup": 491.0 / 512.0,
+		&"sparta_active": 490.0 / 512.0,
+		&"sparta_recovery": 488.0 / 512.0,
+		&"skank": 495.0 / 512.0,
+		&"open_slap": 512.0 / 512.0,
+		&"clarks_kick": 512.0 / 512.0,
+		&"sky_fist": 512.0 / 512.0,
+		&"lean_back": 512.0 / 512.0,
+		&"palm_shove": 509.0 / 512.0,
+		&"jump": 853.0 / 1024.0,
+		&"launched": 741.0 / 1024.0,
+		&"tumble": 913.0 / 1024.0,
 	},
 	&"lickshot": {
 		&"idle": 511.0 / 512.0, &"jump": 511.0 / 512.0, &"crouch": 511.0 / 512.0,

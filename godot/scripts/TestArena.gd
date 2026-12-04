@@ -183,10 +183,10 @@ const PREWARM_OFFSCREEN := Vector2(-4000.0, -4000.0)
 ## owner's, verbatim; the English gloss lives only in CALLOUT_GLOSSES, which is the only
 ## place it belongs.
 ##
-## 2026-11-22: the owner's 31-entry Jamaican Patois proverbs & expressions collection is
-## wired here. PATWA_COLLECTION is the canonical list (22 in-match lines + the 9 match-intro
-## proverbs below); the headless checks assert every entry resolves to a gloss and to a live
-## trigger. PROVERB_BANNER rotates the traditional proverbs on the match-intro banner, so a
+## 2026-11-22: the owner's Jamaican Patois proverbs & expressions collection is wired here.
+## PATWA_COLLECTION is the canonical list (22 in-match lines + the 9 match-intro proverbs, and
+## since PART XVII P5 the 16 gameplay-specific face-off / Dead lines, 47 in all); the headless
+## checks assert every entry resolves to a gloss and to a live trigger. PROVERB_BANNER rotates the traditional proverbs on the match-intro banner, so a
 ## clash opens on a different piece of yard wisdom every match.
 const CALLOUT_GLOSSES := {
 	"TUMP OUT HIM TEET!": "(Translation: Knock out his teeth!)",
@@ -226,9 +226,57 @@ const CALLOUT_GLOSSES := {
 	"WHEEL AND COME AGAIN!": "(Translation: Rewind the track — rematch!)",
 	"POPPYSHOW!": "(Translation: Show-off! / Clown!)",
 	"YUH TOO BOD MINE!!": "(Translation: You're way too jealous!)",
+	# PART XVII P5 (2026-12-04): the owner's sixteen gameplay-specific lines, verbatim.
+	# Pre-round face-off and taunts.
+	"Don’t ramp wid mi.": "(Translation: Don’t play with me.)",
+	"Know yuhself.": "(Translation: Know your place.)",
+	"Yuh see a casket weh yuh like?": "(Translation: Do you see a casket that you like?)",
+	"If yuh think yuh bad…": "(Translation: If you think you’re bad…)",
+	"Mek a spit catch mi.": "(Translation: I dare you to spit on me, even by accident.)",
+	"Yuh know weh mi come from?": "(Translation: Do you know where I’m from?)",
+	"Mi tek something lick yuh inna yuh face.": "(Translation: I’ll take something and hit you in your face with it.)",
+	"Stop talk and do it.": "(Translation: Stop talking and do it.)",
+	# Dead: K.O. and crowd reactions.
+	"Dem bowl him out!": "(Translation: Cricket joke. They got him out. His innings is over.)",
+	"Him sun set.": "(Translation: His life came to an end.)",
+	"Him play a number three.": "(Translation: Cash Pot joke. Number three means “Dead.”)",
+	"Him gone a shut-eye country.": "(Translation: He’s gone to the land of eternal sleep.)",
+	"Him cross over.": "(Translation: He passed away.)",
+	"Him time come.": "(Translation: His time came.)",
+	"Dem pack him up.": "(Translation: They finished him off.)",
+	"Him dead like dog.": "(Translation: He’s dead, said bluntly for comic effect.)",
 }
 
-## The 31-entry owner collection: 22 in-match lines plus the 9 match-intro proverbs.
+## PART XVII P5: the two owner favourites, in the order they lead the Dead pool, with the
+## delivery notes he wrote for them. Notes are data like the gloss — never spoken, never
+## substituted for the line. The "HIM DUN!" pause they describe is for the crowd channel to
+## perform once the voice set exists.
+const CALLOUT_NOTES := {
+	"Dem bowl him out!": "FAVOURITE · Cricket joke. Shout it like an excited cricket spectator; optional crowd reaction after \"HIM DUN!\" with a brief pause before the crowd line so the joke has room to land.",
+	"Him sun set.": "FAVOURITE · Say it quietly, with a straight face; optional crowd reaction after \"HIM DUN!\" with a brief pause before the crowd line so the joke has room to land.",
+}
+
+## The older generic proverbs. They keep their place in the collection and in their pools,
+## but a pool draw that lands on one is passed over unless `PROVERB_WEIGHT` draws have gone by,
+## so the gameplay-specific lines (face-off, Dead, hype, parry) lead a real match.
+const PROVERB_LINES: Array[String] = [
+	"WHO CYAAN HEAR, MUS FEEL",
+	"COCK MOUTH KILL COCK",
+	"SAME KNIFE TICK DI SHEEP, TICK DI GOAT",
+	"WEN YUH A DIG HOLE, DIG TWO",
+	"YUH NUH FI EAT HOT RICE",
+	"NUH WAIT TILL DRUM BEAT BEFORE YUH GRINE YUH AXE",
+	"NUH PUT YUH SELF IN A BARREL WHEN MATCHBOX CAN HOL YUH",
+	"NOBODY NEVA KICK DEAD DAWG",
+]
+const PROVERB_WEIGHT := 3
+## The match-intro banner still opens a clash on yard wisdom, but only every third match now.
+const PROVERB_BANNER_EVERY := 3
+var _proverb_skip := 0
+var _proverb_matches := 0
+
+## The owner collection: 22 in-match lines, the 9 match-intro proverbs, and the 16 face-off /
+## Dead lines added in PART XVII P5 — 47 entries.
 const PATWA_COLLECTION := [
 	"WHO CYAAN HEAR, MUS FEEL",
 	"COCK MOUTH KILL COCK",
@@ -261,6 +309,23 @@ const PATWA_COLLECTION := [
 	"IF YUH WANT GOOD, YUH NOSE HAFFI RUN",
 	"SEE AND BLIND, HEAR AND DEAF",
 	"WHEN PUSS BELLY FULL, HIM SEH RAT BATTY BITTER",
+	# PART XVII P5: the owner's sixteen gameplay-specific lines (8 face-off, 8 Dead).
+	"Don’t ramp wid mi.",
+	"Know yuhself.",
+	"Yuh see a casket weh yuh like?",
+	"If yuh think yuh bad…",
+	"Mek a spit catch mi.",
+	"Yuh know weh mi come from?",
+	"Mi tek something lick yuh inna yuh face.",
+	"Stop talk and do it.",
+	"Dem bowl him out!",
+	"Him sun set.",
+	"Him play a number three.",
+	"Him gone a shut-eye country.",
+	"Him cross over.",
+	"Him time come.",
+	"Dem pack him up.",
+	"Him dead like dog.",
 ]
 
 const CALLOUTS := {
@@ -313,6 +378,28 @@ const CALLOUTS := {
 	],
 	&"wash_belly": [
 		"WASH-BELLY",
+	],
+	# PART XVII P5: the two new gameplay-specific pools. The face-off pool opens every round;
+	# the Dead pool answers a K.O. The two owner favourites lead the Dead pool, in his order.
+	&"faceoff": [
+		"Don’t ramp wid mi.",
+		"Know yuhself.",
+		"Yuh see a casket weh yuh like?",
+		"If yuh think yuh bad…",
+		"Mek a spit catch mi.",
+		"Yuh know weh mi come from?",
+		"Mi tek something lick yuh inna yuh face.",
+		"Stop talk and do it.",
+	],
+	&"ko": [
+		"Dem bowl him out!",
+		"Him sun set.",
+		"Him play a number three.",
+		"Him gone a shut-eye country.",
+		"Him cross over.",
+		"Him time come.",
+		"Dem pack him up.",
+		"Him dead like dog.",
 	],
 }
 
@@ -1171,6 +1258,8 @@ func speaker_box_count() -> int:
 ## A fighter entering KO: the dramatic arcade drop (fired once per K.O.).
 func _on_fighter_died() -> void:
 	Sfx.play(&"ko")
+	# PART XVII P5: the Dead pool answers the K.O. One of the owner's two favourites leads it.
+	_announce_callout(&"ko")
 	if SoundClash != null:
 		SoundClash.on_ko()
 	if arena3d != null:
@@ -1265,11 +1354,24 @@ func _on_comic_hype_surge(_seconds: float, fighter: BaseFighter) -> void:
 
 ## Advance one trigger's callout pool and show the next line. Returns false when subtitles
 ## are off or the HUD pill is still cooling down, so a burst can never stack pills.
+##
+## PART XVII P5: a draw that lands on one of the older generic proverbs is passed over unless
+## `PROVERB_WEIGHT` draws have already gone by, so a real match leads with the
+## gameplay-specific lines. The pool order, the glosses and the entries themselves are
+## untouched — only how often a proverb is allowed to land.
 func _announce_callout(kind: StringName) -> bool:
 	var pool: Array = CALLOUTS.get(kind, [])
 	if pool.is_empty():
 		return false
 	var index := int(_callout_cursor.get(kind, 0)) % pool.size()
+	var steps := 0
+	while PROVERB_LINES.has(String(pool[index])) and _proverb_skip + 1 < PROVERB_WEIGHT \
+			and steps < pool.size():
+		_proverb_skip += 1
+		index = (index + 1) % pool.size()
+		steps += 1
+	if PROVERB_LINES.has(String(pool[index])):
+		_proverb_skip = 0
 	_callout_cursor[kind] = index + 1
 	var phrase := String(pool[index])
 	return hud.announce_subtitle(phrase, String(CALLOUT_GLOSSES.get(phrase, "")))
@@ -1835,9 +1937,14 @@ func _on_round_started(round_index: int) -> void:
 		SoundClash.play_round_start()
 	if arena3d != null:
 		arena3d.pulse_speakers(1.6)
-	# Match intro (round 1 only): the rotating Patois wisdom banner, with the V-key gloss.
+	# PART XVII P5: every round opens on one of the owner's face-off lines. The older rotating
+	# proverb banner keeps its round-1 slot but only opens every third match, so the yard's
+	# wisdom is still there without crowding out the lines written for the fight itself.
+	_announce_callout(&"faceoff")
 	if round_index == 0:
-		_show_match_proverb()
+		_proverb_matches += 1
+		if _proverb_matches % PROVERB_BANNER_EVERY == 1:
+			_show_match_proverb()
 	# QA-only K hook: re-armed on every round start, and only when `&qa_k=1` was present.
 	_qa_k_delay = QA_K_DELAY if _qa_k else -1.0
 	_qa_k_hold = -1

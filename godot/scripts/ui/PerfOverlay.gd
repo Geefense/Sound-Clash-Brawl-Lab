@@ -11,7 +11,12 @@ extends CanvasLayer
 ## The same figures are mirrored into `window.SC_PERF` in the Web build so a capture harness can
 ## read them without OCR.
 
-const REFRESH := 0.25
+## PART XVII P1 (2026-12-04): twice a second instead of four times. The overlay used to rebuild
+## six formatted Strings and hand the whole payload — events and slow-frame list included — to
+## `JavaScriptBridge.eval` four times a second, which on a Chromebook is a synchronous JS call
+## plus a JSON parse in the middle of the render loop. The readout is just as readable at 2 Hz
+## and costs half the work, and `_publish()` now sends only what a capture harness reads.
+const REFRESH := 0.5
 const SHOWN_EVENTS := 7
 
 var label: Label = null
@@ -83,6 +88,11 @@ func _rebuild() -> void:
 
 
 ## Mirror the readout into the page for a capture harness: no OCR, no guessing at pixels.
+## The first-use list rides on `window.SC_BOOT` (published once, by TestArena), so it is not
+## re-stringified here. Unchanged text is not re-published at all.
+var _published := ""
+
+
 func _publish() -> void:
 	if not OS.has_feature("web"):
 		return
@@ -95,7 +105,9 @@ func _publish() -> void:
 		"frames": PerfProbe.frames(),
 		"over_33": PerfProbe.over_33(),
 		"over_50": PerfProbe.over_50(),
-		"events": PerfProbe.events(),
-		"slow": PerfProbe.slow(),
 	}
-	JavaScriptBridge.eval("window.SC_PERF=%s" % JSON.stringify(payload), true)
+	var body := JSON.stringify(payload)
+	if body == _published:
+		return
+	_published = body
+	JavaScriptBridge.eval("window.SC_PERF=%s" % body, true)

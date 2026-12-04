@@ -1511,9 +1511,11 @@ func _run() -> void:
 			and String(arena.CALLOUT_GLOSSES["POPPYSHOW!"]).contains("Show-off"),
 		"each new callout keeps a separate English gloss")
 
-	# ---- 31-entry Jamaican Patois proverbs & expressions (AGENTS.md §8) ------
+	# ---- the Jamaican Patois proverbs & expressions collection (AGENTS.md §8) ------
+	# 31 owner entries from 2026-11-22 plus the 16 gameplay-specific face-off / Dead lines the
+	# owner supplied for PART XVII P5.
 	var collection: Array = arena.PATWA_COLLECTION
-	_check(collection.size() == 31, "the Patois collection carries all 31 entries",
+	_check(collection.size() == 47, "the Patois collection carries all 47 entries",
 		"%d" % collection.size())
 	var patwa_seen := {}
 	var patwa_duplicates := []

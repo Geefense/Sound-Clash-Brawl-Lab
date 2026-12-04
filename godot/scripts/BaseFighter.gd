@@ -629,9 +629,10 @@ func apply_match_2d_art() -> bool:
 		frames.add_frame(anim, tex, 1.0)
 		anim_offset[anim] = art["offset"]
 		anim_scale[String(anim)] = float(art["scale"])
-		# The legacy files are imported at full size (`size_limit=0`), so the cap ratio is 1.0
-		# and the pack offsets above are used as written.
-		anim_source_max[String(anim)] = float(tex.get_width())
+		# The drawing's authored longest side (1536), NOT the imported texture's width: since
+		# PART XVII P1 these five import at `size_limit=768`, and writing 768 here would make
+		# the cap ratio 1.0 and draw every reaction at half size.
+		anim_source_max[String(anim)] = float(art.get("source_max", tex.get_width()))
 	sprite.sprite_frames = frames
 	match_2d_art = true
 	# The K chain caches its own copy of the sheet; drop it so the crisp sheet is the one it

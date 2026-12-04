@@ -68,20 +68,30 @@ const FIGHTERS := [&"feedback", &"lickshot", &"young_selecta"]
 ## a const state-name table the `&perf=1` attribution reads, and the record of C1's approved
 ## idle in the roster. `git diff db9fc22 --stat` on the pair is 11 inserted lines and no
 ## deletions, so no offset, scale, frame count or timing table moved.
+## PART XVII P5 (2026-12-04) re-pin. The two diffs, both presentation and both required by the
+## owner's overnight brief:
+##   * `BaseFighter.apply_match_2d_art()` now writes `source_max` (the drawing's authored 1536)
+##     into `anim_source_max` instead of the imported texture's width, because PART XVII P1
+##     imports four legacy reaction drawings at `size_limit=768` and the cap compensation has to
+##     describe the drawing, not the import. One expression; no frame table, damage, hitstun,
+##     hitstop, knockback, rect or timing value moved.
+##   * the Patois dictionary gained the owner's sixteen approved face-off / Dead lines (47
+##     collection entries, 46 pool entries), verbatim, with their glosses and delivery notes.
+## Every combat number is still asserted directly by the other suites.
 const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
-		"51044654ab34dc7082014642ab48e999304fc0fb98d49c8974bd2aa3852c26e8",
+		"0a3db9ef692891cd4d1746c8fe1bd39810ed233e5aea2593dbde975698f08956",
 	"res://scripts/fighters/FighterRoster.gd":
 		"b2715a1809fe442f37551146ca005fdd1105ccbfa6269a61006b07c20d730d51",
 }
-## The owner's 31-entry Patois collection (`TestArena.PATWA_COLLECTION`) plus the per-trigger
+## The owner's Patois collection (`TestArena.PATWA_COLLECTION`, 47 entries) plus the per-trigger
 ## callout pools and their English glosses. This is the dictionary PART D must not touch:
 ## the comic SFX text lives in its own script and is not allowed to edit, reorder or extend
 ## any of it. The hash is of the canonical text built in `_audit_patois()`; it is baked from
 ## the committed file, so a spelling change, a reorder or an added entry fails here.
-const PATOIS_ENTRIES := 31
-const PATOIS_CALLOUTS := 30
-const PATOIS_SHA := "883141ae0e1da970cb71663993e5d43d51284d713d378b864eb00207f5386ce6"
+const PATOIS_ENTRIES := 47
+const PATOIS_CALLOUTS := 46
+const PATOIS_SHA := "ff0f023602269e4435e6c39e82c9f6c5c2b7d6dfdacb03602713a4fd4902ddfc"
 const PIN_TOLERANCE := 0.01
 const FACING_TOLERANCE_DEG := 5.0
 ## The shipped combat frame data, frozen: `[startup, active, recovery, damage, hitbox y]`.
@@ -201,7 +211,7 @@ func _audit_patois() -> void:
 		"the Patois dictionary still holds its entries verbatim",
 		"%d collection, %d callouts" % [collection.size(), entries.size()])
 	_check(sha == PATOIS_SHA,
-		"the 31-entry Patois dictionary is byte-for-byte unchanged", "sha256 %s" % sha)
+		"the 47-entry Patois dictionary is byte-for-byte unchanged", "sha256 %s" % sha)
 
 
 func _sha256_text(text: String) -> String:

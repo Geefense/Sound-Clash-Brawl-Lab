@@ -11689,3 +11689,214 @@ The A2 conclusion is code + probe, not a captured GL trace. A4's pixel-diff requ
 reasoning that excluded files are unreachable (the suites and the signed-out build load identically)
 rather than by a per-frame image diff, which this VM cannot produce reliably. The `&perf=1` ring
 discriminates nothing here because all frames are slow.
+## PART XVII — One locked metres-per-pixel, a smaller download, the meter outline back and the owner's sixteen lines (2026-12-04, `preview/sprite-test`)
+
+**The brief.** Overnight, autonomous, on `preview/sprite-test` only: stop the complete WebGL2 freezes
+the owner hit on a Chromebook at `?shot=night_painted` and `?shot=night_painted&perf=1`, cut the
+`.pck` and the decoded VRAM, lock **one** metres-per-pixel per fighter so no pose balloons or shrinks,
+fix Feedback's `BOX`/`W`/`C` and both lying `KO` poses, audit L!ckshot's idle and walk on a contact
+sheet, put the dark outline back around both energy meters, and fold sixteen approved Patois lines
+into the library while the older generic proverbs step back. No hitbox, hurtbox, attack rect, damage,
+hitstun, hitstop, spacing, `BOX` timing (3222 = 9/4/18, contact tick 9), L kick, J, lighting, camera,
+stage, Night plate or Character Select value was to move, no source file was to leave git, and no
+Patois *sound-effect* word was to change.
+
+### A1. The freeze
+
+Three separate costs met in the same boot, and only one of them was a rendering loop:
+
+1. **The warm pass bulk-uploaded 46 MB of texture in a handful of frames.** `warm_drawings()` walked
+   every match drawing to force the first-use upload and shader compile, yielding one frame every
+   **four** uploads. Five 1536×1024 drawings and three 1024×1536 `BOX` portraits are 6.00 MB each in
+   RGBA8, so a single frame could push 24 MB through the driver and compile a material variant on
+   top of it. That is long enough for a Chromebook's compositor to decide the tab has hung — and once
+   it stops compositing, the `LOADING` overlay stops drawing too, which is exactly the "completely
+   frozen, nothing repaints" the owner described. It now yields **one upload per frame**.
+2. **129.4 MB of decoded alpha textures** is a real per-tab WebGL budget problem on a 4 GB Chromebook,
+   and it was the part of the boot nobody had measured before PART XVI. A1's cut is below.
+3. `PerfOverlay` was rebuilding a payload every **0.25 s** and publishing it to `window.SC_PERF`
+   whether or not anything changed — on the `&perf=1` shot it kept a second full DOM write path busy
+   during exactly the frames the freeze happened in. It now refreshes at **0.5 s** and the publish is
+   change-gated (`_published`), and the per-event `events` / `slow` arrays it used to ship on every
+   tick now live only on the one-shot `SC_BOOT` payload.
+
+What did **not** change: no drawing was removed from the bake, no shader was rewritten, no render
+path was switched, and nothing about the stage, camera or lighting moved.
+
+### A2. Sizes, before and after
+
+| | before (`8a0434f`) | after | change |
+| --- | --- | --- | --- |
+| local Web Preview `.pck` | 87,683,196 B | **87,241,436 B** | −441,760 B (−0.50%) |
+| 2D-match decoded textures | 87 textures, 129.41 MB | **87 textures, 111.41 MB** | −18.00 MB (−13.9%) |
+| the oversized non-BOX 1536×1024 group | 30.00 MB (5 drawings) | **12.07 MB** | −60.0% |
+
+**The five non-BOX 1536×1024 drawings** are `legacy_feedback/night_grade`'s idle and the four graded
+reactions. Four of them (`move_hit_dizzy`, `move_hit_gut_punch`, `move_hit_knockout`,
+`move_hit_recoil`) now import at `size_limit=768`, i.e. 768×512, a quarter of the decoded memory, and
+`TestHud`/`Match2DArt` scale them like every other drawing because `FEEDBACK_ART.source_max` describes
+the **authored** 1536 canvas rather than the imported texture. The idle stays at full 1536×1024 on
+purpose: the `BoxDrill`'s measured HURT box and the owner's full-resolution captures are both taken
+from that one drawing, and downscaling it turned the drill's defender rect into `0.00×0.00` (four
+`sprite_stage_check` failures, reproduced and reverted).
+
+**The eight `BOX` drawings were kept at full resolution**, as instructed. They are 46.09 MB — 41% of
+what is left — so the "+50%" the brief asked for is **not reachable** while they stay whole. The
+measured, honest result is −13.9% overall, −60% on the group the brief named. **The remaining lever is
+halving the `BOX` chain** (`size_limit=768` on the five 1536×1024 portrait frames, −34.6 MB, taking the
+match to 76.8 MB / −41%); that would cost crispness in the drawing the owner looks at most, so it is
+deliberately **not** taken here and is the first question for the morning.
+
+`LOADING` on this VM is a software renderer, so a headless timing is not evidence and is not reported
+as one; the honest number is the boot line the deployed build prints, which is noted in the report to
+the owner rather than asserted here.
+
+### A3. The export-exclusion audit — nothing qualified
+
+Two things had to be measured before anything could be excluded, and both changed the answer:
+
+* **The preset's `exclude_filter` cannot exclude a dependency.** Both presets already list
+  `assets/sprites/legacy_feedback/*`, `scenes/SpriteStageTest.tscn` and `scripts/sprite_test/*`, yet
+  all of them are in the exported `.pck` — because `Match2DArt` preloads the drawings and
+  `TestArena` loads the drill scene, and Godot always packs a dependency. Excluding them is
+  therefore not a decision at all: the Web build would lose the 2D match's own art.
+* `qa/*` *is* listed in the filter and still appeared in the `.pck` as **73 path entries**. They cost
+  only **3.7 KB** — the data was never packed, just the strings — but the exact Godot mechanism
+  for "never look in here" is a `.gdignore`, so `godot/qa/.gdignore` now exists. Every QA capture is
+  documentation; none can ever ship, including the 1.48 MB review sheet this pass adds.
+* `feedback/aligned/*.png` is the 3D pass's own pack and is loaded by `Match2DArt` and the roster.
+* every `props/*` model is loaded by `PropLoader` from the stage's prop list, and `FighterProps`
+  adds the per-fighter clusters; none of them is unreferenced.
+* **there is no duplicate `move_hit_*` outside `legacy_feedback/night_grade`.** The ~26 MB the brief
+  expects to reclaim is the *graded* copy of drawings the plain copy also needs, so removing either
+  side changes what is drawn.
+
+So no *art* exclusion qualified, and the `.pck` shrink comes from the import caps instead. That is
+the useful result: the `.pck` is 87 MB of mostly-2D art plus 3D props, the 2D art is what the caps
+touch, and the only other lever left is the `BOX` reserve costed below.
+
+### B. One locked metres-per-pixel per fighter
+
+`Match2DArt` now owns the scale: `LOCKED_PX_PER_M` (Feedback **488 px / 1.542 m**, L!ckshot
+**511 px / 1.542 m**, both measured from the standing idle's alpha at the 0.22 threshold) and a
+per-sheet `SHEET_ZOOM` that records what zoom each *sheet* was authored at — never a per-pose fit:
+
+| sheet | authored | `SHEET_ZOOM` |
+| --- | --- | --- |
+| Feedback `box_chain_0..2` | 1204 px stride | 1204/488 = 2.467 |
+| Feedback `box_chain_3` | 1156 px | 1156/488 |
+| Feedback `box_chain_4` | 1182 px | 1182/488 |
+| L!ckshot `skank` | 357 px | 357/511 |
+| L!ckshot `hitstun`/`launched`/`tumble` | 403 px | 403/511 |
+| L!ckshot `knockdown`/`ko` | ground sheet ≈172 px/m | 172/(511/1.542) |
+
+`FighterBillboard3D._refresh_match_2d()` therefore computes its pixel size from the locked
+`px_per_metre()` times that sheet zoom with the model height fixed at `MATCH_2D_HEIGHT`, and the old
+per-`AnimK` re-fit survives only as the fallback for a key with no lock at all. `STANDING_BODY_PX` /
+`uses_standing_basis()` / `standing_body_px()` are gone.
+
+**Every drawing is seated by its own measured sole row.** The table in `sole_row()` covers the poses
+the match shows most; anything it does not list (a grab reach, L!ckshot's ground `KO`, a tumble) would
+otherwise keep an authored offset that was calibrated for the *old* per-animation scale — and at the
+locked scale that offset is meaningless, which is exactly how a grab and L!ckshot's `KO` ended up
+hanging more than a metre in the air during this pass. `sole_row_for()` measures the alpha bottom of
+any unlisted drawing, caches it per texture instance, and is warmed once per drawing by
+`warm_drawings()` so no round ever pays for the scan.
+
+**Measured on the live billboard at the locked scale** (`live_match_check`, metres):
+
+| pose | Feedback | L!ckshot |
+| --- | --- | --- |
+| idle | 1.539 | 1.542 |
+| crouch (`C`) | 1.223 | (idle sheet) |
+| jump (`W`) | 1.479 | (idle sheet) |
+| walk | 1.454 | 1.521 |
+| `BOX` (`K`) | 1.54 across all eight frames | — |
+| knockout (`KO`, lying) | **0.904** thick, sole at 0.000 | **0.424** thick, sole at 0.000 |
+| knockdown | 1.223 | 0.913 |
+| hitstun | 1.403 | 1.538 |
+| tumble | 1.270 | 0.888 |
+
+Feedback's `KO` used to be stretched to a standing man's 1.542 m while lying flat; it now lies
+0.90 m thick and ~1.97 m long on the sand. L!ckshot's `KO` was the opposite — a 20 cm toy at the old
+fit — and is now a lying adult at the same scale as his idle. Three new assertions in
+`live_match_check` (`_check_locked_scale`) hold these down: C shorter than idle by more than 0.15 m, W
+within 0.12 m of 1.479, both `KO` drawings under 1.05 m thick with their sole within 6 cm of the sand.
+
+### C. L!ckshot's idle, his walk, and Feedback's walk
+
+**No idle swap was needed and none was made.** `git log --follow lickshot/idle.png` returns exactly
+one commit — `88c7275` "Wire Lickshot's four new poses into the roster and rebuild the Web export",
+§9 item 27, 2026-11-17 — and that drawing is the mic stance the build already wires. There is no
+earlier approved idle in history to go back to, so PART 3's swap condition does not fire; the archive
+holds only the 2026-11-17 portrait placeholder, which was never an idle.
+
+**`godot/qa/lickshot_and_walk_review.png`** (excluded from the `.pck`, regenerate with
+`tools/build_qa_contact_sheet.py`) draws every figure at one shared 250 px/m with its sole on a common
+sand line and a 1.542 m bracket: (A) the wired idle and the archived placeholder, with filenames;
+(B) `walk/01..04.png`; (C) Feedback's wired `walk-four-keys/poses/01_contact_a…04_pass_b` above the
+approved `legacy_feedback/walk_01_contact_a…walk_04_pass_b`.
+
+**The third arm.** Checked at 1:1 and at 2×, there is **no literal third limb** drawn in any of the
+four walk frames. What does read as a phantom hand is the **mic cable loop**, which sits directly
+under the mic hand in 01, 02 and 04, drawn in the same near-black as the glove and about the same size
+as the fist — strongest in `walk_02`. That is the note on the sheet, flagged for the owner's eye
+rather than "fixed", because a re-draw is the owner's call and no timing or rect changes with it.
+
+### D. The energy-meter outline
+
+`TestHud` draws a 2 px near-black ring (`METER_OUTLINE_COLOR = (0.02, 0.015, 0.03, 0.92)`) on
+`plate.grow(2.0)` **before** the gold frame, so the frame's crisp edge stays on top of it and the dark
+line reads as the outer border the LED VU bars used to sit inside. It is a pure draw call: no energy,
+health or beat value is read for a write. `meter_outline(plate)` is exposed as a static so the suite
+can assert the geometry without a renderer — `live_match_check` now checks the 22,22,442×32 plate
+grows to 20,20,446×36 and that the colour is dark, not another bright frame.
+
+### E. The Patois library
+
+`PATWA_COLLECTION` goes **31 → 47 entries**, and the two new pools are the ones the brief named:
+
+* `&"faceoff"` — the eight pre-round face-off and taunt lines, verbatim with their glosses:
+  "Don't ramp wid mi.", "Know yuhself.", "Yuh see a casket weh yuh like?", "If yuh think yuh bad…",
+  "Mek a spit catch mi.", "Yuh know weh mi come from?", "Mi tek something lick yuh inna yuh face.",
+  "Stop talk and do it."
+* `&"ko"` — the eight Dead lines, **the two favourites first and marked**: "Dem bowl him out!" then
+  "Him sun set.", followed by "Him play a number three.", "Him gone a shut-eye country.", "Him cross
+  over.", "Him time come.", "Dem pack him up.", "Him dead like dog." Both favourites carry their
+  delivery note in `CALLOUT_NOTES`: the cricket-spectator shout and the quiet straight face, each with
+  the optional crowd reaction after "HIM DUN!" and a brief pause so the joke has room to land.
+
+**Weighting.** The older generic proverbs no longer compete with a gameplay line: `PROVERB_LINES`
+names them, `PROVERB_WEIGHT := 3` means `_announce_callout` skips a generic proverb while a
+`faceoff`/`ko` pool is the natural trigger, and `PROVERB_BANNER_EVERY := 3` thins the proverbs that
+still appear in the idle banner to one in three. `&"faceoff"` fires once at round start, `&"ko"` on
+`_on_fighter_died`. **Every Patois sound-effect word is untouched** — none of them lives in these
+pools.
+
+### F. Suites, and the re-pins
+
+`live_match_check` **799 / 0** (794 + 3 locked-scale checks + 2 outline checks), `sprite_stage_check`
+**598 / 0**, `facing_audit` **310 / 0**, `animation_feel_audit` **444 / 0**, `headless_roster_check`
+**pass (505)**. Two expectation drifts were repaired against the requested behaviour rather than
+weakened:
+
+* `sprite_stage_check`'s "Night-graded copy at the same canvas" now accepts a copy at the **same**
+  canvas *or exactly half* it, because four graded reactions import at `size_limit=768` (above).
+* `animation_feel_audit` re-pins `BaseFighter.gd` and the Patois blob. Both diffs are the two the
+  brief asked for — `apply_match_2d_art()` writing `source_max` into `anim_source_max` (so an import
+  cap cannot masquerade as a drawing size) and the sixteen new lines — and neither touches a frame
+  table, damage, hitstun, hitstop, knockback, rect or timing value. `PATOIS_ENTRIES` 47,
+  `PATOIS_CALLOUTS` 46, new blob sha.
+* `headless_roster_check`'s collection count moves 31 → 47 for the same reason.
+
+### G. Limitations
+
+* **No GPU in this VM.** The freeze fix is code reasoning plus the suites' warm-pass checks, not a
+  Chromebook capture; the deployed `?shot=night_painted` and `&perf=1` boot is the evidence that
+  matters and is reported to the owner separately.
+* `LOADING` and frame times here are a software renderer's and prove nothing about a Chromebook.
+* The `BOX` reserve means the brief's ">50% decoded VRAM" was not met; the number is −13.9% overall
+  and −60% on the group named, with the next lever costed above and left to the owner.
+* The third-arm reading is a visual judgement from `qa/lickshot_and_walk_review.png`, not a claim
+  that the owner's original report was wrong: the sheet puts all four frames at one scale so the
+  frame they mean can be pointed at.

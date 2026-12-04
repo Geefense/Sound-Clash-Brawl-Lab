@@ -26,16 +26,22 @@ const FEEDBACK_HIT_RECOIL := preload("res://assets/sprites/legacy_feedback/night
 const FEEDBACK_HIT_DIZZY := preload("res://assets/sprites/legacy_feedback/night_grade/move_hit_dizzy.png")
 const FEEDBACK_KO := preload("res://assets/sprites/legacy_feedback/night_grade/move_hit_knockout.png")
 
-## Animation → the full-resolution drawing, its pack offset (`h/2 − sole row`, y down) and
-## its pack scale. The four legacy reaction files are 1536 × 1024, the same canvas as the
-## aligned pack, so they keep the pack's 0.25 scale (the import cap ratio is 1.0 at full
-## resolution and the on-screen size is unchanged).
+## Animation → the drawing, its pack offset (`h/2 − sole row`, y down) and its pack scale.
+## `source_max` is the drawing's AUTHORED longest side (1536), never the imported texture's
+## size: PART XVII P1 imports these five at `size_limit=768` to halve their decoded memory, and
+## the offset/scale compensation has to keep describing the drawing, not the import, or a
+## downscaled frame would be drawn at half its on-screen size.
 const FEEDBACK_ART := {
-	&"idle": {"texture": FEEDBACK_IDLE, "offset": Vector2(0, -388), "scale": 0.25},
-	&"hitstun": {"texture": FEEDBACK_HIT_GUT, "offset": Vector2(0, -349), "scale": 0.25},
-	&"hit_recoil": {"texture": FEEDBACK_HIT_RECOIL, "offset": Vector2(0, -253), "scale": 0.25},
-	&"hit_dizzy": {"texture": FEEDBACK_HIT_DIZZY, "offset": Vector2(0, -412), "scale": 0.25},
-	&"ko": {"texture": FEEDBACK_KO, "offset": Vector2(0, -437), "scale": 0.25},
+	&"idle": {"texture": FEEDBACK_IDLE, "offset": Vector2(0, -388), "scale": 0.25,
+		"source_max": 1536.0},
+	&"hitstun": {"texture": FEEDBACK_HIT_GUT, "offset": Vector2(0, -349), "scale": 0.25,
+		"source_max": 1536.0},
+	&"hit_recoil": {"texture": FEEDBACK_HIT_RECOIL, "offset": Vector2(0, -253), "scale": 0.25,
+		"source_max": 1536.0},
+	&"hit_dizzy": {"texture": FEEDBACK_HIT_DIZZY, "offset": Vector2(0, -412), "scale": 0.25,
+		"source_max": 1536.0},
+	&"ko": {"texture": FEEDBACK_KO, "offset": Vector2(0, -437), "scale": 0.25,
+		"source_max": 1536.0},
 }
 
 # ---- L!ckshot: every frame his roster sheet names, preloaded (33 files) -------------------
@@ -112,34 +118,78 @@ const LICKSHOT_TEXTURES := {
 ## Measured alpha-bottom rows as a fraction of the canvas height. Only grounded drawings are
 ## listed: an airborne or tumbling frame's bottom edge is not a sole, so the billboard keeps
 ## the authored offset for those (see the file header).
-## PART XVI B (2026-12-04) — the body height, in the standing drawing's own pixels, that the
-## 2D match measures 1.542 m against. Every Feedback drawing is then drawn at ONE pixel scale
-## (1.542 m per this many source pixels, corrected for the import cap), so a crouch stays a
-## crouch instead of being re-fitted to the standing height, and every pose keeps its own
-## drawn proportions. Measured from `idle_01.png`'s alpha box at the billboard's 0.22 scissor
-## threshold: rows 410..903 of 1024 = 493 px, of which 488 px are solid enough to draw.
-const STANDING_BODY_PX := {&"feedback": 488.0}
+## PART XVII P2 (2026-12-04) — ONE locked pixel scale per fighter, and it is the only size
+## rule the 2D match has. It used to re-fit every animation to 1.542 m from that animation's
+## own body height (`FighterRoster.pitcher_box_figure_for_anim()` for K, the authored
+## `_anim_base_scale` for everything else), so any pose shorter than the standing drawing was
+## blown up until it was 1.542 m tall: the K pre-contact ballooned, C looked as tall as idle
+## and the KO — a body lying flat — was stretched to a standing man's height.
+##
+## Now metres-per-pixel is measured ONCE, from the standing drawing, and every drawing is
+## drawn at it. A shorter pose stays shorter; a body on the sand keeps its real length.
+##   Feedback: `idle_01.png` draws a 488 px body (alpha box rows 410..903, threshold 0.22);
+##             the 3D body on this arena measures 1.542 m, so 488 px = 1.542 m.
+##   L!ckshot: his `idle.png` draws a 511 px body for the same 1.542 m adult figure.
+const LOCKED_PX_PER_M := {
+	&"feedback": 488.0 / 1.542,
+	&"lickshot": 511.0 / 1.542,
+}
 
-## Which animations take that one standing pixel scale. The neutral, movement and guard poses
-## do; the attack and taunt poses keep the per-animation scale they were authored with, so J,
-## K, L, I and the skank are byte-for-byte the size they are today. Before this table the
-## guard frames were re-fitted to 1.542 m as if they were idle (1.556 m and 1.439 m for the
-## entry and the brace) and the crouch borrowed the idle canvas' scale.
-const STANDING_BASIS_ANIMS: Array[StringName] = [
-	&"idle", &"walk", &"crouch", &"jump",
-	&"guard_entry", &"block", &"guard_recovery",
-]
+## Sheet zoom, for the sheets that were EXPORTED at a different pixel density than the
+## standing one. This is a property of the export — canvas pixels per metre, constant for
+## every frame of that sheet — and never a per-pose fit. Each number is that sheet's own
+## upright figure measured against the standing one:
+##   Feedback's 1024x1536 pitcher family draws the knee lift 1204 px tall, 2.467x the density
+##     of the 1536x1024 sheet the contact and follow-through live on;
+##   L!ckshot's skank sheet fits the whole body in 357 px, his hit-stun/recoil sheet in 403 px,
+##     and the ground sheet he lies on needs ~172 px per metre (a lying body 258 px long over
+##     the 1.50 m it measures on the sand) — the sheet that made his KO read as a toy.
+const SHEET_ZOOM := {
+	&"feedback": {
+		&"box_chain_0": 1204.0 / 488.0,
+		&"box_chain_1": 1204.0 / 488.0,
+		&"box_chain_2": 1204.0 / 488.0,
+		&"box_chain_3": 1156.0 / 488.0,
+		&"box_chain_4": 1182.0 / 488.0,
+	},
+	&"lickshot": {
+		&"skank": 357.0 / 511.0,
+		&"hitstun": 403.0 / 511.0,
+		&"launched": 403.0 / 511.0,
+		&"tumble": 403.0 / 511.0,
+		&"knockdown": 172.0 / (511.0 / 1.542),
+		&"ko": 172.0 / (511.0 / 1.542),
+	},
+}
 
 
-## True when this animation must be drawn at the fighter's one standing pixel scale.
-static func uses_standing_basis(anim: StringName) -> bool:
-	return anim in STANDING_BASIS_ANIMS
+## The locked pixel scale for a fighter's drawing, in that drawing's own native pixels.
+## 0.0 when the fighter has no 2D table (the billboard then keeps the older per-animation
+## scale, which is what the kid's placeholder art still uses).
+static func px_per_metre(key: StringName, anim: StringName) -> float:
+	var base := float(LOCKED_PX_PER_M.get(key, 0.0))
+	if base <= 0.0:
+		return 0.0
+	var zoom: float = float(SHEET_ZOOM.get(key, {}).get(anim, 1.0))
+	return base * zoom
 
 
-## The standing body in that fighter's own pixels, or 0.0 when the fighter has no 2D table
-## (the billboard then keeps the older per-animation scale).
-static func standing_body_px(key: StringName) -> float:
-	return float(STANDING_BODY_PX.get(key, 0.0))
+## Metres per DECODED pixel of one drawing: the locked scale corrected for the import cap, so
+## a texture the importer shrank has the same metres covering proportionally fewer pixels.
+## K's eight drawings are exported at full resolution by contract and their canvases have
+## different longest sides, so their own decoded size is taken as the native size.
+static func metres_per_px(key: StringName, anim: StringName, tex: Texture2D,
+		source_max: float) -> float:
+	var px_per_m := px_per_metre(key, anim)
+	if px_per_m <= 0.0 or tex == null:
+		return 0.0
+	var decoded := float(maxi(tex.get_width(), tex.get_height()))
+	if decoded <= 0.0:
+		return 1.0 / px_per_m
+	var native := source_max
+	if native <= 0.0 or FighterRoster.pitcher_box_index_for_anim(anim) >= 0:
+		native = decoded
+	return native / (px_per_m * decoded)
 
 
 const SOLE := {
@@ -239,6 +289,43 @@ static func decoded_bytes(textures: Array) -> int:
 			continue
 		total += tex.get_width() * tex.get_height() * 4
 	return total
+
+
+## PART XVII P2: the sole row for a drawing that is NOT in the `SOLE` table — a grab, a K.O.
+## that reuses a ground frame, a tumble — measured from the texture's own alpha and cached per
+## texture instance. The table above is still the first answer; this exists because the locked
+## pixel scale replaced the per-animation scale that those drawings' authored offsets were
+## calibrated against, and an unlisted drawing that kept its authored offset now floats (a
+## grab reach and L!ckshot's K.O. both hung more than a metre in the air). The measurement is
+## paid once per drawing by `FighterBillboard3D.warm_drawings()` behind LOADING, or lazily on
+## the first frame that drawing is shown.
+const SOLE_ALPHA := 0.22
+static var _sole_cache: Dictionary = {}
+
+
+static func sole_row_for(key: StringName, anim: StringName, tex: Texture2D) -> float:
+	var known := sole_row(key, anim)
+	if known > 0.0 or tex == null:
+		return known
+	var id := tex.get_instance_id()
+	if _sole_cache.has(id):
+		return float(_sole_cache[id])
+	var h := tex.get_height()
+	var img := tex.get_image()
+	var row := -1.0
+	if img != null and h > 0:
+		var w := img.get_width()
+		var y := img.get_height() - 1
+		while y >= 0 and row < 0.0:
+			var x := 0
+			while x < w:
+				if img.get_pixel(x, y).a >= SOLE_ALPHA:
+					row = float(y) / float(h)
+					break
+				x += 2
+			y -= 1
+	_sole_cache[id] = row
+	return row
 
 
 ## Sole row of a drawing as a fraction of its canvas height, or -1.0 when the drawing is not

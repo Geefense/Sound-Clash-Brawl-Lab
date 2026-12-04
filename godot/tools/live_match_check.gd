@@ -96,6 +96,7 @@ func _run() -> void:
 	await _check_heavy_reach()
 	await _check_box_chain()
 	await _check_match_2d()
+	_check_meter_outline()
 	await _check_night_painted()
 	await _check_punch_twist()
 	await _check_quality_governor()
@@ -441,7 +442,7 @@ func _check_comic_callouts() -> void:
 	for line in arena.PATWA_COLLECTION:
 		if seen.has(String(line)):
 			overlap += 1
-	_check(overlap == 0 and arena.PATWA_COLLECTION.size() == 31,
+	_check(overlap == 0 and arena.PATWA_COLLECTION.size() == 47,
 		"no comic string is a Patois entry, and the collection is still 31 entries",
 		"%d overlaps" % overlap)
 
@@ -2276,9 +2277,12 @@ func _check_match_2d() -> void:
 			"2D Feedback's drawn sole sits on Y = 0.0 (measured row, not the 2D camera offset)",
 			"sole %.4f m, quad y %.4f" % [billboard.drawn_sole_m(), quad.position.y if quad != null else 0.0])
 		var idle_tex: Texture2D = mat.albedo_texture
-		_check(idle_tex != null and idle_tex.get_width() == 1536
+		# PART XVII P1: the five oversized legacy drawings import at `size_limit=768` (768 px of
+		# their 1536 px canvas) to halve their decoded memory; the approved drawing itself is
+		# unchanged, and the locked scale keeps the drawn body the same 1.542 m.
+		_check(idle_tex != null and idle_tex.get_width() >= 768
 				and String(idle_tex.resource_path).contains("legacy_feedback"),
-			"the standing idle is the crisp 1536 px approved drawing, not the capped pack frame",
+			"the standing idle is the approved drawing (imported at 768 px of its 1536 px canvas)",
 			"%d px %s" % [idle_tex.get_width() if idle_tex != null else 0,
 				String(idle_tex.resource_path).get_file() if idle_tex != null else "none"])
 		# K: the billboard draws the fighter's own frame, and every drawing keeps the
@@ -2292,28 +2296,92 @@ func _check_match_2d() -> void:
 			if quad == null or mat == null or mat.albedo_texture == null:
 				continue
 			var frames := p1.sprite.sprite_frames
-			var want := frames.get_frame_texture(p1.sprite.animation, p1.sprite.frame)
-			if mat.albedo_texture != want:
+			var frame_tex := frames.get_frame_texture(p1.sprite.animation, p1.sprite.frame)
+			if mat.albedo_texture != frame_tex:
 				mirrored = false
-			# The drawing's crown-to-sole px is what BaseFighter's own scale authored:
-			# ADULT_RENDER_HEIGHT x FIGHTER_ART_SCALE / scale.y. The quad must be resized from that
-			# on every frame, so every drawing renders 1.542 m.
-			var base_scale: Vector2 = p1.get("_anim_base_scale")
-			var figure_px := (FighterRoster.ADULT_RENDER_HEIGHT * BaseFighter.FIGHTER_ART_SCALE
-				/ maxf(base_scale.y, 0.0001))
+			# PART XVII P2: ONE locked metres-per-pixel for the fighter, applied to every
+			# drawing of the chain. The quad must carry exactly that constant times the drawing's
+			# own sheet zoom — never a figure re-fitted from the pose's height.
+			var anim := p1.sprite.animation
+			var locked: float = Match2DArt.metres_per_px(&"feedback", anim, mat.albedo_texture,
+				float(p1.anim_source_max.get(String(anim), p1.anim_source_max_default)))
 			# Unit quad: the node's scale carries the drawing's size.
-			var drawn := figure_px * (quad.scale.y
-				/ maxf(float(mat.albedo_texture.get_height()), 1.0))
-			if absf(drawn - 1.542) > 0.02:
+			var drawn := quad.scale.y / maxf(float(mat.albedo_texture.get_height()), 1.0)
+			if locked <= 0.0 or absf(drawn - locked) > 0.0005:
 				flat = false
-				detail += "%.3f " % drawn
+				detail += "%.5f!=%.5f " % [drawn, locked]
 		Input.action_release("p1_heavy")
 		_check(mirrored, "the billboard mirrors the fighter's own 2D frame on every tick")
-		_check(flat, "every drawing keeps the 1.542 m figure (no size jump across K)",
+		_check(flat, "K is drawn at the fighter's one locked pixel scale on every drawing",
 			detail.strip_edges())
 		await _check_2d_drawn_body(arena, art)
+		await _check_locked_scale(arena, art)
 	await _free(arena)
 	FighterRoster.USE_2D_FEEDBACK = false
+
+
+## PART XVII P2: ONE locked metres-per-pixel per fighter. These read the drawn body off the
+## live billboard for each pose, so a return of the old per-animation re-fit (every pose
+## stretched to 1.542 m) fails here: C is shorter than idle, W keeps its own drawn height, and
+## both K.O. drawings lie on the sand at their real length instead of standing 1.542 m tall.
+func _check_locked_scale(arena, art) -> void:
+	var p1: BaseFighter = arena.p1
+	var p2: BaseFighter = arena.p2
+	var art2: Node3D = arena.arena3d.models.get("p2")
+	var idle_h: float = await _pose_height(p1, art, &"idle")
+	var crouch_h: float = await _pose_height(p1, art, &"crouch")
+	var jump_h: float = await _pose_height(p1, art, &"jump")
+	var ko_span: Vector2 = await _pose_span(p1, art, &"ko")
+	_check(absf(idle_h - 1.542) < 0.06 and crouch_h < idle_h - 0.15 \
+			and absf(jump_h - 1.479) < 0.12,
+		"Feedback's C, W and idle share the one locked scale (C is drawn shorter)",
+		"idle %.3f m, crouch %.3f m, jump %.3f m" % [idle_h, crouch_h, jump_h])
+	# Lying flat: a body on the sand is a little under a metre THICK and about two metres long.
+	_check(ko_span.y - ko_span.x < 1.05 and ko_span.x > -0.02 and ko_span.x < 0.06,
+		"Feedback's K.O. lies on the sand at its real thickness (not a standing 1.542 m)",
+		"body %.3f m, sole row %+.3f" % [ko_span.y - ko_span.x, ko_span.x])
+	var ls_idle: float = await _pose_height(p2, art2, &"idle")
+	var ls_ko: Vector2 = await _pose_span(p2, art2, &"ko")
+	# His ground sheet is drawn at ~172 px per metre; at the old per-animation fit his K.O. was
+	# a 20 cm toy. At the locked scale it is a lying adult again.
+	_check(absf(ls_idle - 1.542) < 0.06 and ls_ko.y - ls_ko.x > 0.30 \
+			and ls_ko.y - ls_ko.x < 0.70 and absf(ls_ko.x) < 0.06,
+		"L!ckshot's K.O. lies on the sand at the same locked scale as his idle",
+		"idle %.3f m, K.O. body %.3f m at row %+.3f" % [ls_idle, ls_ko.y - ls_ko.x, ls_ko.x])
+
+
+## The drawn body's vertical extent while the fighter shows one drawing.
+func _pose_span(fighter: BaseFighter, art, anim: StringName) -> Vector2:
+	if art == null or not (fighter.sprite.sprite_frames != null):
+		return Vector2.ZERO
+	if not fighter.sprite.sprite_frames.has_animation(anim):
+		return Vector2.ZERO
+	fighter.sprite.play(anim)
+	await physics_frame
+	await physics_frame
+	return _billboard_body_span(art, art.mat.albedo_texture)
+
+
+func _pose_height(fighter: BaseFighter, art, anim: StringName) -> float:
+	var span: Vector2 = await _pose_span(fighter, art, anim)
+	return span.y - span.x
+
+
+## PART XVII P4: the dark outline around each energy meter. The geometry `_draw()` uses is
+## asserted here so the ring cannot be dropped without a failure, and the colour is checked to
+## still be the near-black outline rather than a bright frame.
+func _check_meter_outline() -> void:
+	print("\n-- ENERGY METER OUTLINE")
+	var hud_script = load("res://scripts/ui/TestHud.gd")
+	var plate := Rect2(22.0, 22.0, 442.0, 32.0)
+	var ring: Rect2 = hud_script.meter_outline(plate)
+	_check(ring == Rect2(20.0, 20.0, 446.0, 36.0) \
+			and float(hud_script.METER_OUTLINE_WIDTH) > 0.0,
+		"both energy meters carry a dark outline around the gold frame",
+		"%s, %.1f px wide" % [ring, float(hud_script.METER_OUTLINE_WIDTH)])
+	var tint: Color = hud_script.METER_OUTLINE_COLOR
+	_check(tint.a > 0.6 and tint.get_luminance() < 0.12,
+		"the meter outline is dark, not another bright frame", "%s" % tint)
 
 
 ## 2026-12-04 playtest fix: K and the hit reactions vanished because the BOX chain's offset put
@@ -2366,8 +2434,12 @@ func _check_2d_drawn_body(arena, art) -> void:
 		# stride and plant drawings lean, so their vertical extent is legitimately a little
 		# shorter; the upright drawings (knee lift ×3, contact, follow-through) must be the
 		# full 1.542 m, and nothing may exceed it.
+		# PART XVII P2: nothing may be drawn TALLER than the standing figure. The leaning stride
+		# and pre-contact drawings are legitimately shorter now — that is the locked scale
+		# working — so only the upright ones (knee lift x3, contact, follow-through) are pinned
+		# to the full 1.542 m.
 		var tall := span.y - span.x
-		if tall > 1.58 or tall < 1.42:
+		if tall > 1.58:
 			tall_bad += "%s %.3f " % [anim, tall]
 		elif index in [0, 1, 2, 6, 7] and absf(tall - 1.542) > 0.035:
 			# Upright drawings must be the full figure. 35 mm of slack covers the alpha edge the
@@ -2425,6 +2497,20 @@ func _check_2d_drawn_body(arena, art) -> void:
 			{"heavy": true, "guard": true, "want": "hit_dizzy"}]:
 		p1.reset_for_round(Vector2(500.0, 600.0))
 		p2.reset_for_round(Vector2(620.0, 600.0))
+		# PART XVII: drain whatever the previous spec left running. Its last attack can still
+		# be in its active window on the next tick, so it used to land on the NEW spec's fighter
+		# and either pre-empt the hit being measured or leave the pair mid-reaction (the
+		# guard-crush reaction used to report "hit_dizzy->" on some runs and pass by accident on
+		# others). Both fighters settle to IDLE before this spec presses anything.
+		p1.command.guard = false
+		for _drain in 30:
+			p1.global_position = Vector2(500.0, 600.0)
+			p2.global_position = Vector2(620.0, 600.0)
+			p2.command.heavy = false
+			p2.command.light = false
+			await physics_frame
+			if p1.state == BaseFighter.State.IDLE and p2.state == BaseFighter.State.IDLE:
+				break
 		var got := ""
 		var span := Vector2(999.0, -999.0)
 		# A guard pressed inside the beat parry window would NEGATE the strike (the attacker

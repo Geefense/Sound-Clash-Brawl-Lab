@@ -166,46 +166,40 @@ func _refresh(force: bool) -> void:
 	_texture = texture
 
 
-## The 2D illustrated fighter: the drawn sole on y 0, every frame the same on-screen figure.
-## Both numbers come from the fighter's own 2D transform, not from new art:
+## The 2D illustrated fighter: the drawn sole on y 0, every drawing at the fighter's ONE
+## locked pixel scale. Both numbers come from the fighter's own 2D transform, not from new art:
 ##   the offset is copied from the 2D sprite, so the sole lands exactly where the 2D sprite
 ##   puts it (with y negated: the 2D sprite is y-down, this plane is y-up);
-##   figure px = ADULT_RENDER_HEIGHT × FIGHTER_ART_SCALE / scale.y — the 151 px figure every
-##   BaseFighter animation is authored to draw at, the 8-drawing pitcher chain included — so no
-##   drawing is bigger or smaller than the one before it and the whole body matches the 1.542 m
-##   `FighterModel3D` measures on the real TestArena.
+##   metres per pixel = `Match2DArt.LOCKED_PX_PER_M` (1.542 m over the standing drawing's own
+##   body pixels) times that sheet's export zoom, corrected for the import cap. It is measured
+##   once from the standing drawing and is the same for every pose, so the body matches the
+##   1.542 m `FighterModel3D` measures on the real TestArena while a crouch, a jump, a K lean
+##   frame or a body lying on the sand keeps its own drawn proportions.
 func _refresh_match_2d() -> void:
 	var anim := fighter.sprite.animation
-	# K's eight drawings have different canvases (1024 × 1536, 1264 × 848, 1536 × 1024) and
-	# each one's crown-to-sole height is authored in the roster table. Taking the figure from
-	# that table — not from whatever scale the sprite happens to carry this tick — is what
-	# keeps the pitcher's body exactly 1.542 m from the knee lift to the follow-through.
-	var figure := FighterRoster.pitcher_box_figure_for_anim(anim)
-	if figure <= 0.0:
-		# PART XVI B: one pixel scale for the whole fighter, measured against the standing
-		# drawing, so a crouch is drawn shorter instead of being re-fitted to 1.542 m. `cap`
-		# converts the standing body's own pixels into the decoded texture's pixels, which is
-		# the same ratio BaseFighter applies to `ANIM_SCALE`.
-		var standing := Match2DArt.standing_body_px(fighter.fighter_key)
-		if standing > 0.0 and Match2DArt.uses_standing_basis(anim):
-			var decoded := float(maxi(mat.albedo_texture.get_width(), mat.albedo_texture.get_height()))
-			var cap := 1.0
-			if decoded > 0.0:
-				var source_max: float = float(fighter.anim_source_max.get(String(anim),
-						fighter.anim_source_max_default))
-				cap = maxf(source_max / decoded, 0.01)
-			figure = standing / cap
-		else:
-			var scale := fighter.get("_anim_base_scale") as Vector2
-			if scale == null or scale.y <= 0.0:
-				scale = fighter.sprite.scale
-			figure = FighterRoster.ADULT_RENDER_HEIGHT * FIGHTER_ART_SCALE / maxf(scale.y, 0.0001)
 	model_height = MATCH_2D_HEIGHT
-	_pixel_size = MATCH_2D_HEIGHT / maxf(figure, 1.0)
+	# PART XVII P2: ONE locked metres-per-pixel for the whole fighter, applied to every
+	# drawing. Nothing here reads the pose's own height any more — no `pitcher_box_figure_`, no
+	# `_anim_base_scale` re-fit — so K's lean frames are shorter than its upright ones, C stays
+	# shorter than idle, W keeps the arc's own proportions and the KO lies on the sand at its
+	# real length instead of being stretched back to a standing 1.542 m.
+	_pixel_size = Match2DArt.metres_per_px(fighter.fighter_key, anim, mat.albedo_texture,
+		float(fighter.anim_source_max.get(String(anim), fighter.anim_source_max_default)))
+	if _pixel_size <= 0.0:
+		# A roster entry with no locked scale yet (the kid's placeholder art) keeps the older
+		# per-animation placement: its one adjudicated height, unchanged.
+		var scale := fighter.get("_anim_base_scale") as Vector2
+		if scale == null or scale.y <= 0.0:
+			scale = fighter.sprite.scale
+		var figure := FighterRoster.ADULT_RENDER_HEIGHT * FIGHTER_ART_SCALE / maxf(scale.y, 0.0001)
+		_pixel_size = MATCH_2D_HEIGHT / maxf(figure, 1.0)
 	_centered = true
 	_offset = Vector2(fighter.sprite.offset.x, -fighter.sprite.offset.y)
 	# The measured sole row (a fraction of the canvas) is what seats the drawing on the sand.
-	var sole := Match2DArt.sole_row(fighter.fighter_key, anim)
+	# PART XVII P2: a drawing the table does not list is measured from its own alpha (cached per
+	# texture, warmed behind LOADING), so the locked scale cannot leave a grab, a tumble or a
+	# ground K.O. hanging on an offset that was authored for a different pixel scale.
+	var sole := Match2DArt.sole_row_for(fighter.fighter_key, anim, mat.albedo_texture)
 	_sole_row = sole * float(mat.albedo_texture.get_height()) if sole > 0.0 else -1.0
 
 
@@ -288,8 +282,16 @@ func warm_drawings() -> int:
 	var steps := 0
 	for entry in list:
 		mat.albedo_texture = entry as Texture2D
+		# Measure this drawing's sole row here, behind LOADING, so the first frame that needs it
+		# never pays for the alpha scan mid-round.
+		Match2DArt.sole_row_for(fighter.fighter_key, anim_for_texture(entry as Texture2D), entry)
 		steps += 1
-		if live and steps % 4 == 0:
+		# PART XVII P1: one upload per frame. Each 6 MB upload is a synchronous driver call that
+		# also has to compile the material's shader variant, and four of them inside a single frame
+		# is long enough for a Chromebook's compositor to decide the tab has hung and stop drawing
+		# the LOADING overlay. A frame per drawing is the same total work in ~1.5 s of very cheap
+		# frames instead of a burst the GPU watchdog can kill.
+		if live:
 			await get_tree().process_frame
 	if previous != null:
 		mat.albedo_texture = previous
@@ -297,6 +299,21 @@ func warm_drawings() -> int:
 	# the last warmed drawing's placement.
 	_anim = &""
 	return steps
+
+
+## The animation a drawing belongs to, for the warm pass's sole measurement. Any name works:
+## the row is cached by texture, and the table only answers per animation, so the measurement
+## walks every animation the sheet holds and takes the first that names this texture.
+func anim_for_texture(tex: Texture2D) -> StringName:
+	if tex == null or fighter == null or fighter.sprite == null \
+			or fighter.sprite.sprite_frames == null:
+		return &""
+	var frames := fighter.sprite.sprite_frames
+	for anim in frames.get_animation_names():
+		for i in frames.get_frame_count(anim):
+			if frames.get_frame_texture(anim, i) == tex:
+				return anim
+	return &""
 
 
 ## A unit quad (+Z facing, UVs the right way up) as an `ArrayMesh` rather than a `PrimitiveMesh`:

@@ -2346,8 +2346,19 @@ func _check_moves(stage) -> void:
 		_check(rendered >= 0.90 and rendered <= 1.58,
 			"%s renders %.3f m tall (inside the kit's 0.90 … 1.58 m range)" % [file, rendered])
 		var night := ResourceLoader.load("res://assets/sprites/legacy_feedback/night_grade/" + file)
-		var night_ok: bool = night is Texture2D and night.get_width() == tex.get_width() 			and night.get_height() == tex.get_height()
-		_check(night_ok, "%s has a Night-graded copy at the same canvas" % file)
+		var night_ok := false
+		if night is Texture2D:
+			var same: bool = night.get_width() == tex.get_width() \
+				and night.get_height() == tex.get_height()
+			# PART XVII P1: the four graded reaction copies import at `size_limit=768`, which is
+			# exactly half their 1536x1024 canvas — the same drawing at the same aspect, with a
+			# quarter of the decoded memory. The idle stays at full size because the drill measures
+			# the defender's HURT from it.
+			var half: bool = night.get_width() * 2 == tex.get_width() \
+				and night.get_height() * 2 == tex.get_height()
+			night_ok = same or half
+		_check(night_ok,
+			"%s has a Night-graded copy at the same canvas (or its half-size import)" % file)
 	_check(seeded == 12, "all twelve drawings load through ResourceLoader (%d)" % seeded)
 	_check(measured == 12 and seated == 12,
 		"twelve drawings measured, twelve seated exactly on Y = 0 (%d/%d)" % [seated, measured])

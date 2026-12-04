@@ -27,6 +27,12 @@ const TEX_LED_VU := preload("res://assets/sprites/ui/led_vu_bar.png")
 const LED_REGION := Rect2(107, 265, 1960, 196)
 ## Unlit LEDs sit at this brightness so the band still reads as a meter while drained.
 const LED_DIM := Color(0.30, 0.30, 0.36, 0.55)
+## PART XVII P4 (2026-12-04): the dark outline around each energy meter. It draws OUTSIDE the
+## gold frame, so the bar reads as a dark-edged plate again at Chromebook size instead of the
+## LED band merging into the plate. Geometry only — no energy, health or beat value is read.
+const METER_OUTLINE_GROW := 2.0
+const METER_OUTLINE_WIDTH := 2.0
+const METER_OUTLINE_COLOR := Color(0.02, 0.015, 0.03, 0.92)
 ## Rasta/gold arcade frame around every readout.
 const FRAME_DARK := Color(0.04, 0.035, 0.05, 0.86)
 const CYAN := Color(0.36, 0.88, 1.0)
@@ -362,6 +368,8 @@ func _bar(pos: Vector2, w: float, value: int, maximum: float, colour: Color, rig
 	var h := BAR_H
 	var ratio := clampf(float(value) / maxf(maximum, 1.0), 0.0, 1.0)
 	var plate := Rect2(pos, Vector2(w, h))
+	# The dark outer outline is drawn first, so the gold frame sits on top of its inner edge.
+	draw_rect(meter_outline(plate), METER_OUTLINE_COLOR, false, METER_OUTLINE_WIDTH)
 	draw_rect(plate, FRAME_DARK, true)
 	# Rasta corner tab on the inside edge the bar drains towards.
 	var tab := Rect2(Vector2(pos.x if not right_aligned else pos.x + w - 7.0, pos.y),
@@ -381,6 +389,12 @@ func _bar(pos: Vector2, w: float, value: int, maximum: float, colour: Color, rig
 	_led_band(inner, ratio, right_aligned)
 	draw_rect(plate, Color(GOLD.r, GOLD.g, GOLD.b, 0.92), false, 2.0)
 	draw_rect(plate.grow(-3.0), Color(0, 0, 0, 0.55), false, 1.0)
+
+
+## The dark ring drawn around an energy meter's plate. `_draw()` calls it and the headless
+## audit reads it, so the outline cannot go missing without a check failing.
+static func meter_outline(plate: Rect2) -> Rect2:
+	return plate.grow(METER_OUTLINE_GROW)
 
 
 ## Bungee fighter tag inside the health bar (above it clips the viewport edge).

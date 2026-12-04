@@ -370,7 +370,6 @@ func _bar(pos: Vector2, w: float, value: int, maximum: float, colour: Color, rig
 	draw_rect(tab, tab_colour, true)
 	var inner := Rect2(pos + Vector2(9, 4), Vector2(w - 13.0, h - 8.0))
 	draw_rect(inner, Color(0.10, 0.09, 0.12, 0.94), true)
-	_led_band(inner, ratio, right_aligned)
 	var fill := Rect2(inner.position, Vector2(inner.size.x * ratio, inner.size.y))
 	if right_aligned:
 		fill.position.x = inner.end.x - fill.size.x
@@ -378,6 +377,8 @@ func _bar(pos: Vector2, w: float, value: int, maximum: float, colour: Color, rig
 	# Lit top edge: a cleaner arcade read than a flat block of colour.
 	draw_rect(Rect2(fill.position, Vector2(fill.size.x, maxf(3.0, fill.size.y * 0.34))),
 		colour.lightened(0.28), true)
+	# The band goes ON TOP of the fill: drawn before it, the fill simply hid it.
+	_led_band(inner, ratio, right_aligned)
 	draw_rect(plate, Color(GOLD.r, GOLD.g, GOLD.b, 0.92), false, 2.0)
 	draw_rect(plate.grow(-3.0), Color(0, 0, 0, 0.55), false, 1.0)
 

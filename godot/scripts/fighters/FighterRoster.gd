@@ -111,6 +111,11 @@ const FIGHTERS := {
 			# recycled idle walk with drawn sequences. The walk is the clean 2 x 2 sheet (full
 			# crowns and Wallabee toes on white), re-sliced 2026-11-19; the clipped phone-video
 			# frames it replaced stay archived as provenance only — see the batch PROVENANCE.md.
+			# PART XVI C1 (2026-12-04): `idle.png` IS the approved fighting idle — the "Mic stance /
+			# idle" pose, prepared from `art-source/fighters/lickshot/01_mic-stance-idle_original.png`
+			# (AGENTS.md §9 item 27, with the measured 307x512 alpha crop in its prep report). No
+			# other idle drawing for this fighter is recorded anywhere, so there is nothing to swap
+			# to; the probe confirms it is what the 2D match plays (sole on the sand, 1.557 m).
 			&"idle": ["res://assets/sprites/lickshot/idle.png"],
 			&"walk": [
 				"res://assets/sprites/lickshot/walk/01.png",

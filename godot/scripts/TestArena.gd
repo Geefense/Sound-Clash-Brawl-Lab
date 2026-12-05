@@ -2550,21 +2550,57 @@ func apply_lidle_candidate(file: String) -> String:
 		var tex := load(path) as Texture2D
 		if tex == null:
 			continue
+		# A raw upload is drawn on its own paper at its own density; previewing it untouched
+		# would show a white 4 m slab instead of a stance. Seat it on L!ckshot's standing basis
+		# first, the way the shipped sheet was made.
+		var seated := _seat_idle_candidate(tex, 1.557 * Match2DArt.px_per_metre(&"lickshot", &"idle"))
+		if seated == null:
+			seated = tex
 		var frames := p2.sprite.sprite_frames
 		while frames.get_frame_count(&"idle") > 0:
 			frames.remove_frame(&"idle", 0)
-		frames.add_frame(&"idle", tex, 1.0)
+		frames.add_frame(&"idle", seated, 1.0)
 		# The candidate is a different drawing, so its own size and sole row decide the size and
 		# the seat: the authored longest side replaces `idle`'s entry and the measured alpha row
 		# is re-taken from the new texture.
-		var native := float(maxi(tex.get_width(), tex.get_height()))
+		var native := float(maxi(seated.get_width(), seated.get_height()))
 		p2.anim_source_max["idle"] = native
 		Match2DArt.set_native_override(&"lickshot", &"idle", native)
-		Match2DArt.forget_sole(tex)
-		print("[lidle] L!ckshot's idle is now %s (%dx%d)" % [path, tex.get_width(), tex.get_height()])
+		Match2DArt.forget_sole(seated)
+		print("[lidle] L!ckshot's idle is now %s (%dx%d seated from %dx%d)" % [path, seated.get_width(), seated.get_height(), tex.get_width(), tex.get_height()])
 		return path
 	print("[lidle] no such candidate: %s" % file)
 	return ""
+
+
+## Keys the paper off an opaque upload, crops the drawing to what it actually covers and scales
+## the figure to `target_h_px`, so a candidate stands exactly as tall as the wired drawing. Runs
+## once per `&lidle` request, never per frame.
+func _seat_idle_candidate(tex: Texture2D, target_h_px: float) -> Texture2D:
+	var img := tex.get_image()
+	if img == null:
+		return null
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var w := img.get_width()
+	var h := img.get_height()
+	if w <= 0 or h <= 0:
+		return null
+	if img.get_used_rect().size == Vector2i(w, h):
+		# Opaque paper: key near-white to transparent so the stance reads on the sand.
+		var data := img.get_data()
+		for i in range(0, data.size(), 4):
+			if data[i] > 232 and data[i + 1] > 232 and data[i + 2] > 232:
+				data[i + 3] = 0
+		img.set_data(w, h, false, Image.FORMAT_RGBA8, data)
+	var used := img.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return null
+	var body := img.get_region(used)
+	var factor := target_h_px / float(used.size.y)
+	body.resize(maxi(1, int(round(used.size.x * factor))), maxi(1, int(round(target_h_px))), Image.INTERPOLATE_LANCZOS)
+	return ImageTexture.create_from_image(body)
 
 
 ## The `&qa_anim` name on screen right now, or "" when the hook is off.

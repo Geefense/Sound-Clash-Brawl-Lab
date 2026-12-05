@@ -12159,3 +12159,79 @@ owner's Chromebook is **not** reproduced by this VM, and no code path here expla
 takes an explicit native size on both commits. `&qa_scale=1` exists exactly so the page can be asked:
 it reports that fighter's drawing, authored size, px/m and quad scale on the shipped build, so the next
 reading is a signed-out load of the deployed preview rather than another guess.
+
+### P8. The deployed page did reproduce it, and P7's limitation is withdrawn
+
+P7 said the giant was not reproducible. It was, on the shipped build: a signed-out load of
+`https://geefense.github.io/Sound-Clash-Brawl-Preview/?shot=night_painted&qa_scale=1` (1280 x 720)
+reported, straight from `window.SC_SCALE`:
+
+| | drawing | decoded | native | px/m | quad (m) | figure |
+|---|---|---|---|---|---|---|
+| P1 Feedback idle | `assets/sprites/feedback/aligned/01_idle.png` | 512 x 341 | `null` | `null` | 5.12 x 3.41 | 2.040 m |
+| P2 L!ckshot idle | `assets/sprites/lickshot/idle.png` | 307 x 512 | `null` | `null` | 3.07 x **5.12** | **5.120 m** |
+
+Both quads are exactly `pixels x 0.01`: the billboard's own `_pixel_size` default, which survives only
+when `_refresh_match_2d()` never gets a size. Neither fighter was on the match art at all (Feedback was
+drawing his character-select sheet), so `apply_match_2d_art()` had bailed as well.
+
+The cause was in the build, not in the size tables. Running the deployed pack natively
+(`--main-pack index.pck`) prints it:
+
+```
+SCRIPT ERROR: Parse Error: Preload file "res://assets/sprites/lickshot/hitstun_recoil.png" does not exist.
+          at: GDScript::reload (res://scripts/fighters/Match2DArt.gd:95)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.  (res://scripts/fighters/FighterRoster.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.  (res://scripts/BaseFighter.gd:0)
+```
+
+`export_presets.cfg`'s **Web Preview** preset — the one the preview workflow exports — listed
+`assets/sprites/lickshot/hitstun_recoil.png` in its `exclude_filter`, and `b9f5375` added
+`const LS_HIT_RECOIL := preload("res://assets/sprites/lickshot/hitstun_recoil.png")`. One excluded
+preload takes out the whole class: every `Match2DArt` static then resolves to null (`art_table()`
+included), `FighterRoster` and `BaseFighter` fail as dependents, the billboard keeps its 0.01 m/px
+default and a 512 px canvas draws 5.12 m tall. That is 3.29x, and it is exactly the owner's report —
+L!ckshot giant from the first frame, Feedback only somewhat too big until a taller drawing plays.
+
+The fix is that single string: `a971071` removes `hitstun_recoil.png` from the preview preset's
+`exclude_filter` (production never excluded it). A checker that compares every `preload()`/`load()`
+`res://` path in the non-tool scripts against both presets' filters now reports **0** for Web Preview
+and still **48** for the **Web** (production) preset — all `assets/sprites/legacy_feedback/*` (the
+`night_grade` set `Match2DArt` preloads) plus `scripts/sprite_test/*`. So exporting production from
+this branch would fail the same way; it was left alone (out of scope, and `docs/` is generated), and it
+is the next landmine to clear before any production export.
+
+Signed-out readings after the fix, same viewport, P1 native 1536 / 316.47 px/m and P2 native 512 /
+328.84 px/m, both soles at 0.0 m:
+
+| | idle | walk | block | guard_entry | jump | attack | hit | ko |
+|---|---|---|---|---|---|---|---|---|
+| P1 Feedback | 1.539 | 1.431 | 1.397 | 1.510 | 1.498 | 1.618 (`sky_fist`) / 1.533 (`box_chain_7`) | 1.406 / 1.340 | — |
+| P2 L!ckshot | 1.554 | 1.533 | 1.554 | 1.554 | 1.554 | 1.554 (`high_kick`) | 1.554 | 0.369 (`ground/04`, 339 px authored) |
+
+Sampled live for 26 s at 350 ms from `&qa_anim=idle,walk,crouch,guard,jump,j,k,l,i,hit,ko` on both
+fighters. Nothing is within a factor of two of 3x; the tallest is 1.618 m. `hitstun_recoil.png` now
+draws on the page (`licshot/hitstun_recoil.png`, 1.554 m), which is the same string that broke it.
+
+### P9. `&lidle` seats the candidate before showing it (`17559d6`)
+
+A raw upload is drawn on its own white paper at its own density: `10_skank-point_original.png` is
+1195 x 1316 and previewed as a **3.99 m white slab**. `TestArena._seat_idle_candidate()` now keys
+near-white to transparent when the drawing has no transparency of its own, crops it to what it
+actually covers and scales the figure to `1.557 x px_per_metre(lickshot, idle)` = 511.9 px, once per
+request, never per frame. The same candidate now reads 415 x 512, native 512, 328.84 px/m, **1.554 m**
+— the standing basis, so a stance can be judged at match scale. Headless probe of the helper:
+`1195x1316 -> 415x512`, and a wired sheet (`idle.png`, 307 x 512) passes through unchanged. A runtime
+`ImageTexture` has no `resource_path`, so the readout's `drawing` field is blank for a candidate; the
+log line names the file.
+
+### P10. Suites after the last code change, and the delivered build
+
+`live_match_check` **809 / 0**, `sprite_stage_check` **598 / 0**, `facing_audit` **310 / 0**,
+`headless_roster_check` **pass**, `animation_feel_audit` **444 / 0** — all re-run on `17559d6`.
+Deployed `index.pck` **90,786,652 B** (b9f5375 was 87,422,140 B; the delta is the three idle-candidate
+originals plus the recoil sheet). Browser console: no errors and no failed requests, only WebGL
+`GPU stall due to ReadPixels` and the expected `AudioContext was not allowed to start` warnings.
+`window.SC_PERF` needs `&perf=1` and reports CPU timings, not VRAM; decoded VRAM is not instrumented in
+this build, so the decoded sizes above (1536 x 1024 and 307 x 512 RGBA8) are the measured figures.
+History intact: `8a0434f`, `eaf8430` and `b9f5375` all still resolve on `preview/sprite-test`.

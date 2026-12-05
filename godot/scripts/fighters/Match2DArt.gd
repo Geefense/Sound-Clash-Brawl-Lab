@@ -302,6 +302,16 @@ static func native_max_for(key: StringName, anim: StringName) -> float:
 ##     and the ground sheet he lies on needs ~172 px per metre (a lying body 258 px long over
 ##     the 1.50 m it measures on the sand) — the sheet that made his KO read as a toy.
 const SHEET_ZOOM := {
+	&"feedback": {
+		# PART XX P3 (2026-12-05) — U (collar grab, `hand_reach`) comes from the 2026-11-18
+		# upload set, whose poses are authored with the figure filling the 512 px canvas: its
+		# own upright drawings (`03_open-palm-slap`, `05_sky-fist`) draw a 512 px body, so that
+		# sheet's standing density is 512 px per 1.542 m, not the 488 px of the legacy idle.
+		# 512 / 488 is that sheet's zoom against the standing basis. U only: the rest of that
+		# set (J's open slap, L's Clarks kick, the palm shove, the lean back, the sky fist) is
+		# left at the legacy basis this commit, because rescaling those would change J and L.
+		&"hand_reach": 512.0 / 488.0,
+	},
 	&"lickshot": {
 		&"skank": 357.0 / 511.0,
 		&"hitstun": 403.0 / 511.0,

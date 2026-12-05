@@ -12326,3 +12326,58 @@ the fighter's own Y motion and the drawing is sole-anchored, so only its sharpne
 
 Pack: **90,786,652 -> 91,103,964 B** (+317,312 B, the two uncapped PNGs); the pack gate is green
 (582 files, 280 paths, 0 failures). `live_match_check` **809 / 0**, native-size contract included.
+
+### P3. Feedback's K measured against his idle — no rescale — and U put on its pack's basis
+
+**K (no change made).** K keeps the eight pitcher drawings at their authored sizes. Measured off the
+source PNGs at each drawing's own pixels-per-metre, with the idle as the reference (488 px = 1.542 m
+at 316.47 px/m), figure height is crown-to-sole at the billboard's 0.22 alpha and hat height is the
+run down the head's own centre column:
+
+| combat tick | drawing | own px/m | figure px | figure m | vs idle | hat px | hat m | vs idle |
+|---|---|---|---|---|---|---|---|---|
+| idle | `idle_01` | 316.47 | 488 | 1.542 | — | 146 | 0.461 | — |
+| 1 (startup) | `box_01_knee_lift` | 780.80 | 1204 | 1.542 | +0.0 % | 361 | 0.462 | +0.2 % |
+| 3 | `box_01_knee_lift_lean100` | 780.80 | 1204 | 1.542 | +0.0 % | 361 | 0.462 | +0.2 % |
+| 7 | `box_03_plant` | 780.80 | 1182 | 1.514 | -1.8 % | 354 | 0.453 | -1.7 % |
+| 9 (first active) | `box_03b_precontact` | 280.80 | 433 | 1.542 | +0.0 % | — | — | — |
+| 13 | `box_04_contact` | 316.47 | 487 | 1.539 | -0.2 % | 146 | 0.461 | 0.0 % |
+
+**No body pop over 3 %**: the largest deviation anywhere is tick 7's 1.8 % of figure height (a stride
+pose, shorter by construction) and 1.7 % of hat height. Tick 9 is the crouched pre-contact lunge —
+its head is tucked between the shoulders, so the hat run does not resolve there; its figure height is
+exactly 1.542 m. Torso width was measured too but is pose data, not scale data (tick 1 0.441 m as the
+arm is raised away from the ribs, tick 7 0.560 m over the stride, tick 13 1.640 m because the
+oversized slap hand joins the silhouette), so it is reported and not used as a scale test. The labelled
+overlay is committed at `godot/qa/p20_k_overlay_idle_vs_k1.png` (idle over tick 1, both at
+316.47 px/m, soles on one baseline, 1.542 m marker). Sole position is 0.0 m at every tick.
+
+**U (`hand_reach`, the collar grab) — one line, one sheet.** U comes from the 2026-11-18 upload set,
+whose upright drawings (`03_open-palm-slap`, `05_sky-fist`) draw a 512 px body, i.e. that sheet's own
+standing density is 512 px per 1.542 m and not the legacy idle's 488. `SHEET_ZOOM[feedback][hand_reach]`
+is now 512/488. Before -> after: **1.4282 m -> 1.3613 m** body (452 authored px at 316.47 -> 332.04
+px/m), quad **1.6178 x 1.4346 m -> 1.5420 x 1.3673 m**, sole 0.0 m both ways. Only U: J's open slap,
+L's Clarks kick, the palm shove, the lean back and the sky fist stay on the legacy basis, because
+rescaling those would change J and L.
+
+### P4. K.O. drawings measured — no rescale applied, and why
+
+Everything below is measured on the source PNGs, converted at each drawing's own pixels-per-metre.
+
+* **Feedback K.O.** (`move_hit_knockout.png`, 1536 x 1024, 158.24 decoded px/m — which is the
+  standing 316.47 authored px/m through the 768 import cap, so the drawing IS at his standing basis).
+  Head (crown to chin, lying) 135 authored px = 0.427 m, the same 135 px the idle's head measures
+  (+0.0 %). Torso thickness 202 px = 0.638 m against the idle's 0.512 m, but that is a lying body seen
+  across the chest and upper arm, not a change of scale.
+* **L!ckshot K.O.** (`ground/03`, `ground/04`, 339 px canvases at 170.68 px/m — his ground sheet's own
+  zoom, `SHEET_ZOOM` 172 px/m). Head 73 px = 0.428 m and 61 px = 0.357 m; the lying body is 316 px and
+  331 px long = 1.85 m and 1.94 m.
+
+The two L!ckshot numbers do not agree with each other's implied basis: matching the head to his idle
+(≈ 0.29 m) would shrink the lying body to ~1.3 m, and matching the body to his 1.557 m standing height
+would enlarge the head. **A change is only justified where the measurement is trustworthy, and this one
+is not** — a head measured across a lying silhouette includes the hat brim, the dreads and the jaw at an
+angle nothing else in the set is drawn at, and either fix would be "fit the drawing to a height", which
+the standing-basis rule forbids. So no constant was added, no `&ko=old` was needed, and both K.O.s stay
+exactly as they are until the owner rules on which invariant he wants (body length or head size). No
+body is off the sand: both K.O.s read `drawn_sole_m` 0.0000.

@@ -128,6 +128,26 @@ jobs:
           test -s "$out/index.wasm"
           test -s "$out/index.js"
 
+      # PART XX P0 (2026-12-05) — THE DEPLOY GATE. The giant-sprite report was not a code bug:
+      # the preset's exclude_filter had dropped a sheet Match2DArt preloads, so the whole 2D
+      # art chain failed to compile in the SHIPPED pack and the billboard fell back to its
+      # 0.01 m/px default. Every source-tree suite passed while the published page was wrong.
+      # This loads the built pack with --main-pack, compiles every script inside it, resolves
+      # every preload()/load() path against the pack, and exits non-zero on any failure, so a
+      # pack that cannot compile can never reach the publish step below. tools/ is excluded
+      # from the export, so the checker itself is run from the checkout by path.
+      - name: Smoke-test the exported pack (fails before publishing)
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/web"
+          # Never run from inside the project: Godot mounts the current directory at res:// as
+          # well, which would resolve a file the export dropped straight off the disk.
+          cd "$RUNNER_TEMP"
+          godot --headless --main-pack "$out/index.pck" \
+            --script "$GITHUB_WORKSPACE/godot/tools/pack_smoke.gd" -- \
+            --src="$GITHUB_WORKSPACE/godot" --label="Web Preview" \
+            --json="$RUNNER_TEMP/pack_smoke.json"
+
       # Clean orphan sync: a build has no files worth keeping, so the preview repository's
       # `main` becomes exactly this export. The push target is the preview repository only.
       - name: Publish the build to Sound-Clash-Brawl-Preview

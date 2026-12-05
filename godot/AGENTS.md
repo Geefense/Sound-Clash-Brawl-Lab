@@ -12235,3 +12235,64 @@ originals plus the recoil sheet). Browser console: no errors and no failed reque
 `window.SC_PERF` needs `&perf=1` and reports CPU timings, not VRAM; decoded VRAM is not instrumented in
 this build, so the decoded sizes above (1536 x 1024 and 307 x 512 RGBA8) are the measured figures.
 History intact: `8a0434f`, `eaf8430` and `b9f5375` all still resolve on `preview/sprite-test`.
+
+## PART XX — Scale pass, L!ckshot's idle, the key table and the export gate (2026-12-05)
+
+Branch `preview/sprite-test`, from tip `3f6d117`. Every part below is its own commit, push and
+signed-out check, in the order the owner asked for. Nothing in the DO-NOT-CHANGE list moved: no
+hitbox, hurtbox, attack rect, damage, hitstun, hitstop, spacing, key binding, BOX timing (3222 =
+9/4/18, contact tick 9), the L kick, lighting, camera, stage, Character Select or Patois.
+
+### P0. `tools/pack_smoke.gd` — the deploy gate that reads the SHIPPED bytes
+
+The 2026-12-05 giant-sprite report was not the scale code. The `Web Preview` preset's
+`exclude_filter` had dropped `assets/sprites/lickshot/hitstun_recoil.png`, so `Match2DArt.gd`'s
+`preload` of it failed, the dependent chain (`FighterRoster` → `BaseFighter` → `SoundClashAudio` →
+`Match2DArt` → `TestArena`) failed to compile in the pack, `apply_match_2d_art()` never ran and the
+billboard kept its 0.01 m/px default. Every source-tree suite passed while the built page was wrong,
+because no check ever looked at the export.
+
+`godot/tools/pack_smoke.gd` is that check. `tools/` is excluded from every preset, so it runs from
+the checkout by filesystem path against the built pack:
+
+```
+godot --headless --main-pack build/index.pck \
+    --script "$PWD/godot/tools/pack_smoke.gd" -- \
+    --src=godot --label="Web Preview" --json=/tmp/pack_smoke.json
+```
+
+Inside the mounted pack it walks the pack's own file table, `load()`s every script and every
+scene/resource (a dropped `preload` returns null at load, exactly as it did in the browser), checks
+the main scene, and then scans the SOURCE tree for every `preload("res://…")` / `load("res://…")`
+literal belonging to a script the pack actually ships, asking the pack whether each resolves. Every
+failure prints `PACKSMOKE FAIL: <reason>`; exit status is 1. Measured on this commit:
+
+| preset | pack files | paths checked | scripts | scenes | load() literals | failures |
+|---|---|---|---|---|---|---|
+| Web Preview | 578 | 278 | 56 | 4 | 141 | **0** |
+| Web (production) | 468 | 224 | 51 | 3 | 79 | **17** |
+
+The 17 production failures are all `assets/sprites/legacy_feedback/*` (the `night_grade` set plus
+the four walk keys) that `Match2DArt.gd` preloads and the production `exclude_filter` strips:
+`idle_01`, `move_hit_gut_punch`, `move_hit_recoil`, `move_hit_dizzy`, `move_hit_knockout`, the four
+`walk_0*` keys, and K's eight `box_0*` pitcher drawings. Production therefore fails this gate for
+the SAME reason the preview page was broken; it was not changed here (it would break the production
+deploy until the preset is fixed) and the smallest fix is one edit: remove
+`assets/sprites/legacy_feedback/*` from the `Web` preset's `exclude_filter` (the `scripts/sprite_test/*`
+entry can stay — nothing outside that folder loads it). `Deploy Sprite Preview` now runs the gate
+between the export and the publish step, so a pack that cannot compile can never be published again.
+
+Proved on a scratch branch (`scratch/pack-smoke-proof`, never pushed) by adding one preloaded sheet
+(`assets/sprites/lickshot/hitstun_recoil.png`) back to the Web Preview `exclude_filter` and
+exporting: the pack lost exactly that `.import` and `.ctex` (578 -> 576 files), the gate printed
+`Parse Error: Preload file "res://assets/sprites/lickshot/hitstun_recoil.png" does not exist.` for the
+dependent chain and then
+`PACKSMOKE FAIL: scripts/fighters/Match2DArt.gd references res://assets/sprites/lickshot/hitstun_recoil.png, which the pack does not contain`,
+and exited **1**. The same commit's clean pack exits **0**. The scratch branch and its working-tree
+edit were thrown away; `export_presets.cfg` on this branch still carries no such entry.
+
+One trap this tool now refuses: Godot also mounts the CURRENT DIRECTORY as `res://`. Running the
+gate from inside `godot/` resolved the missing sheet straight off the disk and reported the broken
+pack healthy (measured), so the gate fails with
+`the source project is mounted at res:// as well as the pack — run this from OUTSIDE the project
+directory` whenever `res://tools/` is visible, and the workflow step `cd`s to `$RUNNER_TEMP` first.

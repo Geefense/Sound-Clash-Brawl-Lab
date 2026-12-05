@@ -75,7 +75,13 @@ const FEEDBACK_ART := {
 }
 
 # ---- L!ckshot: every frame his roster sheet names, preloaded (33 files) -------------------
+## PART XX P5 (2026-12-05) — the approved fighting idle is now the owner's
+## `11_arms-open_celebration` stance (`idle_celebration_stance.png`), keyed off its white paper,
+## alpha-cropped with an 8 px margin and scaled onto his 512 px / 1.557 m standing basis. The old
+## `idle.png` drawing is untouched and still backs `jump` and `crouch`, which have no art of
+## their own, so both paths stay preloaded.
 const LS_IDLE := preload("res://assets/sprites/lickshot/idle.png")
+const LS_IDLE_STANCE := preload("res://assets/sprites/lickshot/idle_celebration_stance.png")
 const LS_WALK_01 := preload("res://assets/sprites/lickshot/walk/01.png")
 const LS_WALK_02 := preload("res://assets/sprites/lickshot/walk/02.png")
 const LS_WALK_03 := preload("res://assets/sprites/lickshot/walk/03.png")
@@ -137,6 +143,9 @@ static func art_table(key: StringName) -> Dictionary:
 
 const LICKSHOT_TEXTURES := {
 	"res://assets/sprites/lickshot/idle.png": LS_IDLE,
+	# PART XX P5: the owner's `11_arms-open_celebration` stance, keyed, cropped and scaled onto his
+	# standing basis, is the idle the roster now names. The original upload stays where it is.
+	"res://assets/sprites/lickshot/idle_celebration_stance.png": LS_IDLE_STANCE,
 	"res://assets/sprites/lickshot/walk/01.png": LS_WALK_01,
 	"res://assets/sprites/lickshot/walk/02.png": LS_WALK_02,
 	"res://assets/sprites/lickshot/walk/03.png": LS_WALK_03,
@@ -241,7 +250,8 @@ const NATIVE := {
 		&"sparta_recovery": 512.0,
 	},
 	&"lickshot": {
-		&"idle": 512.0, &"walk": 512.0, &"jump": 512.0, &"crouch": 512.0,
+		# PART XX P5: the new idle drawing is 271 x 517 (its own longest side, imported uncapped).
+		&"idle": 517.0, &"walk": 512.0, &"jump": 512.0, &"crouch": 512.0,
 		&"block": 512.0, &"guard_entry": 512.0, &"guard_recovery": 512.0,
 		&"jab": 512.0, &"upper_box": 512.0, &"high_kick": 512.0,
 		&"sonic_clap_windup": 512.0, &"sonic_clap_impact": 512.0, &"celebration": 512.0,
@@ -397,7 +407,8 @@ const SOLE := {
 		&"tumble": 913.0 / 1024.0,
 	},
 	&"lickshot": {
-		&"idle": 511.0 / 512.0, &"jump": 511.0 / 512.0, &"crouch": 511.0 / 512.0,
+		# PART XX P5: 513 / 517 on the new idle crop (the same sole row in metres).
+		&"idle": 513.0 / 517.0, &"jump": 511.0 / 512.0, &"crouch": 511.0 / 512.0,
 		&"walk": 510.0 / 512.0,
 		&"block": 511.0 / 512.0, &"guard_entry": 511.0 / 512.0,
 		&"guard_recovery": 511.0 / 512.0,

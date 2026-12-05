@@ -116,7 +116,12 @@ const FIGHTERS := {
 			# (AGENTS.md §9 item 27, with the measured 307x512 alpha crop in its prep report). No
 			# other idle drawing for this fighter is recorded anywhere, so there is nothing to swap
 			# to; the probe confirms it is what the 2D match plays (sole on the sand, 1.557 m).
-			&"idle": ["res://assets/sprites/lickshot/idle.png"],
+			# PART XX P5 (2026-12-05): the owner picked the `11_arms-open_celebration` stance for the
+			# idle. It is copied (never moved) out of `idle_candidates/`, keyed off its white paper,
+			# alpha-cropped with an 8 px margin and scaled onto his 512 px / 1.557 m standing basis,
+			# so the body is the same size as every other frame and the drawing's height falls where
+			# it falls. `idle.png` still backs `jump` and `crouch` and is untouched.
+			&"idle": ["res://assets/sprites/lickshot/idle_celebration_stance.png"],
 			&"walk": [
 				"res://assets/sprites/lickshot/walk/01.png",
 				"res://assets/sprites/lickshot/walk/02.png",

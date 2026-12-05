@@ -12381,3 +12381,42 @@ angle nothing else in the set is drawn at, and either fix would be "fit the draw
 the standing-basis rule forbids. So no constant was added, no `&ko=old` was needed, and both K.O.s stay
 exactly as they are until the owner rules on which invariant he wants (body length or head size). No
 body is off the sand: both K.O.s read `drawn_sole_m` 0.0000.
+
+### P5. L!ckshot's idle is now the approved arms-open stance
+
+The owner picked `idle_candidates/11_arms-open_celebration_original.png` (1536 x 1536 upload, 1,551,038 B,
+still exactly where it was — it was **copied**, never moved). Prep, in `godot/assets/sprites/lickshot/`:
+
+1. **Key.** The upload sits on near-white paper. Every pixel whose smallest channel is above 236 goes
+   to alpha 0, then the alpha edge is left hard (no feather) so the drawn outline survives at 1:1.
+2. **Crop.** Alpha bounds plus an 8 px margin, but never past the canvas: bbox (3,1)-(268,514) on a
+   271 x 517 canvas.
+3. **Scale.** His standing basis is 512 px per 1.557 m (`SHEET_ZOOM.lickshot` = 1.0, 328.84 px/m).
+   The upload draws the figure 1353 px tall, so the pose is scaled by **512/1353 = 0.37842** — a pure
+   reduction of that one drawing onto his own basis. Nothing is fitted to a height: the figure lands
+   where that ratio puts it, and it lands at **513 px = 1.560 m** (3 mm taller than the old 1.557 m
+   idle, because the drawn soles and crown are 3 px further apart at this scale). Hat width is 83 px
+   against the old idle's 80 px (+3.75 %), which is the same 3 px of pose/scale rounding.
+4. **Wire.** `NATIVE.lickshot.idle = 517`, `SOLE.lickshot.idle = 513/517`, the preload is registered as
+   `LS_IDLE_STANCE` and the roster's `frames["idle"]` names the new file. `idle.png` stays preloaded and
+   untouched: it still backs `jump` and `crouch`, which have no art of their own.
+
+Measured in the 2D match (`&qa_scale=1`): idle **1.5600 m**, `drawn_sole_m` **0.0000**, 271 x 517
+decoded (560,428 B of decoded VRAM, no cap — `size_limit=0`), quad 0.824 m x 1.572 m. `&lidle` is no
+longer needed for this file; the roster names it directly.
+
+**The same drawing is already in the game elsewhere.** `celebration.png` — his collar-grab (U) pose and
+his round-win / Hype Surge celebration — is this drawing, cropped and zoomed separately (266 x 512,
+`SHEET_ZOOM.lickshot.celebration` 1.0). Normalised to a common 512 px height the two silhouettes have an
+alpha IoU of 0.976 and a mean absolute pixel difference of 9.4/255, i.e. the same pose twice. **Those
+states were not touched**: grab and win keep `celebration.png` with its own crop, offset and pivot, as the
+brief requires. The visible consequence is that his idle now reads as his celebration, held all round.
+
+**Hurtbox (report only, nothing changed).** `hurt_rect()` uses the roster's `stand_size` (62 x 162 world
+px for him; the scene's own Area2D shape is 70 x 170) and it does not look at the drawing at all, so the
+pose cannot change the box: the box is the box. What the pose changes is only how the body sits inside
+it, and by how much the drawn figure grew — 1.557 m -> 1.560 m, **+0.2 %**, i.e. the crown now finishes
+3 mm higher in a box that is unchanged. The drawn silhouette is also not wider than what it replaced:
+alpha bbox 265 x 513 px here against 306 x 512 for `idle.png`, and the old 306 was the mic cable trailing
+across the canvas, not an arm. Hit results at 160 / 190.31 / 250.94 px are identical to the baseline (see
+the five suites below).

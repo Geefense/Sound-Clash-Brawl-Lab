@@ -1,0 +1,185 @@
+{
+ "candidates": [
+  {
+   "lidle": "idle.png  (WIRED now)",
+   "label": "idle.png  (WIRED now)",
+   "size": [
+    307,
+    512
+   ],
+   "sole_row": 1.0
+  },
+  {
+   "lidle": "guard_stance.png",
+   "label": "guard_stance.png",
+   "size": [
+    319,
+    512
+   ],
+   "sole_row": 1.0
+  },
+  {
+   "lidle": "celebration.png",
+   "label": "celebration.png",
+   "size": [
+    266,
+    512
+   ],
+   "sole_row": 1.0
+  },
+  {
+   "lidle": "skank_point.png",
+   "label": "skank_point.png",
+   "size": [
+    415,
+    512
+   ],
+   "sole_row": 1.0
+  },
+  {
+   "lidle": "01.png",
+   "label": "skank/01.png",
+   "size": [
+    342,
+    365
+   ],
+   "sole_row": 0.989
+  },
+  {
+   "lidle": "02.png",
+   "label": "skank/02.png",
+   "size": [
+    342,
+    365
+   ],
+   "sole_row": 0.989
+  },
+  {
+   "lidle": "03.png",
+   "label": "skank/03.png",
+   "size": [
+    342,
+    365
+   ],
+   "sole_row": 0.989
+  },
+  {
+   "lidle": "04.png",
+   "label": "skank/04.png",
+   "size": [
+    342,
+    365
+   ],
+   "sole_row": 0.989
+  },
+  {
+   "lidle": "05.png",
+   "label": "skank/05.png",
+   "size": [
+    342,
+    365
+   ],
+   "sole_row": 0.989
+  },
+  {
+   "lidle": "06.png",
+   "label": "skank/06.png",
+   "size": [
+    342,
+    365
+   ],
+   "sole_row": 0.989
+  },
+  {
+   "lidle": "07.png",
+   "label": "skank/07.png",
+   "size": [
+    342,
+    365
+   ],
+   "sole_row": 0.989
+  },
+  {
+   "lidle": "08.png",
+   "label": "skank/08.png",
+   "size": [
+    342,
+    365
+   ],
+   "sole_row": 0.989
+  },
+  {
+   "lidle": "01.png",
+   "label": "walk/01.png",
+   "size": [
+    454,
+    512
+   ],
+   "sole_row": 0.998
+  },
+  {
+   "lidle": "02.png",
+   "label": "walk/02.png",
+   "size": [
+    454,
+    512
+   ],
+   "sole_row": 0.998
+  },
+  {
+   "lidle": "03.png",
+   "label": "walk/03.png",
+   "size": [
+    454,
+    512
+   ],
+   "sole_row": 0.998
+  },
+  {
+   "lidle": "04.png",
+   "label": "walk/04.png",
+   "size": [
+    454,
+    512
+   ],
+   "sole_row": 0.998
+  },
+  {
+   "lidle": "07_guard-stance_original.png",
+   "label": "idle_candidates/07_guard-stance_original.png",
+   "size": [
+    1128,
+    1394
+   ],
+   "sole_row": 1.0
+  },
+  {
+   "lidle": "10_skank-point_original.png",
+   "label": "idle_candidates/10_skank-point_original.png",
+   "size": [
+    1195,
+    1316
+   ],
+   "sole_row": 1.0
+  },
+  {
+   "lidle": "11_arms-open_celebration_original.png",
+   "label": "idle_candidates/11_arms-open_celebration_original.png",
+   "size": [
+    1127,
+    1396
+   ],
+   "sole_row": 1.0
+  }
+ ],
+ "excluded": [
+  {
+   "file": "art-source/fighters/lickshot/01_mic-stance-idle_original.png",
+   "reason": "L!KKLE MOORE drawing per the brief - NOT a L!ckshot idle"
+  },
+  {
+   "file": "godot/assets/sprites/lickshot/_archive/portrait_2026-11-17_placeholder.png",
+   "reason": "retired pre-batch placeholder - not a stance candidate"
+  }
+ ]
+}

@@ -38,25 +38,20 @@ const FEEDBACK_WALK_03 := preload("res://assets/sprites/legacy_feedback/walk_03_
 const FEEDBACK_WALK_04 := preload("res://assets/sprites/legacy_feedback/walk_04_pass_b.png")
 
 ## Animation → the drawing, its pack offset (`h/2 − sole row`, y down) and its pack scale.
-## `source_max` is the drawing's AUTHORED longest side (1536), never the imported texture's
-## size: PART XVII P1 imports these five at `size_limit=768` to halve their decoded memory, and
-## the offset/scale compensation has to keep describing the drawing, not the import, or a
-## downscaled frame would be drawn at half its on-screen size.
+## The drawing's AUTHORED longest side is NOT here: it lives in `NATIVE`, one table for every
+## drawing either fighter can show (PART XIX). PART XVII P1 imports the legacy reactions at
+## `size_limit=768` to halve their decoded memory, and the offset/scale compensation has to
+## keep describing the drawing, not the import, or a downscaled frame would be drawn at half
+## its on-screen size.
 const FEEDBACK_ART := {
-	&"idle": {"texture": FEEDBACK_IDLE, "offset": Vector2(0, -388), "scale": 0.25,
-		"source_max": 1536.0},
+	&"idle": {"texture": FEEDBACK_IDLE, "offset": Vector2(0, -388), "scale": 0.25},
 	# PART XVIII P1: the approved walk, all four keys, on the roster's uneven 1.3/0.75/1.3/0.75
 	# timing (re-applied after the frames are installed, or every key would play at 1.0).
-	&"walk": {"textures": [FEEDBACK_WALK_01, FEEDBACK_WALK_02, FEEDBACK_WALK_03, FEEDBACK_WALK_04],
-		"source_max": 620.0},
-	&"hitstun": {"texture": FEEDBACK_HIT_GUT, "offset": Vector2(0, -349), "scale": 0.25,
-		"source_max": 1536.0},
-	&"hit_recoil": {"texture": FEEDBACK_HIT_RECOIL, "offset": Vector2(0, -253), "scale": 0.25,
-		"source_max": 1536.0},
-	&"hit_dizzy": {"texture": FEEDBACK_HIT_DIZZY, "offset": Vector2(0, -412), "scale": 0.25,
-		"source_max": 1536.0},
-	&"ko": {"texture": FEEDBACK_KO, "offset": Vector2(0, -437), "scale": 0.25,
-		"source_max": 1536.0},
+	&"walk": {"textures": [FEEDBACK_WALK_01, FEEDBACK_WALK_02, FEEDBACK_WALK_03, FEEDBACK_WALK_04]},
+	&"hitstun": {"texture": FEEDBACK_HIT_GUT, "offset": Vector2(0, -349), "scale": 0.25},
+	&"hit_recoil": {"texture": FEEDBACK_HIT_RECOIL, "offset": Vector2(0, -253), "scale": 0.25},
+	&"hit_dizzy": {"texture": FEEDBACK_HIT_DIZZY, "offset": Vector2(0, -412), "scale": 0.25},
+	&"ko": {"texture": FEEDBACK_KO, "offset": Vector2(0, -437), "scale": 0.25},
 }
 
 # ---- L!ckshot: every frame his roster sheet names, preloaded (33 files) -------------------
@@ -105,8 +100,8 @@ const LS_HIT_DIZZY := preload("res://assets/sprites/lickshot/hit_dizzy.png")
 ## to his one generic `hitstun` loop; these two entries are his heavy recoil and his dizzy/
 ## guard-crush drawing, and `hitstun` stays the roster's own three-frame light-hit sequence.
 const LICKSHOT_ART := {
-	&"hit_recoil": {"texture": LS_HIT_RECOIL, "source_max": 512.0},
-	&"hit_dizzy": {"texture": LS_HIT_DIZZY, "source_max": 511.0},
+	&"hit_recoil": {"texture": LS_HIT_RECOIL},
+	&"hit_dizzy": {"texture": LS_HIT_DIZZY},
 }
 
 
@@ -175,10 +170,104 @@ const LICKSHOT_TEXTURES := {
 ##   Feedback: `idle_01.png` draws a 488 px body (alpha box rows 410..903, threshold 0.22);
 ##             the 3D body on this arena measures 1.542 m, so 488 px = 1.542 m.
 ##   L!ckshot: his `idle.png` draws a 511 px body for the same 1.542 m adult figure.
+##   The standing basis is the FIRST number and it is the only one a drawing is ever measured
+##   against. PART XIX (2026-12-05): L!ckshot's is pinned to the height he stood at on
+##   `8a0434f` (1.557 m for his 512 px idle drawing), which is the size the owner approved, so
+##   this branch does not re-open his standing height; Feedback keeps the measured 1.542 m.
 const LOCKED_PX_PER_M := {
 	&"feedback": 488.0 / 1.542,
-	&"lickshot": 511.0 / 1.542,
+	&"lickshot": 512.0 / 1.557,
 }
+
+## PART XIX (2026-12-05) — THE AUTHORED SIZE OF EVERY DRAWING, keyed by animation.
+##
+## This is the table the 3x regression was missing. Before it, the billboard took a drawing's
+## "native" size from `ANIM_SOURCE_MAX_DEFAULT = 1536` whenever the animation had no entry of
+## its own, and every 512 px drawing on that path was then drawn at 1536/512 = 3.0x its
+## authored size (the giant L!ckshot, the 3.8 m K contact, the meter-tall KO). A cap-import
+## factor is only meaningful against the size the drawing was AUTHORED at, so that number
+## lives here, written from the PNG headers:
+##
+##   Feedback's legacy 17-pose pack is 1536x1024 (his walk keys are the owner's 460x620
+##   uploads, so 620); the 2026-11-18 selected/pose sets are 512 px uploads (447x512, 491x512,
+##   …), and their native side is that upload's own longest side, NOT the legacy pack's 1536.
+##   L!ckshot's whole sheet is 512 px uploads (his skank, hit-stun and ground sequences are
+##   365, 411 and 339).
+##
+## A drawing that is not listed here draws at NO scale — `metres_per_px()` returns 0.0 and
+## `live_match_check`'s "every drawing either fighter can draw has a native size" contract
+## fails — so there is no silent fallback to `tex.get_size()` and none to 1536 any more.
+const NATIVE := {
+	&"feedback": {
+		&"idle": 1536.0, &"hitstun": 1536.0, &"hit_recoil": 1536.0, &"hit_dizzy": 1536.0,
+		&"ko": 1536.0, &"walk": 620.0,
+		&"crouch": 1536.0, &"dizzy": 1536.0, &"fire_air": 1536.0, &"fire_ground": 1536.0,
+		&"jab": 1536.0, &"jump": 1536.0, &"knockdown": 1536.0, &"launched": 1536.0,
+		&"salute": 1536.0, &"tumble": 1536.0,
+		&"box_startup": 1536.0, &"box_active": 1536.0, &"box_recovery": 1536.0,
+		# K's eight pitcher drawings are authored 1024x1536, 1264x848 and 1536x1024 and
+		# import uncapped, so their authored side is their decoded side. Without these the
+		# billboard had no size for the chain at all and fell back to the legacy re-fit.
+		&"box_chain_0": 1536.0, &"box_chain_1": 1536.0, &"box_chain_2": 1536.0,
+		&"box_chain_3": 1536.0, &"box_chain_4": 1536.0, &"box_chain_5": 1264.0,
+		&"box_chain_6": 1536.0, &"box_chain_7": 1536.0,
+		&"block": 512.0, &"clarks_kick": 512.0, &"guard_entry": 512.0,
+		&"guard_recovery": 512.0, &"hand_reach": 512.0, &"lean_back": 512.0,
+		&"lightah": 512.0, &"open_slap": 512.0, &"palm_shove": 512.0, &"skank": 512.0,
+		&"sky_fist": 512.0, &"sparta_startup": 512.0, &"sparta_active": 512.0,
+		&"sparta_recovery": 512.0,
+	},
+	&"lickshot": {
+		&"idle": 512.0, &"walk": 512.0, &"jump": 512.0, &"crouch": 512.0,
+		&"block": 512.0, &"guard_entry": 512.0, &"guard_recovery": 512.0,
+		&"jab": 512.0, &"upper_box": 512.0, &"high_kick": 512.0,
+		&"sonic_clap_windup": 512.0, &"sonic_clap_impact": 512.0, &"celebration": 512.0,
+		&"hit_recoil": 512.0, &"hit_dizzy": 511.0,
+		&"skank": 365.0, &"hitstun": 411.0, &"launched": 401.0, &"tumble": 401.0,
+		&"knockdown": 339.0, &"ko": 339.0,
+	},
+}
+
+## Drawings whose pack documents its OWN crown-to-sole figure, in that drawing's pixels, and
+## the metres that figure measures. Two packs are like this and both are authored with their
+## own pivots instead of the standing basis:
+##   * K's eight pitcher drawings, whose `PITCHER_BOX_FIGURE_PX` and sole pivots the gym and
+##     the drill already place (this is exactly the size `8a0434f` drew K at, so the chain is
+##     identical to the commit the owner approved — the SHEET_ZOOM guess that replaced it on
+##     `abb45e6` drew the stride 4 % large and the pre-contact 11 % short);
+##   * the foot-off-ground BOX contact, a 1024x1536 upload whose planted sole is row 1406 and
+##     whose figure is 1202 px. Without this entry it was drawn at 1536/512 x the standing
+##     basis: 3.8 m tall, the single biggest blow-up in the match.
+const DRAWING_FIGURE := {
+	&"feedback": {
+		&"box_chain_0": [1204.0, 1.542], &"box_chain_1": [1204.0, 1.542],
+		&"box_chain_2": [1204.0, 1.542], &"box_chain_3": [1204.0, 1.542],
+		&"box_chain_4": [1204.0, 1.542], &"box_chain_5": [433.0, 1.542],
+		&"box_chain_6": [488.0, 1.542], &"box_chain_7": [488.0, 1.542],
+		&"box_active": [1202.0, 1.542],
+	},
+}
+
+
+## QA-only override (`&lidle=<file>`): a preview candidate is a different drawing, so it carries a
+## different authored size than the wired `idle.png`. Empty in every normal run, and it is read
+## before `NATIVE` so the preview is measured at its own pixels instead of the old drawing's.
+static var _native_override: Dictionary = {}
+
+
+static func set_native_override(key: StringName, anim: StringName, native: float) -> void:
+	if not _native_override.has(key):
+		_native_override[key] = {}
+	_native_override[key][String(anim)] = native
+
+
+## The authored longest side of a drawing, or 0.0 when the table does not carry it. Callers
+## must treat 0.0 as "this drawing has no scale": that is what makes the headless contract bite.
+static func native_max_for(key: StringName, anim: StringName) -> float:
+	var override: Dictionary = _native_override.get(key, {})
+	if override.has(String(anim)):
+		return float(override[String(anim)])
+	return float(NATIVE.get(key, {}).get(anim, 0.0))
 
 ## Sheet zoom, for the sheets that were EXPORTED at a different pixel density than the
 ## standing one. This is a property of the export — canvas pixels per metre, constant for
@@ -190,13 +279,6 @@ const LOCKED_PX_PER_M := {
 ##     and the ground sheet he lies on needs ~172 px per metre (a lying body 258 px long over
 ##     the 1.50 m it measures on the sand) — the sheet that made his KO read as a toy.
 const SHEET_ZOOM := {
-	&"feedback": {
-		&"box_chain_0": 1204.0 / 488.0,
-		&"box_chain_1": 1204.0 / 488.0,
-		&"box_chain_2": 1204.0 / 488.0,
-		&"box_chain_3": 1156.0 / 488.0,
-		&"box_chain_4": 1182.0 / 488.0,
-	},
 	&"lickshot": {
 		&"skank": 357.0 / 511.0,
 		&"hitstun": 403.0 / 511.0,
@@ -219,22 +301,33 @@ static func px_per_metre(key: StringName, anim: StringName) -> float:
 	return base * zoom
 
 
-## Metres per DECODED pixel of one drawing: the locked scale corrected for the import cap, so
-## a texture the importer shrank has the same metres covering proportionally fewer pixels.
-## K's eight drawings are exported at full resolution by contract and their canvases have
-## different longest sides, so their own decoded size is taken as the native size.
-static func metres_per_px(key: StringName, anim: StringName, tex: Texture2D,
-		source_max: float) -> float:
-	var px_per_m := px_per_metre(key, anim)
-	if px_per_m <= 0.0 or tex == null:
+## Metres per DECODED pixel of one drawing, and the ONE size rule the 2D match has.
+##
+##   * the drawing's authored longest side comes from `NATIVE` — never from the imported
+##     texture, so the PART XVII import caps (768 on the legacy reactions, 512 on the 2026
+##     uploads) change the decoded pixels and nothing else;
+##   * a decoded pixel covers `native / decoded` authored pixels, so a cap-import cannot move
+##     the body on screen;
+##   * the metres per authored pixel are the fighter's locked STANDING basis, or — for the two
+##     packs that document their own figure (`DRAWING_FIGURE`) — that drawing's own
+##     crown-to-sole figure.
+## A drawing missing from `NATIVE` returns 0.0 ("no scale"), which the headless contract
+## reports instead of quietly guessing 1536 or the texture's size.
+static func metres_per_px(key: StringName, anim: StringName, tex: Texture2D) -> float:
+	if tex == null:
 		return 0.0
+	var native := native_max_for(key, anim)
 	var decoded := float(maxi(tex.get_width(), tex.get_height()))
-	if decoded <= 0.0:
-		return 1.0 / px_per_m
-	var native := source_max
-	if native <= 0.0 or FighterRoster.pitcher_box_index_for_anim(anim) >= 0:
-		native = decoded
-	return native / (px_per_m * decoded)
+	if native <= 0.0 or decoded <= 0.0:
+		return 0.0
+	var cap := native / decoded
+	var figure: Array = DRAWING_FIGURE.get(key, {}).get(anim, [])
+	if figure.size() == 2 and float(figure[0]) > 0.0:
+		return cap * float(figure[1]) / float(figure[0])
+	var px_per_m := px_per_metre(key, anim)
+	if px_per_m <= 0.0:
+		return 0.0
+	return cap / px_per_m
 
 
 const SOLE := {
@@ -346,6 +439,13 @@ static func decoded_bytes(textures: Array) -> int:
 ## the first frame that drawing is shown.
 const SOLE_ALPHA := 0.22
 static var _sole_cache: Dictionary = {}
+
+
+## Drop a cached alpha measurement for one drawing (`&lidle=` swaps a sheet frame and the new
+## drawing must be measured, not inherit the old one's row).
+static func forget_sole(tex: Texture2D) -> void:
+	if tex != null:
+		_sole_cache.erase(tex.get_instance_id())
 
 
 static func sole_row_for(key: StringName, anim: StringName, tex: Texture2D) -> float:

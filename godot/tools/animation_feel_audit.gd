@@ -84,9 +84,14 @@ const FIGHTERS := [&"feedback", &"lickshot", &"young_selecta"]
 ## sequence as well as a single drawing (Feedback's four-key approved walk), and re-applies the
 ## roster's per-frame walk timing after replacing frames. No frame table, damage, hitstun,
 ## hitstop, knockback, rect or timing value moved; the other suites assert those directly.
+## PART XIX (2026-12-05) re-pin of `BaseFighter.gd`: d7a6c5f5… The diff is TWO presentation
+## hunks and nothing else — `apply_fighter_profile()` and `apply_match_2d_art()` now take each
+## drawing's authored longest side from `Match2DArt.NATIVE` instead of the 1536 default and the
+## imported texture's width. No attack entry, frame table, hitbox, damage, hitstun, hitstop,
+## beat window, `ANIM_OFFSET` or Patois line changed; `FighterRoster.gd`'s hash is untouched.
 const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
-		"7a18f15c9ca5e41c0a88562d08ad267e10c4cc2fdd07638dc68d268ee5a64fbc",
+		"d7a6c5f5cfdb180d4a550dae40d65eab456b16063ad1578bda60dfb534388a99",
 	"res://scripts/fighters/FighterRoster.gd":
 		"b2715a1809fe442f37551146ca005fdd1105ccbfa6269a61006b07c20d730d51",
 }

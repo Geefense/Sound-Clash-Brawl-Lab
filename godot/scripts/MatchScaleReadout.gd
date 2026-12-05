@@ -1,0 +1,151 @@
+class_name MatchScaleReadout
+extends Node
+## `&qa_scale=1` — the match's own on-screen size readout (PART XIX, 2026-12-05).
+##
+## Inert without the parameter: nothing constructs this node unless the URL asked for it, and it
+## reads presentation values only. It exists because the giant-sprite regression could not be
+## closed from the repository alone — headless measures one thing, the shipped WebGL build drew
+## another, and the page published no numbers. This publishes them:
+##
+##   window.SC_SCALE = {viewport:[w,h], p1:{…}, p2:{…}}
+##
+## with, per fighter: the billboard node in use, whether it is the 2D match path, the active
+## animation and frame, the drawing's file and decoded size, its AUTHORED longest side
+## (`Match2DArt.NATIVE`), the standing px/m and the sheet zoom in force, the quad's scale in
+## metres, the drawn figure in metres (alpha box at the billboard's own 0.22 scissor) and where
+## the sole row sits. The same lines are drawn over the match at the top left, so a signed-out
+## screenshot carries them without a console.
+##
+## Cost: one `get_image()` scan per distinct drawing, cached by texture instance, and one payload
+## per PUBLISH_FRAMES. Nothing is measured per frame after a drawing has been seen once.
+
+const PUBLISH_FRAMES := 20
+const ALPHA := 0.22
+
+var arena: Node = null
+var p1: BaseFighter = null
+var p2: BaseFighter = null
+var label: Label = null
+## Instance id → the drawing's crown row as a fraction of the canvas. Measured once.
+var _crown: Dictionary = {}
+var _frames := 0
+var _payload: Dictionary = {"viewport": [0, 0], "p1": {}, "p2": {}}
+
+
+func setup(arena_node: Node) -> void:
+	name = "MatchScaleReadout"
+	arena = arena_node
+	p1 = arena_node.p1
+	p2 = arena_node.p2
+	var layer := CanvasLayer.new()
+	layer.name = "ScaleReadoutLayer"
+	layer.layer = 90
+	arena_node.add_child(layer)
+	label = Label.new()
+	label.name = "ScaleReadout"
+	label.position = Vector2(14, 92)
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", Color(1.0, 0.98, 0.55))
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	label.add_theme_constant_override("outline_size", 5)
+	layer.add_child(label)
+	_update()
+
+
+func _process(_delta: float) -> void:
+	_frames += 1
+	if _frames % PUBLISH_FRAMES == 0:
+		_update()
+
+
+## The payload as published, for the headless check.
+func report() -> Dictionary:
+	return _payload
+
+
+func _update() -> void:
+	var size := get_viewport().get_visible_rect().size if get_viewport() != null else Vector2.ZERO
+	_payload["viewport"] = [int(size.x), int(size.y)]
+	var lines: Array[String] = []
+	lines.append("SCALE  viewport %dx%d" % [int(size.x), int(size.y)])
+	for pair in [[p1, "p1"], [p2, "p2"]]:
+		var row := _row(pair[0], String(pair[1]))
+		_payload[String(pair[1])] = row
+		lines.append(_line(String(pair[1]), row))
+	label.text = "\n".join(lines)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.SC_SCALE=%s" % JSON.stringify(_payload), true)
+
+
+func _row(f: BaseFighter, side: String) -> Dictionary:
+	var out := {"side": side, "key": "", "art": "none", "match_2d": false, "anim": "",
+		"frame": 0, "drawing": "", "decoded": "", "native": 0.0, "px_per_m": 0.0,
+		"quad": [0.0, 0.0], "canvas_m": 0.0, "figure_m": 0.0, "sole_frac": -1.0,
+		"drawn_sole_m": -1.0}
+	if f == null or f.sprite == null:
+		return out
+	out["key"] = String(f.fighter_key)
+	out["anim"] = String(f.sprite.animation)
+	out["frame"] = f.sprite.frame
+	var arena3d = arena.get("arena3d")
+	if arena3d == null:
+		return out
+	var art = arena3d.models.get(side)
+	if art == null or art.quad == null or art.mat == null or art.mat.albedo_texture == null:
+		return out
+	out["art"] = String(art.name)
+	out["match_2d"] = bool(art.match_2d)
+	var tex: Texture2D = art.mat.albedo_texture
+	var anim := StringName(out["anim"])
+	out["drawing"] = String(tex.resource_path)
+	out["decoded"] = "%dx%d" % [tex.get_width(), tex.get_height()]
+	out["native"] = Match2DArt.native_max_for(f.fighter_key, anim)
+	out["px_per_m"] = Match2DArt.px_per_metre(f.fighter_key, anim)
+	out["quad"] = [art.quad.scale.x, art.quad.scale.y]
+	var canvas_m := float(art.quad.scale.y)
+	var h := float(maxi(tex.get_height(), 1))
+	var crown := _crown_frac(tex)
+	var sole_row = art.get("_sole_row")
+	var sole := float(sole_row) / h if sole_row != null and float(sole_row) >= 0.0 else -1.0
+	out["canvas_m"] = canvas_m
+	out["sole_frac"] = sole
+	out["drawn_sole_m"] = float(art.drawn_sole_m()) if art.has_method("drawn_sole_m") else -1.0
+	# The drawing's own figure: crown row to sole row when the billboard seats one, else crown to
+	# the canvas bottom. Both are measured from the decoded alpha, once per texture.
+	var bottom := sole if sole > 0.0 else 1.0
+	out["figure_m"] = maxf(bottom - crown, 0.0) * canvas_m if crown >= 0.0 else 0.0
+	return out
+
+
+func _line(side: String, row: Dictionary) -> String:
+	if String(row.get("art", "none")) == "none":
+		return "%s  %s  (no billboard)" % [side.to_upper(), String(row.get("key", ""))]
+	return "%s %s %s/%d %s %s native %.0f px/m %.0f quad %.2fx%.2fm fig %.3fm sole %s m" % [
+		side.to_upper(), String(row["key"]), String(row["anim"]), int(row["frame"]),
+		String(row["drawing"]).get_file(), String(row["decoded"]),
+		float(row["native"]), float(row["px_per_m"]),
+		float(row["quad"][0]), float(row["quad"][1]), float(row["figure_m"]),
+		"%.3f" % float(row["drawn_sole_m"])]
+
+
+## Crown row (first row with a pixel at the billboard's scissor threshold) as a fraction of the
+## canvas height, cached per texture. -1.0 when the image cannot be read.
+func _crown_frac(tex: Texture2D) -> float:
+	var id := tex.get_instance_id()
+	if _crown.has(id):
+		return float(_crown[id])
+	var row := -1.0
+	var img := tex.get_image()
+	if img != null and img.get_height() > 0:
+		var w := img.get_width()
+		var y := 0
+		while y < img.get_height() and row < 0.0:
+			var x := 0
+			while x < w:
+				if img.get_pixel(x, y).a >= ALPHA:
+					row = float(y) / float(img.get_height())
+					break
+				x += 2
+			y += 1
+	_crown[id] = row
+	return row

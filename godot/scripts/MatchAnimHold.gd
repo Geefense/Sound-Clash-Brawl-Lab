@@ -26,6 +26,11 @@ const FLOOR_Y := 600.0
 
 var p1: BaseFighter = null
 var p2: BaseFighter = null
+## The fighter this hook drives. `&qa_anim=` drives P1 (Feedback), `&qa_anim2=` drives P2
+## (L!ckshot); everything else about the hook is identical (PART XIX).
+var driven: BaseFighter = null
+var other: BaseFighter = null
+var slot := 0
 var names: Array[StringName] = []
 var index := 0
 var ticks := 0
@@ -39,25 +44,31 @@ var _unknown: Array[String] = []
 static var _empty_plan := {}
 
 
-func setup(arena_node: Node, list: Array[StringName]) -> void:
-	name = "MatchAnimHold"
+func setup(arena_node: Node, list: Array[StringName], which: String = "p1") -> void:
+	name = "MatchAnimHold" if which != "p2" else "MatchAnimHold2"
+	slot = 1 if which == "p2" else 0
 	p1 = arena_node.p1
 	p2 = arena_node.p2
+	driven = p2 if slot == 1 else p1
+	# The opponent stands on the side the driven fighter is facing, so the capture reads as a
+	# face-off: P1 faces +X, P2 faces −X.
+	other = p1 if slot == 1 else p2
 	_sparring = arena_node.get("sparring")
 	names = list
-	if p1 == null or names.is_empty():
+	if driven == null or names.is_empty():
 		queue_free()
 		return
-	p1.use_local_input = false
-	p1.command = _cmd
+	driven.use_local_input = false
+	driven.command = _cmd
 	if _sparring != null:
 		_sparring.set_process(false)
 		_sparring.set_physics_process(false)
-	if p2 != null:
-		p2.use_local_input = false
+	if other != null:
+		other.use_local_input = false
 		_blank()
-		p2.command = _cmd
-		p2.global_position = Vector2(LEVEL_X + SPACING, FLOOR_Y)
+		other.command = _cmd
+		other.global_position = Vector2(LEVEL_X - SPACING if slot == 1 else LEVEL_X + SPACING,
+			FLOOR_Y)
 	_begin()
 
 
@@ -71,7 +82,7 @@ func current_name() -> String:
 
 
 func _physics_process(_delta: float) -> void:
-	if p1 == null or names.is_empty():
+	if driven == null or names.is_empty():
 		return
 	ticks += 1
 	var step := _plan(current, ticks)
@@ -84,7 +95,7 @@ func _physics_process(_delta: float) -> void:
 		_cmd.guard = true
 	if step.has("press"):
 		_cmd.set(step["press"], true)
-	p1.command = _cmd
+	driven.command = _cmd
 	if ticks >= HOLD_TICKS:
 		index += 1
 		if index >= names.size():
@@ -96,10 +107,10 @@ func _physics_process(_delta: float) -> void:
 func _begin() -> void:
 	ticks = 0
 	current = names[index]
-	p1.global_position = Vector2(LEVEL_X, FLOOR_Y)
-	p1.velocity = Vector2.ZERO
+	driven.global_position = Vector2(LEVEL_X, FLOOR_Y)
+	driven.velocity = Vector2.ZERO
 	_blank()
-	p1.command = _cmd
+	driven.command = _cmd
 	if String(current).to_lower() not in KNOWN and String(current) not in _unknown:
 		_unknown.append(String(current))
 		print("[qa_anim] unknown name '%s' (known: %s)" % [current, ", ".join(KNOWN.keys())])
@@ -148,4 +159,5 @@ func _publish() -> void:
 		return
 	var payload := {"name": String(current), "index": index, "count": names.size(),
 		"cycles": cycles}
-	JavaScriptBridge.eval("window.SC_ANIM=%s" % JSON.stringify(payload), true)
+	JavaScriptBridge.eval("window.SC_%s=%s" % ["ANIM2" if slot == 1 else "ANIM",
+		JSON.stringify(payload)], true)

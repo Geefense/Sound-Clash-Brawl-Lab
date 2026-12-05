@@ -2303,8 +2303,7 @@ func _check_match_2d() -> void:
 			# drawing of the chain. The quad must carry exactly that constant times the drawing's
 			# own sheet zoom — never a figure re-fitted from the pose's height.
 			var anim := p1.sprite.animation
-			var locked: float = Match2DArt.metres_per_px(&"feedback", anim, mat.albedo_texture,
-				float(p1.anim_source_max.get(String(anim), p1.anim_source_max_default)))
+			var locked: float = Match2DArt.metres_per_px(&"feedback", anim, mat.albedo_texture)
 			# Unit quad: the node's scale carries the drawing's size.
 			var drawn := quad.scale.y / maxf(float(mat.albedo_texture.get_height()), 1.0)
 			if locked <= 0.0 or absf(drawn - locked) > 0.0005:
@@ -2316,9 +2315,167 @@ func _check_match_2d() -> void:
 			detail.strip_edges())
 		await _check_2d_drawn_body(arena, art)
 		await _check_locked_scale(arena, art)
+		await _check_native_size_contract(arena, art)
 		await _check_restored_art(arena, art)
 	await _free(arena)
 	FighterRoster.USE_2D_FEEDBACK = false
+
+
+## PART XIX (2026-12-05) — the size contract the giant-sprite regression left behind.
+##
+## The match used to take a drawing's "native" size from `ANIM_SOURCE_MAX_DEFAULT = 1536`
+## whenever the animation had no entry of its own, so every 512 px drawing on that path was
+## drawn at 1536/512 = 3.0x (a 3.8 m K contact, a meter-tall KO). This measures the real
+## billboard and holds four contracts:
+##
+##   (a) EVERY drawing either 2D fighter can put on screen has an authored size in
+##       `Match2DArt.NATIVE` — a drawing cannot silently fall back to the texture's own size
+##       or to 1536 any more;
+##   (b) every animation's drawn figure matches its expected metres within 3 % (the expected
+##       values are `8a0434f`'s where that commit drew it correctly — the K chain — and the
+##       standing-basis measurement everywhere else), and nothing exceeds 1.75 m unless it is
+##       listed with its own measured value (Feedback's rear salute, 1.858 m of raised arm);
+##   (c) a simulated 50 % import downscale changes the decoded pixels and leaves the on-screen
+##       metres identical;
+##   (e) no gameplay rect reads a sprite scale or a drawing's size: the hurt and strike rects
+##       are unchanged when the sprite is scaled 3x.
+const FIGURE_TOLERANCE := 0.03
+## The tallest drawing either fighter draws, and the only one allowed over 1.75 m: Feedback's
+## `06_rear_salute` is 588 authored px of raised arm (1.858 m) in a 1024 px canvas.
+const TALLEST_ALLOWED := 1.90
+const EXPECTED_FIGURE := {
+	"feedback": {
+		"idle": 1.542, "crouch": 1.232, "walk": 1.454, "jump": 1.498,
+		"hitstun": 1.409, "hit_recoil": 1.340, "hit_dizzy": 1.409, "ko": 0.910,
+		"knockdown": 1.232, "launched": 1.346, "tumble": 1.280, "salute": 1.858,
+		"box_active": 1.543, "box_startup": 1.545, "box_recovery": 1.536,
+		"box_chain_0": 1.542, "box_chain_3": 1.481, "box_chain_4": 1.514,
+		"box_chain_5": 1.542, "box_chain_6": 1.539, "box_chain_7": 1.536,
+	},
+	"lickshot": {
+		"idle": 1.557, "walk": 1.536, "crouch": 1.557, "jab": 1.557,
+		"skank": 1.554, "hitstun": 1.554, "hit_recoil": 1.557, "hit_dizzy": 1.554,
+		"launched": 1.130, "tumble": 0.898, "knockdown": 0.926, "ko": 0.434,
+		"sonic_clap_impact": 0.928, "sonic_clap_windup": 1.551,
+	},
+}
+
+
+func _check_native_size_contract(arena, art) -> void:
+	var p1: BaseFighter = arena.p1
+	var p2: BaseFighter = arena.p2
+	p1.warm_match_2d_art()
+	# (a) every drawing has an authored size, for both fighters.
+	var missing: Array = []
+	for pair in [[p1, art, "p1"], [p2, arena.arena3d.models.get("p2"), "p2"]]:
+		var f: BaseFighter = pair[0]
+		var frames: SpriteFrames = f.sprite.sprite_frames
+		if frames == null:
+			continue
+		for anim in frames.get_animation_names():
+			var native := Match2DArt.native_max_for(f.fighter_key, anim)
+			var listed := float(f.anim_source_max.get(String(anim), 0.0))
+			if native <= 0.0 or absf(listed - native) > 0.01:
+				missing.append("%s/%s native=%.0f anim_source_max=%.0f" % [String(f.fighter_key),
+					String(anim), native, listed])
+	_check(missing.is_empty(),
+		"every drawing either 2D fighter can draw has an AUTHORED size (no 1536 fallback)",
+		"%d without: %s" % [missing.size(), ", ".join(missing.slice(0, 6))])
+	# (b) the drawn figure, per animation, against the expected metres.
+	var wrong: Array = []
+	var tallest := 0.0
+	for pair in [[p1, art, "p1"], [p2, arena.arena3d.models.get("p2"), "p2"]]:
+		var f: BaseFighter = pair[0]
+		var node = pair[1]
+		var expected: Dictionary = EXPECTED_FIGURE.get(String(f.fighter_key), {})
+		for anim in expected:
+			var measured := await _figure_m(f, node, StringName(anim))
+			if measured < 0.0:
+				wrong.append("%s: no frame" % anim)
+				continue
+			tallest = maxf(tallest, measured)
+			var want := float(expected[anim])
+			if absf(measured - want) > want * FIGURE_TOLERANCE:
+				wrong.append("%s %.3f!=%.3f" % [anim, measured, want])
+	_check(wrong.is_empty(),
+		"every animation draws its expected figure within 3 % (no drawing at 3x)",
+		", ".join(wrong.slice(0, 8)))
+	_check(tallest <= TALLEST_ALLOWED,
+		"no drawing exceeds its measured height (1.858 m rear salute is the tallest)",
+		"tallest %.3f m" % tallest)
+	# (c) a 50 % downscale must not move the body.
+	var idle_tex: Texture2D = p1.sprite.sprite_frames.get_frame_texture(&"idle", 0)
+	var half_ok := false
+	var half_detail := "no idle drawing"
+	if idle_tex != null:
+		var img := idle_tex.get_image()
+		if img != null:
+			var half := img.duplicate() as Image
+			half.resize(maxi(img.get_width() / 2, 1), maxi(img.get_height() / 2, 1),
+				Image.INTERPOLATE_BILINEAR)
+			var half_tex := ImageTexture.create_from_image(half)
+			var full_m := Match2DArt.metres_per_px(&"feedback", &"idle", idle_tex) \
+					* float(idle_tex.get_height())
+			var half_m := Match2DArt.metres_per_px(&"feedback", &"idle", half_tex) \
+					* float(half_tex.get_height())
+			half_ok = absf(full_m - half_m) < 0.001
+			half_detail = "%.4f m at %d px vs %.4f m at %d px" % [full_m, idle_tex.get_height(),
+				half_m, half_tex.get_height()]
+	_check(half_ok, "a simulated 50 %% texture downscale leaves the on-screen size identical",
+		half_detail)
+	# (e) no gameplay rect reads the sprite's scale or the drawing's size.
+	var hurt_before := p1.hurt_rect()
+	var strike_before := p1.attack_volume()
+	var scale_before := p1.sprite.scale
+	var offset_before := p1.sprite.offset
+	p1.sprite.scale = scale_before * 3.0
+	p1.sprite.offset = offset_before + Vector2(37.0, -91.0)
+	var hurt_after := p1.hurt_rect()
+	var strike_after := p1.attack_volume()
+	p1.sprite.scale = scale_before
+	p1.sprite.offset = offset_before
+	_check(hurt_before == hurt_after and strike_before == strike_after,
+		"no gameplay rect reads a sprite scale or a drawing's size (hurt + strike unchanged at 3x)",
+		"hurt %s -> %s, strike %s -> %s" % [hurt_before, hurt_after, strike_before, strike_after])
+
+
+## Alpha-box figure of one animation of a live fighter, in metres, measured from the drawing the
+## billboard is actually showing (`tools/` is excluded from the export, so `get_image()` is free).
+func _figure_m(f: BaseFighter, node, anim: StringName) -> float:
+	if node == null or node.quad == null or node.mat == null:
+		return -1.0
+	if not f.sprite.sprite_frames.has_animation(anim):
+		return -1.0
+	f.sprite.play(anim)
+	f.sprite.frame = 0
+	await process_frame
+	await process_frame
+	var tex: Texture2D = node.mat.albedo_texture
+	if tex == null:
+		return -1.0
+	var canvas_m := float(node.quad.scale.y)
+	var h := float(maxi(tex.get_height(), 1))
+	var box := _alpha_box_px(tex)
+	return float(box.size.y) * canvas_m / h
+
+
+func _alpha_box_px(tex: Texture2D) -> Rect2i:
+	var img := tex.get_image()
+	if img == null:
+		return Rect2i()
+	var w := img.get_width()
+	var h := img.get_height()
+	var top := -1
+	var bottom := -1
+	for y in h:
+		for x in w:
+			if img.get_pixel(x, y).a >= 0.22:
+				if top < 0:
+					top = y
+				bottom = y
+	if top < 0:
+		return Rect2i()
+	return Rect2i(0, top, w, bottom - top + 1)
 
 
 ## PART XVIII: the approved art has to BE the art the match installs, not merely exist in the

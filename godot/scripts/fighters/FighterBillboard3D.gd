@@ -183,8 +183,10 @@ func _refresh_match_2d() -> void:
 	# `_anim_base_scale` re-fit — so K's lean frames are shorter than its upright ones, C stays
 	# shorter than idle, W keeps the arc's own proportions and the KO lies on the sand at its
 	# real length instead of being stretched back to a standing 1.542 m.
-	_pixel_size = Match2DArt.metres_per_px(fighter.fighter_key, anim, mat.albedo_texture,
-		float(fighter.anim_source_max.get(String(anim), fighter.anim_source_max_default)))
+	# PART XIX (2026-12-05): the size comes from the drawing's AUTHORED longest side
+	# (`Match2DArt.NATIVE`) — never from the imported texture and never from a 1536 default,
+	# which is what drew every 512 px drawing at 3x.
+	_pixel_size = Match2DArt.metres_per_px(fighter.fighter_key, anim, mat.albedo_texture)
 	if _pixel_size <= 0.0:
 		# A roster entry with no locked scale yet (the kid's placeholder art) keeps the older
 		# per-animation placement: its one adjudicated height, unchanged.

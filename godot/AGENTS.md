@@ -12029,3 +12029,133 @@ install gate, the `textures` sequence support and the walk-timing re-apply — p
   redraw; two filter attempts made it worse). The keyed idle candidate is in `qa/` for approval.
 * The slap's on-screen size is inferred from the drawing's canvas and the locked scale, not from a
   captured frame.
+
+## PART XIX — The giant-sprite regression: one authored size per drawing, measured KO sizes, and four QA URLs (2026-12-05, `preview/sprite-test`)
+
+Branch `preview/sprite-test`, from `b9f5375ee1c3920ff304346b545d0f5a9d1d2a4a`. No hitbox, hurtbox,
+attack rect, damage, hitstun, hitstop, spacing, BOX timing (3222 = 9/4/18, contact tick 9), J, the L
+kick, lighting, camera, stage, Character Select or Patois entry changed; `FighterRoster.gd`'s hash is
+untouched. `AGENTS.md` and `godot/AGENTS.md` stay byte-identical.
+
+### P1. The verdict: the 3x was a 1536 px default applied to 512 px drawings
+
+`tools/qa_scale_table.gd` (new) boots the real `TestArena` on the 2D branch, warms both fighters so
+Feedback's eight-drawing K chain exists, plays **every animation of both fighters frame by frame**,
+and reads the numbers the node itself laid out (the billboard's own `quad.scale`, its texture, the
+`anim_source_max` entry it used, and the drawing's alpha figure). The same script ran on `8a0434f`
+(worktree) and on `b9f5375`; both tables are in `godot/qa/scale_before.json`, this branch's in
+`godot/qa/scale_after.json`. The hypothesis is **confirmed, and it is not the only defect**:
+
+| drawing | `8a0434f` figure | `b9f5375` figure | now | cause |
+| --- | --- | --- | --- | --- |
+| Feedback K contact fallback (`box_active`) | 1.270 m | **3.801 m** | 1.543 m | 1536 target / 512 px drawing = 3.0x |
+| Feedback `box_startup` / `box_recovery` | 0.516 / 0.513 m | 1.545 / 1.536 m | 1.545 / 1.536 m | same path, but `8a0434f` drew them 3x **small** |
+| Feedback `ko` | 0.456 m | 0.910 m | 0.910 m | `8a0434f` was 2x small (768 px import of a 1536 canvas) |
+| Feedback `knockdown` / `launched` / `tumble` | 0.412 / 0.450 / 0.427 m | 1.232 / 1.346 / 1.280 m | unchanged | `8a0434f` 3x small |
+| Feedback K chain `box_chain_0..7` | 1.542/1.542/1.542/1.481/1.514/1.542/1.539/1.536 | …/1.542/1.542/**1.368**/1.539/1.536 | **identical to `8a0434f`** | `abb45e6`'s `SHEET_ZOOM` guess |
+| L!ckshot idle | 1.557 m | 1.545 m | **1.557 m** | standing basis re-pinned to the approved height |
+
+So `b9f5375` did **not** blow up the drawings the owner called fine (C 1.232, S 1.397, W 1.498, and the
+K chain the player actually sees). What it did was (a) draw the three legacy BOX fallbacks through the
+1536 default — `box_active` at **3.801 m** is the biggest sprite in the match, and it is on screen the
+moment K's chain hands back to the base state — and (b) drift K's stride/plant/pre-contact off
+`8a0434f`'s authored figures. `8a0434f`'s own numbers for the reaction and K.O. drawings were wrong in
+the other direction (3x and 2x **small**), so "as at `8a0434f`" is honoured for the chain only, where
+that commit was right.
+
+### P2. The one rule, and the table that carries it
+
+* `Match2DArt.NATIVE` — one entry per drawing per fighter, the **authored** longest side written from
+  the PNG headers (Feedback's legacy pack 1536, his 2026 uploads 512 / 460x620 walk keys / the chain's
+  1536, 1264, 1024x1536; L!ckshot's 512, 511, 411, 401, 365, 339). It is applied in
+  `apply_fighter_profile()` (covers `build_frames()` fighters) and in `apply_match_2d_art()` (covers the
+  scene-sheet fighter and the two late reaction entries).
+* `Match2DArt.metres_per_px(key, anim, tex)` takes the native side **from that table only**: a decoded
+  pixel covers `native / decoded` authored pixels, so the PART XVII import caps (`size_limit=768`,
+  `512`) move the decoded pixels and never the body. A missing entry returns **0.0** — no fallback to
+  `tex.get_size()`, none to 1536 — and `live_match_check` fails on it.
+* `Match2DArt.DRAWING_FIGURE` — the two packs that document their own figure instead of the standing
+  basis: K's eight pitcher drawings (`PITCHER_BOX_FIGURE_PX` → 1.542 m, which is exactly the gym's own
+  `_apply_box_chain_frame()` placement) and the foot-off BOX contact (1202 px → 1.542 m).
+* Packs keep their own basis: Feedback's 1536 pack at 488 px = 1.542 m; his 512 uploads at their own
+  512 canvas; his walk keys at 460 px of a 620 canvas; L!ckshot at 512 px = **1.557 m**, the standing
+  height he had on `8a0434f` (the owner approved that size, so it was not re-opened).
+
+### P3. K and BOX: identical to `8a0434f`, drawing by drawing
+
+`box_chain_0..7` figure and quad are **identical** to `8a0434f` (1.542 / 1.542 / 1.542 / 1.481 / 1.514 /
+1.542 / 1.539 / 1.536 m; quads 1.967 x5, 3.020, 3.236, 3.236). The three legacy BOX fallback drawings
+are deliberately **not** `8a0434f`'s numbers, because that commit drew them 3x small; they now follow
+the authored basis (1.545 / 1.543 / 1.536 m). K the player sees never leaves the chain.
+
+### P4. K.O. sizes, measured, on the sand
+
+Both bodies stay grounded at Y = 0 through the measured sole row.
+
+| fighter | drawing | authored | figure h | length | on screen |
+| --- | --- | --- | --- | --- | --- |
+| Feedback | `move_hit_knockout.png` (`ko`) | 1536x1024 | 286 px = **0.904 m** | 625 px = 1.975 m | 0.910 m of figure at `b9f5375`, 0.456 m on `8a0434f` |
+| Feedback | `17_seated_landing.png` (`knockdown`) | 1536x1024 | 390 px = **1.232 m** | 685 px = 2.165 m | 0.412 m on `8a0434f`, now the authored size |
+| Feedback | `03_c_recoil.png` (`launched`) | 1536x1024 | 426 px = **1.346 m** | 488 px = 1.542 m | 0.450 m on `8a0434f` |
+| Feedback | `04_inverted_c.png` (`tumble`) | 1536x1024 | 406 px = **1.283 m** | 479 px = 1.514 m | 0.427 m on `8a0434f` |
+| L!ckshot | `ground/03.png` (`ko`) | 339x166 | 74 px = **0.434 m** | 316 px = 1.851 m | 0.225 m on `8a0434f`, 0.430 on `b9f5375` |
+| L!ckshot | `ground/01.png` (`knockdown`) | 339x166 | 158 px = **0.926 m** | 258 px = 1.512 m | follows the ground sheet's 172 px/m |
+
+L!ckshot's K.O. grew from 0.430 m to 0.434 m (the standing basis rising 1.545 → 1.557 m) and keeps its
+1.851 m length; Feedback's K.O. drawing is unchanged at 0.910 m because `b9f5375` already had it right —
+what the owner saw as "much too large" is the 3x `knockdown`/`launched`/`tumble` around it, which this
+branch leaves at their measured sizes. If Feedback's K.O. still reads too big on the page, the numbers
+above are the measurement and it needs the owner's judgement, not an eyeball tune.
+
+### P5. Four QA URLs (all inert without their parameter)
+
+* `&qa_scale=1` — `MatchScaleReadout` draws, over the match, both fighters' active drawing, decoded
+  size, authored `native`, `px_per_m`, the quad's scale in metres, the drawn figure in metres (alpha box
+  at the billboard's own 0.22 scissor, cached once per texture) and the sole row; the same payload is
+  published to `window.SC_SCALE` with the viewport size.
+* `&qa_anim2=<name>[,<name>…]` — `MatchAnimHold` now takes a target, so the hold drives P2 (L!ckshot)
+  and publishes `window.SC_ANIM2`. `&qa_anim=` still drives P1 and publishes `window.SC_ANIM`.
+* `&qa_rects=1` — `MatchRectOverlay` draws the live `hurt_rect()` of both fighters (cyan) and the live
+  `attack_volume()` of a committed attack (amber, red while active) as four reused quads on the 3D
+  fighting plane at the match camera, using the arena's own px→m mapping. It reads those rectangles and
+  never writes one; four transform writes per frame, no allocation.
+* `&lidle=<file>` — previews a L!ckshot idle candidate in the real match without rewiring his sheet. It
+  replaces the single frame of `idle` on his private sheet, re-takes the sole row, and overrides that
+  drawing's authored size (the candidate is a different drawing). Nothing else is touched.
+
+`godot/qa/lickshot_idle_candidates.png` is the labelled contact sheet (file, size, sole row) of the
+usable stance/idle candidates: the wired `idle.png`, `guard_stance.png`, `celebration.png`,
+`skank_point.png`, `skank/01..08`, `walk/01..04`, and three original uploads copied into
+`assets/sprites/lickshot/idle_candidates/` (`07_guard-stance_original`, `10_skank-point_original`,
+`11_arms-open_celebration_original`), so `&lidle=10_skank-point_original.png` previews one.
+**Excluded, not moved and not deleted:** `art-source/fighters/lickshot/01_mic-stance-idle_original.png`
+is the **L!kkle Moore** drawing the brief names, and
+`assets/sprites/lickshot/_archive/portrait_2026-11-17_placeholder.png` is the retired pre-batch
+placeholder. No other L!kkle drawing was found in the L!ckshot folders. The idle choice is the owner's.
+
+### P6. Headless contracts, and the suites
+
+`live_match_check` **809 / 0** (804 + 5 new, `_check_native_size_contract`):
+(a) every drawing either 2D fighter can draw has an authored size **and** the same value in
+`anim_source_max`; (b) every animation's drawn figure is within 3 % of its expected metres (the
+`8a0434f` value for the chain, the standing-basis measurement elsewhere) and the tallest drawing in the
+match is Feedback's rear salute at 1.858 m — listed, and the only one over 1.75 m; (c) a **simulated
+50 % texture downscale** (a half-size `ImageTexture` of the idle) leaves the drawn canvas in metres
+identical; (d) K / J / L hit and miss at 160, 190.31 and 250.94 px are the existing reach checks and
+still pass; (e) the hurt and strike rectangles are **byte-identical** when the sprite is scaled 3x and
+offset by (37, −91) px, so no gameplay rect reads a sprite scale or a drawing's size.
+
+`sprite_stage_check` **598 / 0**, `facing_audit` **310 / 0**, `headless_roster_check` **pass**,
+`animation_feel_audit` **444 / 0** — `COMBAT_FILES` re-pinned for `BaseFighter.gd` (`d7a6c5f5…`): the
+diff is two presentation hunks that make `apply_fighter_profile()` and `apply_match_2d_art()` read the
+authored size from `Match2DArt.NATIVE`; `FighterRoster.gd`'s hash is unchanged. The first run of the
+feel audit flaked on "600 frames of live callouts add no scene node" (nodes 151 → 152 at the sample
+instant); the immediate re-run on the same tree is 444 / 0.
+
+### P7. Limitation, stated plainly
+
+Headless measures **L!ckshot's idle at 1.557 m in every state**, so his "giant from the start" on the
+owner's Chromebook is **not** reproduced by this VM, and no code path here explains it: his whole sheet
+takes an explicit native size on both commits. `&qa_scale=1` exists exactly so the page can be asked:
+it reports that fighter's drawing, authored size, px/m and quad scale on the shipped build, so the next
+reading is a signed-out load of the deployed preview rather than another guess.

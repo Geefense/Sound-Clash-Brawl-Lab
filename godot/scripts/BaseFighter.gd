@@ -593,6 +593,13 @@ func apply_fighter_profile(key: StringName) -> void:
 	var source: Dictionary = data["anim_source_max"]
 	for k in source:
 		anim_source_max[k] = source[k]
+	# PART XIX (2026-12-05): the drawing's AUTHORED longest side comes from ONE table
+	# (`Match2DArt.NATIVE`), for every animation this fighter can draw. It is applied after the
+	# roster's own copy so the roster can only ever AGREE with it, never replace it with the
+	# imported texture's size — that is what the 3x regression was: a 512 px drawing measured
+	# against the 1536 px default. A fighter with no entry here (L!kkle Moore) is unchanged.
+	for anim in Match2DArt.NATIVE.get(key, {}):
+		anim_source_max[String(anim)] = float(Match2DArt.NATIVE[key][anim])
 
 	_apply_stance(state == State.CROUCH)
 	_play_state_anim()
@@ -644,13 +651,14 @@ func apply_match_2d_art() -> bool:
 			anim_offset[anim] = art["offset"]
 		if art.has("scale"):
 			anim_scale[String(anim)] = float(art["scale"])
-		# The drawing's authored longest side (1536), NOT the imported texture's width: since
-		# PART XVII P1 these five import at `size_limit=768`, and writing 768 here would make
-		# the cap ratio 1.0 and draw every reaction at half size.
-		var first := list[0] as Texture2D
-		anim_source_max[String(anim)] = float(art.get("source_max",
-			first.get_width() if first != null else ANIM_SOURCE_MAX_DEFAULT))
 	sprite.sprite_frames = frames
+	# PART XIX (2026-12-05): sizes come from `Match2DArt.NATIVE` — the drawing's authored
+	# longest side — for EVERY animation this fighter can draw, not just the ones this table
+	# installs. Since PART XVII P1 the legacy reactions import at `size_limit=768`, so reading
+	# a size off the imported texture would draw each reaction at half size, and falling back
+	# to the 1536 default drew every 512 px drawing at 3x.
+	for native_anim in Match2DArt.NATIVE.get(fighter_key, {}):
+		anim_source_max[String(native_anim)] = float(Match2DArt.NATIVE[fighter_key][native_anim])
 	# The roster authors uneven walk timing PER FRAME (1.3 / 0.75 / 1.3 / 0.75). The frames above
 	# were re-added at 1.0, so re-apply it or the approved walk plays flat.
 	FighterRoster.apply_frame_durations(frames, fighter_key)

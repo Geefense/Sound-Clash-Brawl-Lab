@@ -460,10 +460,22 @@ var _perf := false
 var _qa_seq := false
 var _qa_anim_names: Array[StringName] = []
 var _warm_2d := true
+## PART XIX (2026-12-05) — three more URLs, all inert without their parameter:
+##   `&qa_scale=1`  the on-screen size readout + `window.SC_SCALE` for both fighters,
+##   `&qa_anim2=…`  the same animation hold, driving P2 (L!ckshot) instead of P1,
+##   `&qa_rects=1`  the live hurt and attack rectangles over both fighters.
+## and `&lidle=<file>` previews an idle candidate for L!ckshot without rewiring his sheet.
+var _qa_scale := false
+var _qa_anim2_names: Array[StringName] = []
+var _qa_rects := false
+var _lidle := ""
 var perf_overlay: PerfOverlay = null
 var qa_sequence: MatchQaSequence = null
 ## `&qa_anim=...` — the animation hold used for captures (PART XVI B5). Null unless asked.
 var anim_hold: MatchAnimHold = null
+var anim_hold2: MatchAnimHold = null
+var scale_readout: MatchScaleReadout = null
+var rect_overlay: MatchRectOverlay = null
 ## Boot timing, reported by the `&perf=1` boot line: how long LOADING was up, how much of that
 ## was the warm pass, and how many drawings / decoded bytes the 2D match holds.
 var _loading_started_ms := 0.0
@@ -613,7 +625,15 @@ func _ready() -> void:
 	_perf = should_show_perf(query)
 	_qa_seq = should_run_qa_sequence(query)
 	_qa_anim_names = parse_qa_anim(query)
+	_qa_anim2_names = parse_qa_anim2(query)
+	_qa_scale = should_show_scale(query)
+	_qa_rects = should_draw_rects(query)
+	_lidle = query_value(query, "lidle")
 	_warm_2d = should_warm_match_2d(query)
+	# `&lidle=<file>` is applied before the 3D layer binds, so the very first frame is the
+	# candidate. It only ever replaces L!ckshot's single-frame `idle` animation.
+	if _lidle != "":
+		apply_lidle_candidate(_lidle)
 	# Before the 3D layer builds: `apply_match_2d_art()` runs there and its sheet copy is one of
 	# the boot costs this records.
 	PerfProbe.configure(_perf)
@@ -2279,6 +2299,12 @@ func run_warmup() -> void:
 	# `&qa_anim=...` holds one named animation at a time for a capture run (PART XVI B5).
 	if not _qa_anim_names.is_empty():
 		start_anim_hold(_qa_anim_names)
+	if not _qa_anim2_names.is_empty():
+		start_anim_hold2(_qa_anim2_names)
+	if _qa_scale:
+		start_scale_readout()
+	if _qa_rects:
+		start_rect_overlay()
 
 
 ## Every animation clip both bodies own, played once at time zero so its tracks are bound.
@@ -2421,8 +2447,26 @@ static func should_run_qa_sequence(search_query: String) -> bool:
 ## `&qa_anim=idle,crouch,jump` — the names to hold, in order. Empty when absent, so the hook
 ## is inert without its parameter.
 static func parse_qa_anim(search_query: String) -> Array[StringName]:
+	return _split_names(query_value(search_query, "qa_anim"))
+
+
+## `&qa_anim2=idle,walk` — the same list, driving P2 (L!ckshot) instead of P1.
+static func parse_qa_anim2(search_query: String) -> Array[StringName]:
+	return _split_names(query_value(search_query, "qa_anim2"))
+
+
+## `&qa_scale=1` — the on-screen size readout. Only the exact value counts.
+static func should_show_scale(search_query: String) -> bool:
+	return query_value(search_query, "qa_scale") == "1"
+
+
+## `&qa_rects=1` — the live hurt/attack rectangles over both fighters. Only the exact value.
+static func should_draw_rects(search_query: String) -> bool:
+	return query_value(search_query, "qa_rects") == "1"
+
+
+static func _split_names(raw: String) -> Array[StringName]:
 	var out: Array[StringName] = []
-	var raw := query_value(search_query, "qa_anim")
 	if raw == "":
 		return out
 	for piece in raw.split(",", false):
@@ -2455,6 +2499,72 @@ func start_anim_hold(list: Array[StringName]) -> void:
 	anim_hold = MatchAnimHold.new()
 	add_child(anim_hold)
 	anim_hold.setup(self, list)
+
+
+## `&qa_anim2=...`: the same hold, driving L!ckshot.
+func start_anim_hold2(list: Array[StringName]) -> void:
+	if anim_hold2 != null or list.is_empty():
+		return
+	anim_hold2 = MatchAnimHold.new()
+	add_child(anim_hold2)
+	anim_hold2.setup(self, list, "p2")
+
+
+## `&qa_scale=1`: the size readout and `window.SC_SCALE`.
+func start_scale_readout() -> void:
+	if scale_readout != null:
+		return
+	scale_readout = MatchScaleReadout.new()
+	add_child(scale_readout)
+	scale_readout.setup(self)
+
+
+## `&qa_rects=1`: the live hurt/strike rectangles over the match.
+func start_rect_overlay() -> void:
+	if rect_overlay != null:
+		return
+	rect_overlay = MatchRectOverlay.new()
+	add_child(rect_overlay)
+	rect_overlay.setup(self)
+
+
+## `&lidle=<file>` — draw L!ckshot's idle from an idle candidate instead of the wired
+## `lickshot/idle.png`, so any stance can be previewed in the real match on a Chromebook. The
+## candidate is looked up in `assets/sprites/lickshot/idle_candidates/` first (the copies the
+## contact sheet names), then anywhere under `assets/sprites/lickshot/` with a `%2F`-encoded
+## subdirectory. It replaces the single frame of the `idle` animation on his private sheet and
+## nothing else: walk, attacks, reactions, timings and every hitbox stay as they are. Returns
+## the resolved path, or "" when the file does not exist (and then nothing is changed).
+func apply_lidle_candidate(file: String) -> String:
+	if p2 == null or p2.sprite == null or p2.sprite.sprite_frames == null:
+		return ""
+	if p2.fighter_key != &"lickshot":
+		return ""
+	var candidates := [
+		"res://assets/sprites/lickshot/idle_candidates/%s" % file,
+		"res://assets/sprites/lickshot/%s" % file,
+	]
+	for path in candidates:
+		if not ResourceLoader.exists(path):
+			continue
+		var tex := load(path) as Texture2D
+		if tex == null:
+			continue
+		var frames := p2.sprite.sprite_frames
+		while frames.get_frame_count(&"idle") > 0:
+			frames.remove_frame(&"idle", 0)
+		frames.add_frame(&"idle", tex, 1.0)
+		# The candidate is a different drawing, so its own size and sole row decide the size and
+		# the seat: the authored longest side replaces `idle`'s entry and the measured alpha row
+		# is re-taken from the new texture.
+		var native := float(maxi(tex.get_width(), tex.get_height()))
+		p2.anim_source_max["idle"] = native
+		Match2DArt.set_native_override(&"lickshot", &"idle", native)
+		Match2DArt.forget_sole(tex)
+		print("[lidle] L!ckshot's idle is now %s (%dx%d)" % [path, tex.get_width(), tex.get_height()])
+		return path
+	print("[lidle] no such candidate: %s" % file)
+	return ""
 
 
 ## The `&qa_anim` name on screen right now, or "" when the hook is off.

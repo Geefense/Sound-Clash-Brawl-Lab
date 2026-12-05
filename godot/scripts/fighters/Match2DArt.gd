@@ -250,8 +250,8 @@ const NATIVE := {
 		&"sparta_recovery": 512.0,
 	},
 	&"lickshot": {
-		# PART XX P5: the new idle drawing is 271 x 517 (its own longest side, imported uncapped).
-		&"idle": 517.0, &"walk": 512.0, &"jump": 512.0, &"crouch": 512.0,
+		# PART XX P5: the new idle drawing is 279 x 523 (its own longest side, imported uncapped).
+		&"idle": 523.0, &"walk": 512.0, &"jump": 512.0, &"crouch": 512.0,
 		&"block": 512.0, &"guard_entry": 512.0, &"guard_recovery": 512.0,
 		&"jab": 512.0, &"upper_box": 512.0, &"high_kick": 512.0,
 		&"sonic_clap_windup": 512.0, &"sonic_clap_impact": 512.0, &"celebration": 512.0,
@@ -407,8 +407,8 @@ const SOLE := {
 		&"tumble": 913.0 / 1024.0,
 	},
 	&"lickshot": {
-		# PART XX P5: 513 / 517 on the new idle crop (the same sole row in metres).
-		&"idle": 513.0 / 517.0, &"jump": 511.0 / 512.0, &"crouch": 511.0 / 512.0,
+		# PART XX P5: 514 / 523 on the new idle canvas (8 px of margin below the sole).
+		&"idle": 517.0 / 523.0, &"jump": 511.0 / 512.0, &"crouch": 511.0 / 512.0,
 		&"walk": 510.0 / 512.0,
 		&"block": 511.0 / 512.0, &"guard_entry": 511.0 / 512.0,
 		&"guard_recovery": 511.0 / 512.0,

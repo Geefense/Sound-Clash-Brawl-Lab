@@ -187,7 +187,10 @@ const FIGHTERS := {
 			# offset = frame centre − (stance centre x, sole row), with the sole lifted to y 592:
 			# y = H/2 − sole_row − 8 / (anim_scale × FIGHTER_ART_SCALE).
 			# States still drawn by the mic stance keep the idle placement.
-			"idle": Vector2(7.5, -281.9),
+			# PART XX P5: the idle canvas grew from 512 to 523 rows (8 px of margin under the sole),
+			# and this anchor is measured against the canvas centre, so it moves by the 2.5 rows that
+			# puts the Wallabees back on the y 592 sand line.
+			"idle": Vector2(7.5, -279.4),
 			# Clean 4-pose walk sheet: one shared 454 x 512 canvas, every sole on row 510, so the
 			# group formula holds the whole stride on 592 with 0 px vertical bob (no per-frame
 			# correction needed, unlike the clipped video frames this replaced).

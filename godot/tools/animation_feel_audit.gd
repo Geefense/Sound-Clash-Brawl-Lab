@@ -93,7 +93,12 @@ const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
 		"d7a6c5f5cfdb180d4a550dae40d65eab456b16063ad1578bda60dfb534388a99",
 	"res://scripts/fighters/FighterRoster.gd":
-		"b2715a1809fe442f37551146ca005fdd1105ccbfa6269a61006b07c20d730d51",
+		# PART XX P5 (2026-12-05): re-pinned for two presentation lines only — `frames["idle"]` now
+		# names `idle_celebration_stance.png`, and the idle's sprite anchor moved 2.5 rows
+		# (`-281.9` -> `-279.4`) so the taller crop keeps its Wallabees on the y 592 sand line. No
+		# move, damage, window or timing value in this file changed; the guard still fails on any
+		# further edit.
+		"0a86193c2c61a01196bc9d44aa08be1a7a6c6628daac092270736cc0cb9f686b",
 }
 ## The owner's Patois collection (`TestArena.PATWA_COLLECTION`, 47 entries) plus the per-trigger
 ## callout pools and their English glosses. This is the dictionary PART D must not touch:

@@ -43,8 +43,16 @@ const CAMERA_FRAME_PADDING := 0.36
 const CAMERA_MAX_DISTANCE := 9.0
 const CAMERA_HEIGHT := 1.0
 const CAMERA_FOLLOW := 7.0
-const CAMERA_MIN_X := -1.78
-const CAMERA_MAX_X := 1.78
+## PART XXI P1 (2026-12-05) — the lens pans the WHOLE stage. These were ±1.78 m, the centred
+## strip the single-layer 2D stage art could show; the playable stage is ±4.07 m
+## (`STAGE_LEFT_PX`/`STAGE_RIGHT_PX` at `PX_PER_M`). With the old clamp, any brawl that drifted
+## to a wall left the camera two metres behind the pair: they were drawn toward that wall, and
+## the framing dolly below — which measured its half-span from the CLAMPED camera — queued out to
+## 6.7 m to keep them in frame, shrinking both bodies to ~61 % (the owner's "drifting and shrinking
+## into the left corner"). Reaching the stage bounds lets `_camera_x` always sit on the pair, so
+## the dolly below now only answers their own spread.
+const CAMERA_MIN_X := (STAGE_LEFT_PX - CENTER_PX) / PX_PER_M
+const CAMERA_MAX_X := (STAGE_RIGHT_PX - CENTER_PX) / PX_PER_M
 
 ## Commit 5: how much extra energy the existing spots take at a full eruption peak.
 ## STEP 2 (2026-11-27): with no stage spots left there is no light to pump, so the eruption
@@ -306,6 +314,11 @@ var _kick_velocity: float = 0.0
 var camera_punch: float = 0.0
 var _shake: float = 0.0
 var _camera_x: float = 0.0
+## The camera x the follow loop is easing toward, clamped to the stage. The framing dolly measures
+## its half-span from THIS, not from the smoothed `_camera_x`: a pan must never inflate the
+## half-span while it catches up, or the lens blows out, shrinks both fighters and then pulls back
+## in — a per-frame framing pulse driven by the camera's own lag (PART XXI P1).
+var _framed_x: float = 0.0
 ## Exchange lean (Bug 3): a critically damped scalar in radians, clamped to
 ## `AnimationFeel.CAMERA_YAW_MAX_DEG`, integrated every presented frame. Preallocated state;
 ## `_yaw_hold` lets the framing audit pin an extreme angle for a few frames.
@@ -405,6 +418,7 @@ func setup(p1: BaseFighter, p2: BaseFighter) -> void:
 		shadows[key] = _make_contact_shadow()
 		model.position = Vector3(px_to_world_x(fighter.global_position.x), 0.0, 0.0)
 	_camera_x = px_to_world_x((p1.global_position.x + p2.global_position.x) * 0.5) if p1 != null and p2 != null else 0.0
+	_framed_x = clampf(_camera_x, CAMERA_MIN_X, CAMERA_MAX_X)
 	_camera_distance = CAMERA_DISTANCE
 	camera.position = Vector3(_camera_x, CAMERA_HEIGHT, CAMERA_DISTANCE)
 	_apply_mirror_variants()
@@ -889,7 +903,16 @@ func _update_camera(delta: float) -> void:
 	if p1 != null and p2 != null:
 		var mid := (p1.global_position.x + p2.global_position.x) * 0.5
 		var target := clampf(px_to_world_x(mid), CAMERA_MIN_X, CAMERA_MAX_X)
+		_framed_x = target
 		_camera_x = lerpf(_camera_x, target, 1.0 - exp(-CAMERA_FOLLOW * delta))
+		# PART XXI P1: the dolly below is solved about `_framed_x`, so the drawn size never
+		# depends on how far the pan has caught up — which leaves the frame tight by exactly
+		# `CAMERA_FRAME_PADDING` (the fist/hat margin). The pan may therefore lag only inside
+		# that margin: a round reset, a teleport, or a punch that lands mid-pan takes up the
+		# rest of the lateral offset instead of pulling the dolly back (which would change the
+		# figure's on-screen size) or cropping a head.
+		var lag_limit := CAMERA_FRAME_PADDING * 0.9
+		_camera_x = clampf(_camera_x, _framed_x - lag_limit, _framed_x + lag_limit)
 	# Framing dolly: keep both bodies inside the horizontal half-angle at their spread, with
 	# a margin for fists and hats. At neutral spacing this resolves to the tighter default.
 	var view := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720)
@@ -900,12 +923,20 @@ func _update_camera(delta: float) -> void:
 	var accent := clampf(_accent, 0.0, AnimationFeel.CAMERA_ACCENT_MAX)
 	var accent_yaw := deg_to_rad(AnimationFeel.CAMERA_ACCENT_YAW_DEG) * accent \
 		* float(_accent_side)
+	# PART XXI P1: the fov this frame will actually be drawn with. The punch and the accent
+	# narrow the lens, and a narrow lens at a fixed dolly crops: solving `needed` at the neutral
+	# fov let a full punch clip the heads of a pair 520 px apart. At neutral (`_kick` 0) this is
+	# exactly `CAMERA_FOV`, so the resting framing is unchanged.
+	var total_kick_deg := clampf(_kick * AnimationFeel.CAMERA_PUNCH_FOV_DEG
+		+ accent * AnimationFeel.CAMERA_ACCENT_FOV_DEG, 0.0,
+		AnimationFeel.CAMERA_PUNCH_MAX * AnimationFeel.CAMERA_PUNCH_FOV_DEG)
+	var framed_fov := maxf(CAMERA_FOV - total_kick_deg, 1.0)
 	var half_span := 0.0
-	half_span = maxf(half_span, absf(px_to_world_x(p1.global_position.x) - _camera_x))
-	half_span = maxf(half_span, absf(px_to_world_x(p2.global_position.x) - _camera_x))
+	half_span = maxf(half_span, absf(px_to_world_x(p1.global_position.x) - _framed_x))
+	half_span = maxf(half_span, absf(px_to_world_x(p2.global_position.x) - _framed_x))
 	var needed := (half_span + CAMERA_FRAME_PADDING
 		+ absf(sin(_camera_yaw + accent_yaw)) * 2.0
-		+ accent * AnimationFeel.CAMERA_ACCENT_DOLLY) / (tan(deg_to_rad(CAMERA_FOV * 0.5)) * aspect)
+		+ accent * AnimationFeel.CAMERA_ACCENT_DOLLY) / (tan(deg_to_rad(framed_fov * 0.5)) * aspect)
 	var dist_target := clampf(maxf(CAMERA_DISTANCE, needed), CAMERA_DISTANCE, CAMERA_MAX_DISTANCE)
 	_camera_distance = lerpf(_camera_distance, dist_target,
 		1.0 - exp(-CAMERA_FOLLOW * delta))
@@ -948,10 +979,8 @@ func _update_camera(delta: float) -> void:
 	# The punch is a widening FOV kick plus a hair of vertical offset, both riding the same
 	# spring value, so the impulse and its recovery are one smooth arc. The accent adds its
 	# own clamped share to the same total, so the two can never stack past the punch ceiling.
-	var total_kick_deg := clampf(_kick * AnimationFeel.CAMERA_PUNCH_FOV_DEG
-		+ accent * AnimationFeel.CAMERA_ACCENT_FOV_DEG, 0.0,
-		AnimationFeel.CAMERA_PUNCH_MAX * AnimationFeel.CAMERA_PUNCH_FOV_DEG)
-	camera.fov = CAMERA_FOV - total_kick_deg
+	# `total_kick_deg` is the one computed above, so `needed` was solved for this exact lens.
+	camera.fov = framed_fov
 	camera.h_offset = 0.0
 	camera.v_offset = -_kick * AnimationFeel.CAMERA_PUNCH_OFFSET_M
 	camera_punch = _kick

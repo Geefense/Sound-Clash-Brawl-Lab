@@ -9,13 +9,15 @@ extends Node
 ## multipliers live in this node's own table (never in `Match2DArt`, never in the roster).
 ##
 ## What the owner gets on a Chromebook, without a console:
-##   * per-fighter, per-slot `-` / `+` buttons, 0.01 a press, clamped to [0.50, 1.50], for the
-##     standing idle, I, J, K, C (crouch) and the KO drawing of BOTH fighters;
+##   * per-fighter, per-slot `-` / `+` buttons, 0.01 a press, clamped to [0.80, 1.20], for the
+##     standing idle, I, J, K, C (crouch), S (guard), HIT (every struck drawing), W (jump) and
+##     the KO drawing of BOTH fighters;
 ##   * a GHOST toggle that draws the active fighter's standing idle semi-transparently over the
 ##     live drawing, on the same sole and pivot, so head and body size can be compared by eye;
 ##   * a large on-screen readout: the active animation, its multiplier and the figure's height in
 ##     metres for each fighter, plus a RESET button;
-##   * `&tune=feedback.K:0.95,lickshot.idle:0.90` URL values that load on startup, update live,
+##   * `&tune=K:0.95,HIT:0.9,feedback.W:1.05` URL values (bare slots hit both fighters, the
+##     `fighter.slot` form targets one) that load on startup, update live,
 ##     and a clean copy-pasteable `tune=…` line of everything that is not 1.00, drawn on screen
 ##     and printed once whenever it changes.
 ##
@@ -23,11 +25,14 @@ extends Node
 ## on Y = 0.0: the same `pixel_size * multiplier` is used for the size and for the sole term, so
 ## the drawing grows/shrinks about its own sole and never slides or floats.
 
-## One entry per row of the panel, in the order the owner asked for: idle, I, J, K, C, KO.
-const SLOTS: Array[StringName] = [&"idle", &"I", &"J", &"K", &"C", &"KO"]
+## One entry per row of the panel, in the order the owner asked for: the standing drawings, the
+## attacks, then the three reaction groups — S (guard), HIT (every struck drawing) and W (jump).
+const SLOTS: Array[StringName] = [&"idle", &"I", &"J", &"K", &"C", &"S", &"HIT", &"W", &"KO"]
 ## Slot → the roster/2D animation names it scales. K is Feedback's eight-drawing pitcher chain
 ## (plus the plain BOX frames), so one multiplier has to cover the whole chain or the kick would
-## change size mid-move.
+## change size mid-move. S, HIT and W are the same idea for a state rather than a move: every
+## drawing that state can show shares one multiplier, so a guard, a recoil or a jump cannot
+## change size part-way through.
 const SLOT_ANIMS := {
 	&"idle": [&"idle"],
 	&"I": [&"sky_fist", &"upper_box"],
@@ -37,10 +42,16 @@ const SLOT_ANIMS := {
 		&"box_startup", &"box_active", &"box_recovery",
 		&"sonic_clap_windup", &"sonic_clap_impact"],
 	&"C": [&"crouch"],
+	&"S": [&"block", &"guard_entry", &"guard_recovery"],
+	&"HIT": [&"hitstun", &"hit_recoil", &"hit_dizzy", &"dizzy", &"gut_punch",
+		&"launched", &"tumble", &"knockdown"],
+	&"W": [&"jump", &"fire_air"],
 	&"KO": [&"ko"],
 }
-const MIN_SCALE := 0.50
-const MAX_SCALE := 1.50
+## The owner's range after the first playtest: an 0.80-1.20 window is enough to correct a
+## drawing's size without letting a typo or a held button turn a fighter into a giant.
+const MIN_SCALE := 0.80
+const MAX_SCALE := 1.20
 const STEP := 0.01
 ## The shipping default of every slot: unchanged. A tuned run never writes this.
 const DEFAULT_SCALE := 1.0
@@ -90,9 +101,12 @@ static func _anim_strings(slot: StringName) -> Array:
 	return out
 
 
-## `&tune=feedback.K:0.95,lickshot.idle:0.90` — `<fighter>.<slot>:<multiplier>`, whitespace
-## ignored. Unknown fighters, unknown slots and non-numeric values are dropped individually, so a
-## typo can never silently retune something else. Values are clamped to the panel's range.
+## `&tune=feedback.K:0.95,lickshot.idle:0.90` or the short `&tune=K:0.95,HIT:0.9` —
+## `<fighter>.<slot>:<multiplier>` or `<slot>:<multiplier>`, whitespace ignored. A bare slot
+## applies to BOTH fighters, which is what an owner comparing the pair by eye usually wants.
+## Slot names are matched case-insensitively (`hit`, `Hit`, `HIT`). Unknown fighters, unknown
+## slots and non-numeric values are dropped individually, so a typo can never silently retune
+## something else. Values are clamped to the panel's range.
 static func apply_spec(spec: String) -> Array:
 	var out: Array = []
 	for piece in spec.split(",", false):
@@ -101,19 +115,37 @@ static func apply_spec(spec: String) -> Array:
 			continue
 		var who_slot := pair[0].strip_edges().split(".", false)
 		var number := pair[1].strip_edges()
-		if who_slot.size() != 2 or not number.is_valid_float():
+		if who_slot.is_empty() or who_slot.size() > 2 or not number.is_valid_float():
 			continue
-		var who := who_slot[0].to_lower()
-		var slot := StringName(who_slot[1].strip_edges())
-		if not (who in ["feedback", "lickshot"]) or not (slot in SLOTS):
+		var slot := canonical_slot(StringName(who_slot[who_slot.size() - 1].strip_edges()))
+		if slot == &"":
 			continue
+		var who := ""
+		if who_slot.size() == 2:
+			who = who_slot[0].to_lower()
+			if not (who in ["feedback", "lickshot"]):
+				continue
+		var targets: Array = [StringName(who)] if who != "" \
+			else [&"feedback", &"lickshot"]
 		var value := clampf(number.to_float(), MIN_SCALE, MAX_SCALE)
-		if not _scales.has(StringName(who)):
-			_scales[StringName(who)] = {}
-		_scales[StringName(who)][slot] = value
-		out.append([who, slot, value])
+		for key in targets:
+			if not _scales.has(key):
+				_scales[key] = {}
+			_scales[key][slot] = value
+			out.append([String(key), slot, value])
 	_version += 1
 	return out
+
+
+## `HIT` → `HIT`, `hit` → `HIT`, `w` → `W`, anything unrecognised → `""`.
+static func canonical_slot(name: StringName) -> StringName:
+	var raw := String(name).strip_edges().to_upper()
+	if raw == "IDLE":
+		return &"idle"
+	for slot in SLOTS:
+		if String(slot).to_upper() == raw:
+			return slot
+	return &""
 
 
 static func set_scale(key: StringName, slot: StringName, value: float) -> void:

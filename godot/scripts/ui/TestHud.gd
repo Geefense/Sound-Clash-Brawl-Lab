@@ -15,8 +15,17 @@ var sparring: SparringController
 var rounds: RoundController
 
 const BAR_W := 442.0
-const BAR_H := 32.0
+## PART XXII A2 (2026-12-05): the meter is now ONLY the LED band. The gold plate, its dark
+## outline, the Rasta tab and the inner black well are gone, so the drawing's own LED grid is
+## the whole bar. The height follows the band's own 1960 x 196 crop instead of squeezing it into
+## a 32 px frame: 442 x 196/1960 = 44.2, so every LED keeps its authored pitch instead of being
+## stretched 38 % taller.
+const BAR_H := 44.0
 const MARGIN := 22.0
+## The fighter's name sits ABOVE its own meter, outside the band, so a name never covers an LED.
+## The band starts this far below the top margin to leave the name its own line.
+const NAME_LEAD := 30.0
+const BAR_Y := MARGIN + NAME_LEAD
 ## PART XVI D3 (2026-12-04): the delivered dual-row LED VU bar. It shipped in 5c54500 mounted
 ## only in the sprite preview (`SpriteStageHud`), so a real match never loaded it and the bars
 ## went flat. The same crop is drawn under both health fills here. It reads `value/maximum`,
@@ -27,12 +36,10 @@ const TEX_LED_VU := preload("res://assets/sprites/ui/led_vu_bar.png")
 const LED_REGION := Rect2(107, 265, 1960, 196)
 ## Unlit LEDs sit at this brightness so the band still reads as a meter while drained.
 const LED_DIM := Color(0.30, 0.30, 0.36, 0.55)
-## PART XVII P4 (2026-12-04): the dark outline around each energy meter. It draws OUTSIDE the
-## gold frame, so the bar reads as a dark-edged plate again at Chromebook size instead of the
-## LED band merging into the plate. Geometry only — no energy, health or beat value is read.
-const METER_OUTLINE_GROW := 2.0
-const METER_OUTLINE_WIDTH := 2.0
-const METER_OUTLINE_COLOR := Color(0.02, 0.015, 0.03, 0.92)
+## A soft dark halo behind the LED grid replaces the old plate: it separates the lights from a
+## bright sky or a white shirt without drawing a border of its own. Two px, not a frame.
+const LED_SHADOW := Color(0.02, 0.015, 0.03, 0.78)
+const LED_SHADOW_PAD := 2.0
 ## Rasta/gold arcade frame around every readout.
 const FRAME_DARK := Color(0.04, 0.035, 0.05, 0.86)
 const CYAN := Color(0.36, 0.88, 1.0)
@@ -264,11 +271,13 @@ func _draw() -> void:
 	if p1 == null or p2 == null:
 		return
 	var width := size.x
-	_bar(Vector2(MARGIN, MARGIN), BAR_W, p1.health, float(p1.max_health), Color(0.32, 0.92, 0.44), false)
-	_bar(Vector2(width - MARGIN - BAR_W, MARGIN), BAR_W, p2.health, float(p2.max_health), Color(1.0, 0.36, 0.34), true)
-	_fighter_name(Vector2(MARGIN, MARGIN), BAR_W, _name_of(p1, "P1"), false)
-	_fighter_name(Vector2(width - MARGIN - BAR_W, MARGIN), BAR_W, _name_of(p2, "P2"), true)
-	_hype_bar(Vector2(MARGIN, MARGIN + BAR_H + 12.0))
+	var left_bar := bar_rect(width, false)
+	var right_bar := bar_rect(width, true)
+	_bar(left_bar.position, left_bar.size.x, p1.health, float(p1.max_health), Color(0.32, 0.92, 0.44), false)
+	_bar(right_bar.position, right_bar.size.x, p2.health, float(p2.max_health), Color(1.0, 0.36, 0.34), true)
+	_fighter_name(left_bar.position, left_bar.size.x, _name_of(p1, "P1"), false)
+	_fighter_name(right_bar.position, right_bar.size.x, _name_of(p2, "P2"), true)
+	_hype_bar(Vector2(MARGIN, BAR_Y + BAR_H + 10.0))
 	_beat_pulse(Vector2(width * 0.5, MARGIN + BAR_H * 0.5))
 	_ai_banner(Vector2(width * 0.5 - 176.0, MARGIN + 44.0))
 	# STEP 3: one measured bottom stack — button bar, status chip band, callout band.
@@ -331,7 +340,7 @@ func _rasta_strip(box: Rect2, alpha: float) -> void:
 
 
 ## Shrink the size until the string fits the box (Bungee is a very wide face).
-func _fit_size(font: Font, text: String, preferred: int, max_width: float) -> int:
+static func _fit_size(font: Font, text: String, preferred: int, max_width: float) -> int:
 	var size := preferred
 	while size > 9:
 		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= max_width:
@@ -364,44 +373,43 @@ func _led_band(inner: Rect2, ratio: float, right_aligned: bool) -> void:
 	draw_texture_rect_region(_led_atlas, dest, from)
 
 
+## PART XXII A2: the meter is the LED band and nothing else. No plate, no gold frame, no Rasta
+## tab, no inner well and no outline ring — the owner asked for "only the LED segments", and the
+## frame he saw was this code, not the cropped source image (that file is two rows of LEDs on
+## transparency). A 2 px dark halo sits behind the grid so it still reads over sky and sand.
+## The value is read exactly as before: `value / maximum` is the lit fraction of the band.
 func _bar(pos: Vector2, w: float, value: int, maximum: float, colour: Color, right_aligned: bool) -> void:
 	var h := BAR_H
 	var ratio := clampf(float(value) / maxf(maximum, 1.0), 0.0, 1.0)
-	var plate := Rect2(pos, Vector2(w, h))
-	# The dark outer outline is drawn first, so the gold frame sits on top of its inner edge.
-	draw_rect(meter_outline(plate), METER_OUTLINE_COLOR, false, METER_OUTLINE_WIDTH)
-	draw_rect(plate, FRAME_DARK, true)
-	# Rasta corner tab on the inside edge the bar drains towards.
-	var tab := Rect2(Vector2(pos.x if not right_aligned else pos.x + w - 7.0, pos.y),
-		Vector2(7.0, h))
-	var tab_colour: Color = GREEN if not right_aligned else RASTA_STRIP[2]
-	draw_rect(tab, tab_colour, true)
-	var inner := Rect2(pos + Vector2(9, 4), Vector2(w - 13.0, h - 8.0))
-	draw_rect(inner, Color(0.10, 0.09, 0.12, 0.94), true)
-	var fill := Rect2(inner.position, Vector2(inner.size.x * ratio, inner.size.y))
-	if right_aligned:
-		fill.position.x = inner.end.x - fill.size.x
-	draw_rect(fill, colour.darkened(0.22), true)
-	# Lit top edge: a cleaner arcade read than a flat block of colour.
-	draw_rect(Rect2(fill.position, Vector2(fill.size.x, maxf(3.0, fill.size.y * 0.34))),
-		colour.lightened(0.28), true)
-	# The band goes ON TOP of the fill: drawn before it, the fill simply hid it.
-	_led_band(inner, ratio, right_aligned)
-	draw_rect(plate, Color(GOLD.r, GOLD.g, GOLD.b, 0.92), false, 2.0)
-	draw_rect(plate.grow(-3.0), Color(0, 0, 0, 0.55), false, 1.0)
+	var band := Rect2(pos, Vector2(w, h))
+	draw_rect(band.grow(LED_SHADOW_PAD), LED_SHADOW, true)
+	# The band IS the bar: the unlit grid at LED_DIM, then the lit part cropped out of the same
+	# atlas, so the LEDs keep their pitch at any health. `colour` no longer tints the band — the
+	# delivered atlas already runs green → amber → red — but the lit fraction still comes from
+	# the health value alone.
+	_led_band(band, ratio, right_aligned)
 
 
-## The dark ring drawn around an energy meter's plate. `_draw()` calls it and the headless
-## audit reads it, so the outline cannot go missing without a check failing.
-static func meter_outline(plate: Rect2) -> Rect2:
-	return plate.grow(METER_OUTLINE_GROW)
+## Both meters' rectangles for a canvas width, in one place: `_draw()` and the headless layout
+## audit read this, so a name band can never drift onto a meter.
+static func bar_rect(width: float, right_aligned: bool) -> Rect2:
+	var x := width - MARGIN - BAR_W if right_aligned else MARGIN
+	return Rect2(Vector2(x, BAR_Y), Vector2(BAR_W, BAR_H))
 
 
-## Bungee fighter tag inside the health bar (above it clips the viewport edge).
+## The name band directly above a meter: its own line, clear of the LEDs.
+static func name_rect(bar: Rect2) -> Rect2:
+	return Rect2(Vector2(bar.position.x, bar.position.y - NAME_LEAD),
+		Vector2(bar.size.x, NAME_LEAD - 6.0))
+
+
+## Bungee fighter tag ABOVE its meter, right-aligned the same way the bar drains. The name gets
+## the meter's full width to fit in (`_fit_size` shrinks it), so a long display name cannot
+## overlap the LED band underneath or run off the canvas.
 func _fighter_name(bar_pos: Vector2, bar_w: float, name: String, right_aligned: bool) -> void:
-	var w := 300.0
-	var x := bar_pos.x + bar_w - w - 12.0 if right_aligned else bar_pos.x + 14.0
-	_text(Vector2(x, bar_pos.y + BAR_H - 8.0), name, FONT_BUNGEE,
+	var w := bar_w
+	var box := name_rect(Rect2(bar_pos, Vector2(bar_w, BAR_H)))
+	_text(Vector2(box.position.x, box.position.y + box.size.y - 3.0), name, FONT_BUNGEE,
 		_fit_size(FONT_BUNGEE, name, 23, w), Color(1.0, 0.93, 0.56, 1.0),
 		HORIZONTAL_ALIGNMENT_RIGHT if right_aligned else HORIZONTAL_ALIGNMENT_LEFT, w)
 
@@ -486,7 +494,7 @@ func _round_pips(width: float) -> void:
 	for side in 2:
 		for i in rounds.rounds_to_win:
 			var filled: bool = rounds.wins[side] > i
-			var pos := Vector2(MARGIN + 12.0 + float(i) * 24.0, MARGIN + BAR_H + 46.0)
+			var pos := Vector2(MARGIN + 12.0 + float(i) * 24.0, BAR_Y + BAR_H + 44.0)
 			if side == 1:
 				pos.x = width - MARGIN - 12.0 - float(i) * 24.0
 			draw_circle(pos, 8.0, Color(0.05, 0.04, 0.06, 0.85))

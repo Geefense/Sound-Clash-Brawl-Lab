@@ -1470,7 +1470,7 @@ func _check_bout_stability() -> void:
 ##   * DISPLAY ONLY: every combat value — hurt rects, stand/crouch sizes, the whole move table,
 ##     the live strike rect — is byte-identical before and after a full tuning pass.
 func _check_tune() -> void:
-	print("\n-- TUNE: &qa_tune=1, both fighters, six slots, display-only")
+	print("\n-- TUNE: &qa_tune=1, both fighters, nine slots (idle/I/J/K/C/S/HIT/W/KO), display-only")
 	var test_script = load("res://scripts/TestArena.gd")
 	_check(test_script.should_show_tune("?qa_tune=1") and not test_script.should_show_tune("?qa_tune=0")
 			and not test_script.should_show_tune("?qa_scale=1") and not test_script.should_show_tune(""),
@@ -1481,9 +1481,18 @@ func _check_tune() -> void:
 			== "feedback.K:0.95,lickshot.idle:0.90",
 		"`&tune=` survives the URL parse verbatim")
 	var parsed := MatchTuneTuner.apply_spec("feedback.K:0.95, lickshot.idle:0.90,nope.idle:0.5,feedback.zz:0.5,feedback.J:1.90")
-	_check(parsed.size() == 3 and is_equal_approx(MatchTuneTuner.scale_for(&"feedback", &"J"), 1.50),
-		"the spec parser drops unknown fighters/slots and clamps to 0.50-1.50",
+	_check(parsed.size() == 3 and is_equal_approx(MatchTuneTuner.scale_for(&"feedback", &"J"), 1.20),
+		"the spec parser drops unknown fighters/slots and clamps to 0.80-1.20",
 		"%d of 5 entries applied, feedback.J %.2f" % [parsed.size(), MatchTuneTuner.scale_for(&"feedback", &"J")])
+	# A bare slot applies to BOTH fighters, and a lowercase name still reaches its slot.
+	var shared := MatchTuneTuner.apply_spec("K:0.95,hit:0.90")
+	_check(shared.size() == 4
+			and is_equal_approx(MatchTuneTuner.scale_for(&"feedback", &"K"), 0.95)
+			and is_equal_approx(MatchTuneTuner.scale_for(&"lickshot", &"K"), 0.95)
+			and is_equal_approx(MatchTuneTuner.scale_for(&"feedback", &"HIT"), 0.90)
+			and is_equal_approx(MatchTuneTuner.scale_for(&"lickshot", &"HIT"), 0.90),
+		"`&tune=K:0.95,HIT:0.9` tunes both fighters; slot names are case-insensitive",
+		"%d values applied" % shared.size())
 	MatchTuneTuner.reset_all()
 	var arena = await _spawn(&"feedback", &"lickshot", false, true)
 	var arena3d = arena.get("arena3d")
@@ -2861,21 +2870,37 @@ func _pose_height(fighter: BaseFighter, art, anim: StringName) -> float:
 	return span.y - span.x
 
 
-## PART XVII P4: the dark outline around each energy meter. The geometry `_draw()` uses is
-## asserted here so the ring cannot be dropped without a failure, and the colour is checked to
-## still be the near-black outline rather than a bright frame.
+## PART XXII A2 (2026-12-05, replacing the PART XVII P4 outline audit): the meter is only the
+## LED band and its name sits above it. The old frame constants are gone on purpose, so this
+## asserts the new geometry rather than a ring that no longer exists: each name band is a full
+## line ABOVE its own meter, the two never overlap, and both fighters' meters fit the canvas at
+## 16:9, 4:3 and a phone-portrait window. The logical canvas is 1280x720 in every window
+## (`stretch/mode=canvas_items`, `aspect=keep`), so those three tests are the safe-area tests:
+## a narrower window scales the same 1280x720 canvas down, it never re-flows the HUD.
 func _check_meter_outline() -> void:
-	print("\n-- ENERGY METER OUTLINE")
+	print("\n-- LED METER + NAME BAND")
 	var hud_script = load("res://scripts/ui/TestHud.gd")
-	var plate := Rect2(22.0, 22.0, 442.0, 32.0)
-	var ring: Rect2 = hud_script.meter_outline(plate)
-	_check(ring == Rect2(20.0, 20.0, 446.0, 36.0) \
-			and float(hud_script.METER_OUTLINE_WIDTH) > 0.0,
-		"both energy meters carry a dark outline around the gold frame",
-		"%s, %.1f px wide" % [ring, float(hud_script.METER_OUTLINE_WIDTH)])
-	var tint: Color = hud_script.METER_OUTLINE_COLOR
-	_check(tint.a > 0.6 and tint.get_luminance() < 0.12,
-		"the meter outline is dark, not another bright frame", "%s" % tint)
+	_check(not ("METER_OUTLINE_GROW" in hud_script),
+		"the meter frame is gone: no gold plate, Rasta tab or outline constants remain")
+	var long_name := "LIKKLE HEAVYWEIGHT CHAMPION OF THE YARD"
+	for view in [[1280.0, 720.0, "16:9"], [1024.0, 768.0, "4:3"], [720.0, 1280.0, "portrait"]]:
+		var width := float(view[0])
+		var left: Rect2 = hud_script.bar_rect(width, false)
+		var right: Rect2 = hud_script.bar_rect(width, true)
+		var left_name: Rect2 = hud_script.name_rect(left)
+		var right_name: Rect2 = hud_script.name_rect(right)
+		var fits := left.position.x >= 0.0 and right.end.x <= width \
+			and left_name.position.y >= 0.0 and left.end.y <= 720.0
+		var clean := left_name.end.y <= left.position.y and right_name.end.y <= right.position.y \
+			and not left.intersects(right_name) and not right.intersects(left_name)
+		var font := int(hud_script._fit_size(hud_script.FONT_BUNGEE, long_name, 23, left.size.x))
+		var text_w: float = hud_script.FONT_BUNGEE.get_string_size(long_name,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, font).x
+		_check(fits and clean and text_w <= left.size.x + 0.5 and font >= 12,
+			"%s: both LED meters and both names above them fit the safe area" % String(view[2]),
+			"bars %.0f-%.0f/%.0f, names %.0f-%.0f, long name %d px in %.0f px at %d pt" % [
+				left.position.x, right.end.x, width, left_name.position.y, left_name.end.y,
+				int(text_w), left.size.x, font])
 
 
 ## 2026-12-04 playtest fix: K and the hit reactions vanished because the BOX chain's offset put

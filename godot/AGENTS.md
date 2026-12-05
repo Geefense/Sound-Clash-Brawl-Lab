@@ -12296,3 +12296,33 @@ gate from inside `godot/` resolved the missing sheet straight off the disk and r
 pack healthy (measured), so the gate fails with
 `the source project is mounted at res:// as well as the pack — run this from OUTSIDE the project
 directory` whenever `res://tools/` is visible, and the workflow step `cd`s to `$RUNNER_TEMP` first.
+
+### P2. Feedback's W (jump) and C (crouch) at full resolution
+
+Both poses were drawn on the 1536 x 1024 aligned canvas, but `assets/sprites/feedback/aligned/*`
+imports at `process/size_limit=512`, so the match was drawing a 512 x 341 decode: the crouch had
+130 thresholded pixels of body and W had 158. The metres were already correct (1.2323 m and
+1.4983 m at the 316.47 px/m standing basis) — the problem was purely that a 3x downscale is the
+blurriest art in the match. No drawing was upscaled: the two files are the SAME drawings cropped
+out of their own 1536 px canvas and imported uncapped.
+
+| | source | crop (x .. y) | new file | decoded before -> after | figure before -> after | decoded VRAM |
+|---|---|---|---|---|---|---|
+| C `07_crouch` | `aligned/07_crouch.png` 1536x1024, alpha bbox (537,507)-(1046,902) | x 482..1054, y 499..910 | `aligned-crisp/07_crouch_full.png` 572x411 | 512x341 -> 572x411 | 1.2323 -> 1.2323 m | 698,368 -> 940,368 B (**+242,000 B**) |
+| W `10_fire_airborne` | `aligned/10_fire_airborne.png` 1536x1024, alpha bbox (525,375)-(1007,855) | x 517..1019, y 367..863 | `aligned-crisp/10_fire_airborne_full.png` 502x496 | 512x341 -> 502x496 | 1.4983 -> 1.5009 m | 698,368 -> 995,968 B (**+297,600 B**) |
+
+Crop rule: y is the alpha bounds + 8 native px of margin (nothing clipped — the crouch keeps rows
+499..910 of a 1024 canvas); x is symmetric about the source canvas' centre column, so the drawing's
+pivot column does not move and `sprite.offset.x` stays exactly what it was. Lossless: pasting the
+crop back at its own offset reproduces the source with **0 differing pixels** (measured per pixel,
+both drawings). W's +0.0026 m is the 0.22-alpha threshold reading a hard edge instead of a
+downscaled one — the drawn figure is the same 480 authored px either way.
+
+`SOLE` moves to the crops' own alpha-bottom rows (`crouch` 402/411, `jump` 487/496) and `NATIVE`
+to their own authored size (`crouch` 572, `jump` 502), so `metres_per_px()` reads cap 1.0 and the
+sole lands on Y = 0.0 exactly as before (readout: P1 sole -1.7e-8 and +4.9e-8 m). `FEEDBACK_ART`
+installs both drawings on the 2D-match sheet. Take-off, arc and landing are untouched: the arc is
+the fighter's own Y motion and the drawing is sole-anchored, so only its sharpness changed.
+
+Pack: **90,786,652 -> 91,103,964 B** (+317,312 B, the two uncapped PNGs); the pack gate is green
+(582 files, 280 paths, 0 failures). `live_match_check` **809 / 0**, native-size contract included.

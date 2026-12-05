@@ -32,6 +32,22 @@ const FEEDBACK_KO := preload("res://assets/sprites/legacy_feedback/night_grade/m
 ## measured on a different canvas. These four are the owner's walk: contact A, pass A,
 ## contact B, pass B. Every key draws a 460 px body, so at the locked 488 px/m each is
 ## 1.45 m tall — the same scale as his idle, with the measured sole row 572/620 seating it.
+## PART XX P2 (2026-12-05) — W (jump) and C (crouch) at FULL resolution.
+##
+## Both poses were drawn on the 1536x1024 aligned canvas, but that folder imports at
+## `process/size_limit=512`, so the match was drawing a 512 px decode: the crouch landed on
+## 130 thresholded pixels (~1.23 m of body out of a 341-tall decode) and W on 158. Nothing was
+## mis-sized — the metres were right — but a 3x-downscaled decode of a 1536 px drawing is the
+## blurriest art in the match. These two files are the SAME drawings alpha-cropped to their
+## bounds + 8 native px of margin, at their authored density (0 differing pixels against the
+## source when pasted back), so they carry 3x the decoded detail at exactly the same metres.
+##
+## The crop is symmetric about the source canvas' centre column, which is why `offset.x` is
+## untouched: the drawing's own pivot column maps to the same screen x it always did, and
+## `SOLE` moves the anchor to the crop's own alpha-bottom row.
+const FEEDBACK_CROUCH_FULL := preload("res://assets/sprites/feedback/aligned-crisp/07_crouch_full.png")
+const FEEDBACK_JUMP_FULL := preload("res://assets/sprites/feedback/aligned-crisp/10_fire_airborne_full.png")
+
 const FEEDBACK_WALK_01 := preload("res://assets/sprites/legacy_feedback/walk_01_contact_a.png")
 const FEEDBACK_WALK_02 := preload("res://assets/sprites/legacy_feedback/walk_02_pass_a.png")
 const FEEDBACK_WALK_03 := preload("res://assets/sprites/legacy_feedback/walk_03_contact_b.png")
@@ -45,6 +61,10 @@ const FEEDBACK_WALK_04 := preload("res://assets/sprites/legacy_feedback/walk_04_
 ## its on-screen size.
 const FEEDBACK_ART := {
 	&"idle": {"texture": FEEDBACK_IDLE, "offset": Vector2(0, -388), "scale": 0.25},
+	# PART XX P2: W and C on their full-resolution crops (see the preloads above). No offset or
+	# scale: the crop is pivot-preserving and the billboard seats the measured sole row.
+	&"crouch": {"texture": FEEDBACK_CROUCH_FULL},
+	&"jump": {"texture": FEEDBACK_JUMP_FULL},
 	# PART XVIII P1: the approved walk, all four keys, on the roster's uneven 1.3/0.75/1.3/0.75
 	# timing (re-applied after the frames are installed, or every key would play at 1.0).
 	&"walk": {"textures": [FEEDBACK_WALK_01, FEEDBACK_WALK_02, FEEDBACK_WALK_03, FEEDBACK_WALK_04]},
@@ -201,8 +221,11 @@ const NATIVE := {
 	&"feedback": {
 		&"idle": 1536.0, &"hitstun": 1536.0, &"hit_recoil": 1536.0, &"hit_dizzy": 1536.0,
 		&"ko": 1536.0, &"walk": 620.0,
-		&"crouch": 1536.0, &"dizzy": 1536.0, &"fire_air": 1536.0, &"fire_ground": 1536.0,
-		&"jab": 1536.0, &"jump": 1536.0, &"knockdown": 1536.0, &"launched": 1536.0,
+		# PART XX P2: the full-resolution W/C crops are their own authored size, not the 1536
+		# aligned canvas they came from (572 x 411 and 502 x 496).
+		&"crouch": 572.0,
+		&"dizzy": 1536.0, &"fire_air": 1536.0, &"fire_ground": 1536.0,
+		&"jab": 1536.0, &"jump": 502.0, &"knockdown": 1536.0, &"launched": 1536.0,
 		&"salute": 1536.0, &"tumble": 1536.0,
 		&"box_startup": 1536.0, &"box_active": 1536.0, &"box_recovery": 1536.0,
 		# K's eight pitcher drawings are authored 1024x1536, 1264x848 and 1536x1024 and
@@ -344,7 +367,9 @@ const SOLE := {
 		# own sole row is what keeps the take-off on the ground and the arc above it, rather than
 		# 139 px under the sand as the old centre-offset placement did.
 		&"walk": 573.0 / 620.0,
-		&"crouch": 901.0 / 1024.0,
+		# PART XX P2: the crop's own alpha-bottom row over its own height (`07_crouch_full.png`
+		# 402/411, `10_fire_airborne_full.png` 487/496) — the same physical sole, 3x the pixels.
+		&"crouch": 402.0 / 411.0,
 		&"guard_entry": 491.0 / 512.0,
 		&"block": 492.0 / 512.0,
 		&"guard_recovery": 491.0 / 512.0,
@@ -357,7 +382,7 @@ const SOLE := {
 		&"sky_fist": 512.0 / 512.0,
 		&"lean_back": 512.0 / 512.0,
 		&"palm_shove": 509.0 / 512.0,
-		&"jump": 853.0 / 1024.0,
+		&"jump": 487.0 / 496.0,
 		&"launched": 741.0 / 1024.0,
 		&"tumble": 913.0 / 1024.0,
 	},

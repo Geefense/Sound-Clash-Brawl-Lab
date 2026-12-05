@@ -30,6 +30,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _audit_fighters()
+	await _audit_2d_facing()
 	await _audit_pairings()
 	await _audit_pairing_probes()
 	print("\n%d checks, %d FAIL%s" % [_checks, _fails, "" if _fails == 0 else "S"])
@@ -37,11 +38,11 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-func _check(ok: bool, label: String) -> void:
+func _check(ok: bool, label: String, detail: String = "") -> void:
 	_checks += 1
 	if not ok:
 		_fails += 1
-		print("FAIL  %s" % label)
+		print("FAIL  %s%s" % [label, (" — " + detail) if detail != "" else ""])
 
 
 func _make_fighter(key: StringName) -> BaseFighter:
@@ -207,6 +208,132 @@ func _probe_slot(tag: String, fighter: BaseFighter, model: FighterModel3D) -> vo
 
 
 ## All 9 pairings, mirror matches included: the two fighters must stand on opposite ±X.
+## PART XXI P2 — the 2D illustrated fighters' own facing contract, state by state.
+##
+## The owner's live report was "backward hit reactions": a struck fighter showed his back to his
+## opponent. Two things were wrong, and this section tests both:
+##
+##   1. THE DRAWINGS. Both packs paint their reaction poses facing −X under a +X idle, so
+##      mirroring on `facing` alone pointed the pose the wrong way. Every reaction drawing must
+##      be CLASSIFIED in `Match2DArt.AUTHORED_FACING` (a new one cannot silently default) and
+##      `mirrored_for()` must resolve to "mirror exactly when the drawing disagrees with the
+##      fighter's facing".
+##   2. THE LATCH. `_face_opponent()` only runs in the turnable states, and HITSTUN, KNOCKDOWN
+##      and KO are not among them, so a defender who had been crossed up kept his old facing
+##      through the whole reaction. Struck from the left and struck from the right — including
+##      with his back turned — the defender must end up facing the attacker.
+##
+## The staged cases drive the real `_play_state_anim()` through real states, then read the same
+## two presentation values the match ships: the sprite's `flip_h` and the billboard's UV mirror.
+const REACTIONS_2D: Array[StringName] = [
+	&"hitstun", &"hit_recoil", &"hit_dizzy", &"block",
+	&"launched", &"tumble", &"knockdown", &"ko",
+]
+
+
+func _audit_2d_facing() -> void:
+	print("\n=== 2D SPRITE FACING: both fighters, both sides, every reaction state ===")
+	for key in [&"feedback", &"lickshot"]:
+		var table: Dictionary = Match2DArt.AUTHORED_FACING.get(key, {})
+		for anim in REACTIONS_2D:
+			_check(table.has(anim),
+				"%s / %s: the reaction drawing is classified in AUTHORED_FACING" % [key, anim],
+				"authored %+d" % int(Match2DArt.authored_facing(key, anim)))
+		var fighter := await _make_fighter(key)
+		fighter.apply_match_2d_art()
+		await process_frame
+		var billboard := FighterBillboard3D.new()
+		root.add_child(billboard)
+		billboard.match_2d = true
+		billboard.bind(fighter)
+		await process_frame
+		_check(billboard.mat != null, "%s: the 2D billboard carries a material" % key)
+		for facing in [1, -1]:
+			for anim in REACTIONS_2D:
+				_stage_reaction(fighter, anim)
+				fighter.set_facing(facing)
+				billboard._refresh(true)
+				var want: bool = Match2DArt.mirrored_for(key, anim, facing)
+				var authored: float = Match2DArt.authored_facing(key, anim)
+				var label := "%s / %s / facing %+d" % [key, anim, facing]
+				_check(fighter.sprite.animation == anim,
+					"%s: the state plays the %s drawing" % [label, anim],
+					String(fighter.sprite.animation))
+				_check(want == ((facing < 0) != (authored < 0.0)),
+					"%s: the mirror rule is facing composed with the drawing's authored side" % label)
+				_check(fighter.sprite.flip_h == want,
+					"%s: the 2D sprite mirrors the way the drawing needs" % label,
+					"flip_h %s, authored %+d" % [str(fighter.sprite.flip_h), int(authored)])
+				_check(billboard.is_mirrored() == want,
+					"%s: the billboard draws the same orientation as the sprite" % label,
+					"uv mirrored %s" % str(billboard.is_mirrored()))
+		# 2. Struck from each side, including with his back turned.
+		var attacker := await _make_fighter(&"feedback" if key != &"feedback" else &"lickshot")
+		for side in [-1, 1]:
+			for start_facing in [side, -side]:
+				fighter.health = fighter.max_health
+				fighter.state = BaseFighter.State.IDLE
+				fighter.state_frame = 0
+				fighter.global_position = Vector2(640.0, 600.0)
+				attacker.global_position = Vector2(640.0 + float(side) * 100.0, 600.0)
+				fighter.set_facing(start_facing)
+				var attack := {"damage": 5, "blocked_damage": 2, "knockback": Vector2(120, 0),
+					"knockdown": false, "hitstun": 8}
+				fighter.receive_strike(attacker, {"target": fighter, "attack_id": &"light",
+					"attack": attack, "input_beat": {"on_beat": false}, "contact_beat": {}})
+				billboard._refresh(true)
+				var where := "from the %s" % ("left" if side < 0 else "right")
+				_check(fighter.facing == side,
+					"%s: struck %s (started facing %+d) the fighter turns to the attacker"
+						% [key, where, start_facing], "facing %+d" % fighter.facing)
+				_check(billboard.is_mirrored() == Match2DArt.mirrored_for(
+						key, fighter.sprite.animation, fighter.facing),
+					"%s: struck %s, the reaction drawing points at the attacker" % [key, where],
+					"%s mirrored %s" % [String(fighter.sprite.animation),
+						str(billboard.is_mirrored())])
+		attacker.queue_free()
+		billboard.queue_free()
+		fighter.queue_free()
+		await process_frame
+
+
+## Put the fighter into the state that plays `anim`, through the production state machine, so
+## `_play_state_anim()` — not the audit — decides the drawing and the mirror.
+func _stage_reaction(f: BaseFighter, anim: StringName) -> void:
+	# Neutral first, WITHOUT transition legality: this section stages one reaction after another
+	# on the same body (KL from K.O. is not a legal transition and would silently keep the last
+	# state, which is exactly what made the first run of this audit lie).
+	f.state = BaseFighter.State.IDLE
+	f.state_frame = 0
+	f._hitstun_anim = &""
+	f._stun_is_block = false
+	match anim:
+		# The production chooser: the hit's attack id and whether it landed on the guard pick
+		# the reaction drawing (`_match_2d_reaction`), so the audit does not hand-pick frames.
+		&"hitstun":
+			f._begin_stun(8, false, &"light")
+		&"hit_recoil":
+			f._begin_stun(8, false, &"strong")
+		&"hit_dizzy":
+			f._begin_stun(8, true, &"strong")
+		&"block":
+			f._begin_stun(8, true, &"light")
+		&"knockdown":
+			f.state = BaseFighter.State.KNOCKDOWN
+			f._play_state_anim()
+		&"ko":
+			f.state = BaseFighter.State.KO
+			f._play_state_anim()
+		&"launched":
+			f.state = BaseFighter.State.THROWN
+			f.state_frame = 0
+			f._play_state_anim()
+		&"tumble":
+			f.state = BaseFighter.State.THROWN
+			f.state_frame = BaseFighter.THROW_SPIN_TICKS + 1
+			f._play_state_anim()
+
+
 func _audit_pairings() -> void:
 	print("\n=== PAIRINGS: 9 fighter combinations ===")
 	for i in FIGHTERS.size():

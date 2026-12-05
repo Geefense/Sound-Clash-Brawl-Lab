@@ -1517,6 +1517,15 @@ func _check_speaker_wall() -> void:
 func receive_strike(attacker: BaseFighter, strike: Dictionary) -> Dictionary:
 	if state == State.KO or state == State.KNOCKDOWN:
 		return {"ignored": true}               # [TODO] confirm TS rule for hits on downed fighters
+	# PART XXI P2: a struck fighter turns to the strike. `_face_opponent()` only runs in the
+	# turnable states, and HITSTUN/KNOCKDOWN/KO are not among them, so a defender who had been
+	# crossed up (a jump-over, a throw, a wall bounce) kept his old facing through the whole
+	# reaction and the drawing showed him facing away. This latches the facing toward the
+	# attacker before the state change, so every reaction drawing — hitstun, block, recoil,
+	# knockdown, K.O. — points at the opponent. Presentation only: the directional-guard check
+	# above already ran on the pre-resolution snapshot, so cross-ups still beat a guard and no
+	# damage, hitstun, knockback, hitbox or timing value reads this.
+	_face_attacker(attacker)
 
 	# Counter-hit flag, read before this strike changes the state: striking a fighter that is
 	# still committed to its own startup/active window is a counter. Feedback only — damage,
@@ -1571,6 +1580,17 @@ func receive_strike(attacker: BaseFighter, strike: Dictionary) -> Dictionary:
 		velocity = Vector2(kb.x * away, kb.y)
 		_begin_stun(int(a["hitstun"]), false, strike["attack_id"])
 	return result
+
+
+## Turn to face `attacker` in place, through the normal facing entry so `<anim>_left` art and
+## the mirrored sprite stay in one authority (`_set_facing` re-plays the current state's anim).
+func _face_attacker(attacker: BaseFighter) -> void:
+	if attacker == null or not is_instance_valid(attacker):
+		return
+	var dx: float = attacker.global_position.x - global_position.x
+	if is_zero_approx(dx):
+		return
+	_set_facing(1 if dx > 0.0 else -1)
 
 
 ## True while the current guard was pressed inside the beat judgement window.
@@ -2034,11 +2054,10 @@ func _play_state_anim() -> void:
 		return
 	# Left-facing art is the production target. Until it lands the frame is mirrored at run
 	# time so both fighters visibly turn; a real `<anim>_left` sheet switches the mirror off.
-	if facing < 0 and sprite.sprite_frames.has_animation("%s_left" % anim):
-		anim = StringName("%s_left" % anim)
-		sprite.flip_h = false
-	else:
-		sprite.flip_h = facing < 0
+	var left_anim := StringName("%s_left" % String(anim))
+	var has_left := facing < 0 and sprite.sprite_frames.has_animation(left_anim)
+	if has_left:
+		anim = left_anim
 	var key := String(anim).trim_suffix("_left")
 	if not sprite.sprite_frames.has_animation(anim):
 		var fallback := _fallback_anim()
@@ -2051,6 +2070,13 @@ func _play_state_anim() -> void:
 	var s: float = float(anim_scale.get(key, BASE_SPRITE_SCALE)) * k * FIGHTER_ART_SCALE
 	sprite.scale = Vector2(s, s)
 	_anim_base_scale = sprite.scale
+	# PART XXI P2: mirror only when the drawing is painted the other way round from the way
+	# this fighter faces. Both packs paint their reactions facing −X (``AUTHORED_FACING``), so
+	# this is what makes a struck fighter's pose point at his opponent instead of away from
+	# him. `<anim>_left` art, when it lands, is already the correct way round and is never
+	# mirrored.
+	sprite.flip_h = (not has_left) and Match2DArt.mirrored_for(
+		fighter_key, StringName(key), facing)
 	sprite.play(anim)
 	_push_rim_facing()
 

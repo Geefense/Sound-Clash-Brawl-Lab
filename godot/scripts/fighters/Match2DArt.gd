@@ -131,6 +131,71 @@ const LICKSHOT_ART := {
 }
 
 
+## PART XXI P2 (2026-12-05) — WHICH WAY EACH DRAWING WAS PAINTED.
+##
+## The two packs were illustrated with the REACTION poses turned the other way from the neutral
+## ones: Feedback's idle, walk, guard, K chain and attacks are drawn facing +X, while his
+## `16_gut_punch` (hitstun), `03_c_recoil`/`hit_recoil`, `05_dizzy_bogle` and the C-tumble are
+## drawn facing −X; L!ckshot is the same story one step further — his hit-stun, heavy recoil,
+## dizzy, airborne and ground rows are all painted facing −X under a +X idle. Mirroring on
+## `facing` alone (which is all the match did before this commit) therefore drew a struck
+## fighter with his back to the opponent: the reaction pose pointed the OPPOSITE way from the
+## idle it replaced, and the turn that `facing` asked for doubled that error rather than fixing
+## it. That is the owner's "backward hit reactions".
+##
+## `+1` (the default, so only the exceptions are listed) means the drawing is authored facing +X;
+## `-1` means it is authored facing −X. `mirrored_for()` composes this with the fighter's own
+## facing: the drawing is mirrored exactly when the two disagree, so the painted figure always
+## points the way the fighter faces — which is at his opponent — in every state.
+##
+## Orientation was read off the drawings themselves (hat brim / face profile / leading arm) and
+## is what `tools/facing_audit.gd`'s 2D section asserts, state by state, for both fighters on
+## both sides. Nothing here is a hitbox, hurtbox, timing or damage value.
+## Every drawing a reaction state can show is listed, including the ones that face +X like the
+## idle, so `tools/facing_audit.gd` can refuse a new reaction drawing that was never classified.
+const AUTHORED_FACING := {
+	&"feedback": {
+		&"hitstun": -1.0,        # 16_gut_punch: folded over, hat brim and face to −X
+		&"hit_recoil": -1.0,     # the graded gut/heavy recoil, head thrown back to −X
+		&"hit_dizzy": -1.0,      # 05_dizzy_bogle, guard-crush: staggered toward −X
+		&"dizzy": -1.0,          # the TAUNT-state dizzy uses the same drawing
+		&"launched": -1.0,       # 03_c_recoil: C-shaped launch, head to −X
+		&"tumble": -1.0,         # 04_inverted_c, the same flight, painted the same way
+		&"block": 1.0,           # mic-defence guard: brins, fists and stance all toward +X
+		&"guard_entry": 1.0,
+		&"guard_recovery": 1.0,
+		&"knockdown": 1.0,       # 17_seated_landing: seated, head trailing toward +X
+		&"ko": 1.0,              # 02_knockout: on his back, head toward +X
+	},
+	&"lickshot": {
+		&"hitstun": -1.0,        # hitstun/01-03: head snapped back toward −X
+		&"hit_recoil": -1.0,     # hitstun_recoil: head thrown back to −X
+		&"hit_dizzy": -1.0,      # 09_head-back-recoil, painted the same way
+		&"launched": -1.0,       # airborne/01-03: C-recoil, head to −X
+		&"tumble": -1.0,
+		&"knockdown": -1.0,      # ground/01-02: seated and then down, head to −X
+		&"ko": -1.0,             # ground/03-04: prone, head to −X
+		&"block": 1.0,           # guard_stance: brim, guard hand and chest toward +X
+		&"guard_entry": 1.0,
+		&"guard_recovery": 1.0,
+	},
+}
+
+
+## The direction a drawing is painted toward: `+1` (+X, the same way the standing drawings face)
+## or `-1`. A `_left` variant is the same drawing, so its suffix is trimmed before the lookup.
+static func authored_facing(key: StringName, anim: StringName) -> float:
+	var base := StringName(String(anim).trim_suffix("_left"))
+	return float(AUTHORED_FACING.get(key, {}).get(base, 1.0))
+
+
+## True when this drawing has to be mirrored to make it face `facing` (+1 = +X). Both the 2D
+## sprite (`flip_h`) and the 3D billboard's UV mirror go through this one function, so the two
+## presentations can never disagree about a pose's orientation.
+static func mirrored_for(key: StringName, anim: StringName, facing: int) -> bool:
+	return (facing < 0) != (authored_facing(key, anim) < 0.0)
+
+
 ## The 2D-match art table for a fighter: what `BaseFighter.apply_match_2d_art()` installs, and
 ## the only two keys the 2D match draws. An empty table means "keep the roster's own sheet".
 static func art_table(key: StringName) -> Dictionary:

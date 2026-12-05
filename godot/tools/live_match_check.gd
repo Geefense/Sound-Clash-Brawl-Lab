@@ -1542,6 +1542,16 @@ func _check_tune() -> void:
 			"ghost sole %.4f m" % ghost_sole)
 		if not ghost_on and MatchTuneTuner.ghost_enabled():
 			arena.tune_tuner._toggle_ghost()
+	# It has to fit the canvas it is drawn on: the first layout put both fighters down one column
+	# and pushed its GHOST/RESET footer off the bottom of a 720-row viewport.
+	var canvas: Vector2 = arena.get_viewport_rect().size
+	var panel_rect: Rect2 = arena.tune_tuner.panel.get_global_rect()
+	var read_rect: Rect2 = arena.tune_tuner.readout.get_global_rect()
+	_check(read_rect.position.y >= 0.0 and read_rect.end.y < panel_rect.position.y
+			and panel_rect.end.y <= canvas.y and panel_rect.end.x <= canvas.x,
+		"tune: the panel and its readout fit inside the %dx%d canvas" % [int(canvas.x), int(canvas.y)],
+		"readout %.0f-%.0f, panel %.0f-%.0f of %.0f (%.0f wide)" % [read_rect.position.y,
+			read_rect.end.y, panel_rect.position.y, panel_rect.end.y, canvas.y, panel_rect.end.x])
 	# The readout must name the active animation, its multiplier and the figure in metres.
 	var text: String = arena.tune_tuner.readout.text
 	_check(text.contains("TUNED: tune=") and text.contains("figure "),

@@ -216,37 +216,46 @@ func _build_ui() -> void:
 	add_child(layer)
 	readout = Label.new()
 	readout.name = "TuneReadout"
-	readout.position = Vector2(14, 128)
+	readout.position = Vector2(14, 112)
 	readout.add_theme_font_size_override("font_size", 20)
 	readout.add_theme_color_override("font_color", Color(1.0, 0.99, 0.62))
 	readout.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1.0))
 	readout.add_theme_constant_override("outline_size", 7)
 	layer.add_child(readout)
-	# The panel sits down the left edge, clear of the health bars and the key strip.
+	# The panel sits down the left edge, clear of the health bars and the key strip. Both fighters
+	# are laid out SIDE BY SIDE: one column each keeps the whole control set inside a 720-row
+	# canvas, which a single 12-row list overflowed (its GHOST/RESET footer fell off the bottom
+	# edge of a Chromebook's viewport).
 	var box := PanelContainer.new()
 	box.name = "TunePanel"
-	box.position = Vector2(14, 210)
-	box.custom_minimum_size = Vector2(486, 0)
+	box.position = Vector2(14, 244)
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.03, 0.03, 0.05, 0.86)
 	bg.set_content_margin_all(8)
 	box.add_theme_stylebox_override("panel", bg)
 	layer.add_child(box)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 3)
+	column.add_theme_constant_override("separation", 4)
 	box.add_child(column)
 	panel = column
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 20)
+	column.add_child(columns)
 	for pair in [[p1, "P1"], [p2, "P2"]]:
 		var f: BaseFighter = pair[0]
 		if f == null:
 			continue
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override("separation", 2)
+		stack.custom_minimum_size = Vector2(236, 0)
+		columns.add_child(stack)
 		var header := Label.new()
 		header.text = "%s  %s" % [String(pair[1]), String(f.fighter_key).to_upper()]
-		header.add_theme_font_size_override("font_size", 18)
+		header.add_theme_font_size_override("font_size", 17)
 		header.add_theme_color_override("font_color", Color(0.75, 0.95, 1.0))
-		column.add_child(header)
+		stack.add_child(header)
 		for slot in SLOTS:
-			column.add_child(_slot_row(f.fighter_key, slot))
+			stack.add_child(_slot_row(f.fighter_key, slot))
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 8)
 	column.add_child(footer)
@@ -267,25 +276,25 @@ func _slot_row(key: StringName, slot: StringName) -> Control:
 	row.add_theme_constant_override("separation", 6)
 	var name_label := Label.new()
 	name_label.text = String(slot)
-	name_label.custom_minimum_size = Vector2(56, 0)
-	name_label.add_theme_font_size_override("font_size", 19)
+	name_label.custom_minimum_size = Vector2(42, 0)
+	name_label.add_theme_font_size_override("font_size", 17)
 	row.add_child(name_label)
 	var minus := Button.new()
 	minus.text = "-"
-	minus.custom_minimum_size = Vector2(46, 34)
-	minus.add_theme_font_size_override("font_size", 20)
+	minus.custom_minimum_size = Vector2(44, 30)
+	minus.add_theme_font_size_override("font_size", 19)
 	minus.pressed.connect(_nudge.bind(key, slot, -STEP))
 	row.add_child(minus)
 	var value := Label.new()
 	value.text = "1.00"
-	value.custom_minimum_size = Vector2(64, 0)
+	value.custom_minimum_size = Vector2(58, 0)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	value.add_theme_font_size_override("font_size", 20)
+	value.add_theme_font_size_override("font_size", 19)
 	row.add_child(value)
 	var plus := Button.new()
 	plus.text = "+"
-	plus.custom_minimum_size = Vector2(46, 34)
-	plus.add_theme_font_size_override("font_size", 20)
+	plus.custom_minimum_size = Vector2(44, 30)
+	plus.add_theme_font_size_override("font_size", 19)
 	plus.pressed.connect(_nudge.bind(key, slot, STEP))
 	row.add_child(plus)
 	row_labels["%s.%s" % [String(key), String(slot)]] = value

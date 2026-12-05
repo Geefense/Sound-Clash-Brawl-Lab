@@ -468,6 +468,12 @@ var _warm_2d := true
 var _qa_scale := false
 var _qa_anim2_names: Array[StringName] = []
 var _qa_rects := false
+## PART XXI P4 (2026-12-05) — `&qa_tune=1` and/or `&tune=<fighter>.<slot>:<mult>,…`: the owner's
+## display-only scale tuner (`MatchTuneTuner`). Off is the shipped build: no node, no quad, no
+## multiplier, and `FighterBillboard3D` reads 1.0 for every drawing.
+var _qa_tune := false
+var _tune_spec := ""
+var tune_tuner: MatchTuneTuner = null
 var _lidle := ""
 var perf_overlay: PerfOverlay = null
 var qa_sequence: MatchQaSequence = null
@@ -628,6 +634,8 @@ func _ready() -> void:
 	_qa_anim2_names = parse_qa_anim2(query)
 	_qa_scale = should_show_scale(query)
 	_qa_rects = should_draw_rects(query)
+	_qa_tune = should_show_tune(query)
+	_tune_spec = parse_tune_spec(query)
 	_lidle = query_value(query, "lidle")
 	_warm_2d = should_warm_match_2d(query)
 	# `&lidle=<file>` is applied before the 3D layer binds, so the very first frame is the
@@ -2305,6 +2313,9 @@ func run_warmup() -> void:
 		start_scale_readout()
 	if _qa_rects:
 		start_rect_overlay()
+	# `&qa_tune=1` / `&tune=…` — after the renderer is up, so the panel is drawn on a live frame.
+	if _qa_tune or _tune_spec != "":
+		start_tune()
 
 
 ## Every animation clip both bodies own, played once at time zero so its tracks are bound.
@@ -2465,6 +2476,19 @@ static func should_draw_rects(search_query: String) -> bool:
 	return query_value(search_query, "qa_rects") == "1"
 
 
+## `&qa_tune=1` — the owner's live scale tuner panel. Exactly `1` only, so a near miss cannot
+## put a control panel over a normal match. `&tune=…` on its own also opens it, because the saved
+## multipliers are useless without the readout that shows what they did.
+static func should_show_tune(search_query: String) -> bool:
+	return query_value(search_query, "qa_tune") == "1" or query_value(search_query, "tune") != ""
+
+
+## `&tune=feedback.K:0.95,lickshot.idle:0.90` — the saved multipliers, verbatim. Unknown fighters,
+## unknown slots and non-numeric values are dropped by `MatchTuneTuner.apply_spec()`.
+static func parse_tune_spec(search_query: String) -> String:
+	return query_value(search_query, "tune")
+
+
 static func _split_names(raw: String) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if raw == "":
@@ -2517,6 +2541,15 @@ func start_scale_readout() -> void:
 	scale_readout = MatchScaleReadout.new()
 	add_child(scale_readout)
 	scale_readout.setup(self)
+
+
+## `&qa_tune=1` / `&tune=…`: the display-only scale tuner.
+func start_tune() -> void:
+	if tune_tuner != null:
+		return
+	tune_tuner = MatchTuneTuner.new()
+	add_child(tune_tuner)
+	tune_tuner.setup(self, _tune_spec)
 
 
 ## `&qa_rects=1`: the live hurt/strike rectangles over the match.

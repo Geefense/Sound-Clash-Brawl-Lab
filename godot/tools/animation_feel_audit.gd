@@ -91,7 +91,14 @@ const FIGHTERS := [&"feedback", &"lickshot", &"young_selecta"]
 ## beat window, `ANIM_OFFSET` or Patois line changed; `FighterRoster.gd`'s hash is untouched.
 const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
-		"d7a6c5f5cfdb180d4a550dae40d65eab456b16063ad1578bda60dfb534388a99",
+		# PART XXI P2 (2026-12-05): re-pinned for the live-playtest facing fix, in three places
+		# only — `_play_state_anim()` now composes `flip_h` with the drawing's authored side
+		# (`Match2DArt.mirrored_for`), `receive_strike()` calls the new `_face_attacker()` so a
+		# struck fighter turns to his attacker, and that one function sets `facing`. No attack
+		# entry, startup/active/recovery tick, damage, hitstun, hitstop, knockback, beat window,
+		# `ANIM_OFFSET`, BOX table or Patois line changed; the guard still fails on any further
+		# edit.
+		"e77210507a382c6d7a06981f0a5cc95cc9b28b718201224867f7529b3242b40a",
 	"res://scripts/fighters/FighterRoster.gd":
 		# PART XX P5 (2026-12-05): re-pinned for two presentation lines only — `frames["idle"]` now
 		# names `idle_celebration_stance.png`, and the idle's sprite anchor moved 2.5 rows

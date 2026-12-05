@@ -2955,8 +2955,13 @@ func _run() -> void:
 						and head_2.y >= 0.0 and head_2.y <= view_size.y
 					if not (fov_ok and dolly_ok and clear_of_yard and framed):
 						lens_ok = false
-						lens_detail += " [d%.0f yaw%+.0f fov %.2f dolly %s yard %s frame %s]" % [
-							spacing, lean, punch_cam.fov, str(dolly_ok), str(clear_of_yard), str(framed)]
+						lens_detail += " [d%.0f yaw%+.0f fov %.2f z %.2f dolly %s yard %s frame %s h1 %.0f,%.0f h2 %.0f,%.0f view %.0f,%.0f cam_x %.2f framed_x %.2f dist %.2f walk %.2f]" % [
+							spacing, lean, punch_cam.fov, punch_cam.global_position.z,
+							str(dolly_ok), str(clear_of_yard), str(framed),
+							head_1.x, head_1.y, head_2.x, head_2.y, view_size.x, view_size.y,
+							float(prop_yard.get("_camera_x")), float(prop_yard.get("_framed_x")),
+							float(prop_yard.get("_camera_distance")),
+							Arena3D.px_to_world_x(live_p1.global_position.x) - float(prop_yard.get("_camera_x"))]
 			live_p1.global_position = home_p1
 			live_p2.global_position = home_p2
 			prop_yard.hold_exchange_yaw(0.0, 1)

@@ -69,6 +69,9 @@ const PRESSES := [
 
 var _checks := 0
 var _fails := 0
+## P1 bout: the fighters' pixel x at the previous sample, so the body-mapping check allows
+## exactly one tick of model-sync skew and never an accumulating one.
+var _bout_prev_px := {}
 
 
 func _initialize() -> void:
@@ -84,6 +87,8 @@ func _run() -> void:
 	await _check_lighting_clarity()
 	await _check_ai_profile()
 	await _check_camera_framing()
+	await _check_bout_stability()
+	await _check_tune()
 	await _check_camera_stage_clearance()
 	await _check_strike_silhouette()
 	for a in FIGHTERS:
@@ -1334,6 +1339,284 @@ func _check_camera_framing() -> void:
 				_check(bool(lean[0]), "%s vs %s: both fighters fully framed at %+.0f° lean %s"
 					% [a, b, yaw, String(lean[1])])
 			await _free(arena)
+
+
+## PART XXI P1 — the live-bout contract for "the fighters drift and shrink into the left corner".
+##
+## Two things are measured on the real 2D match, both of them the ROOT CAUSE rather than a
+## symptom:
+##
+##   1. THE WALLS. Put the pair at a normal 130 px gap against each stage bound and let the
+##      follow loop settle. The lens must end up on their midpoint, at its neutral 4.10 m, so
+##      both bodies keep their neutral on-screen height and sit near the middle of the frame.
+##      Before the fix the camera could only reach ±1.78 m of a ±4.07 m stage: at the left wall
+##      it stopped two metres behind the pair, the framing dolly measured its half-span from
+##      that clamped position and queued out to 6.7 m, and both fighters were drawn toward the
+##      corner at ~61 % of their size — the owner's report, reproduced in a headless build.
+##
+##   2. A FULL BOUT. 32 s of clock at 60 Hz of real combat input — walking into both walls and
+##      throwing J/K/L/I — sampled every 10 physics frames. Every sample must keep
+##        * both bodies exactly on the z = 0 fighting plane (|z| < 0.001),
+##        * the billboard's metres-per-pixel EQUAL to the authored table's value for the drawing
+##          on screen (1e-6), which is what a per-frame compounded offset or scale would break,
+##        * the model's world x equal to the simulation's own pixel x mapped once, which is what
+##          a per-frame position add would break,
+##        * a sole-anchored drawing's measured sole on the sand (|sole| <= 0.01 m).
+##      The bout then has to have actually moved both fighters, so the contract cannot pass on a
+##      match that never walked anywhere.
+func _check_bout_stability() -> void:
+	print("\n-- BOUT: both walls + 32 s of active combat, Z / scale / ground line")
+	var arena = await _spawn(&"feedback", &"lickshot", false, true)
+	var arena3d = arena.get("arena3d")
+	if arena3d == null:
+		_check(false, "bout: no Arena3D layer")
+		await _free(arena)
+		return
+	var cam: Camera3D = arena3d.camera
+	# Neutral reference: a normal gap on the centre line.
+	arena.p1.global_position = Vector2(570.0, 600.0)
+	arena.p2.global_position = Vector2(710.0, 600.0)
+	for i in 70:
+		await physics_frame
+	var neutral := _figure_px(cam, arena.p1.global_position.x)
+	_check(neutral > 1.0, "bout: the neutral figure measures on screen", "%.1f px tall" % neutral)
+	# 1. Both walls, a normal gap.
+	for wall in [[140.0, 270.0, "left"], [1010.0, 1140.0, "right"]]:
+		arena.p1.global_position = Vector2(float(wall[0]), 600.0)
+		arena.p2.global_position = Vector2(float(wall[1]), 600.0)
+		for i in 70:
+			await physics_frame
+		var distance := float(arena3d._camera_distance)
+		var p1_px := _figure_px(cam, arena.p1.global_position.x)
+		var p1_mid := cam.unproject_position(Vector3(
+			Arena3D.px_to_world_x(arena.p1.global_position.x), 0.771, 0.0))
+		var centre := p1_mid.x / maxf(_view_size().x, 1.0)
+		_check(absf(distance - Arena3D.CAMERA_DISTANCE) <= 0.02,
+			"bout: at the %s wall the lens stays at its neutral dolly" % String(wall[2]),
+			"%.3f m (neutral %.2f m)" % [distance, Arena3D.CAMERA_DISTANCE])
+		_check(neutral > 0.0 and absf(p1_px - neutral) / neutral <= 0.01,
+			"bout: at the %s wall the fighter keeps its neutral on-screen height" % String(wall[2]),
+			"%.1f px vs %.1f px neutral" % [p1_px, neutral])
+		_check(centre >= 0.36 and centre <= 0.64,
+			"bout: at the %s wall the pair is framed on the centre, not shoved into the corner" % String(wall[2]),
+			"P1 at %.0f %% of the frame width" % [centre * 100.0])
+		_check(absf(Arena3D.px_to_world_x(arena.p1.global_position.x)
+				- float(arena3d.models["p1"].position.x)) <= 0.000001,
+			"bout: the %s-wall model x is the simulation's own pixel x, mapped once" % String(wall[2]),
+			"%.5f vs %.5f m" % [float(arena3d.models["p1"].position.x),
+				Arena3D.px_to_world_x(arena.p1.global_position.x)])
+		_check(absf(float(arena3d.models["p1"].position.z)) < 0.001,
+			"bout: the %s-wall body stays on the z = 0 plane" % String(wall[2]))
+	# 2. The bout: 32 s of clock, alternating walks into each wall with attacks between.
+	_bout_prev_px = {}
+	arena.p1.global_position = Vector2(560.0, 600.0)
+	arena.p2.global_position = Vector2(720.0, 600.0)
+	var script := [["p1_left", 210], ["", 30], ["p1_light", 40], ["", 20],
+		["p1_right", 330], ["", 30], ["p1_heavy", 40], ["", 20],
+		["p1_left", 330], ["", 30], ["p1_tump", 40], ["", 20],
+		["p1_right", 240], ["", 30], ["p1_upper_box", 40], ["", 20],
+		["p1_left", 240], ["", 30], ["p1_light", 40], ["", 20]]
+	var samples := 0
+	var z_worst := 0.0
+	var quad_z_worst := 0.0
+	var scale_worst := 0.0
+	var x_worst := 0.0
+	var sole_worst := 0.0
+	var moved_min := 1.0e9
+	var moved_max := -1.0e9
+	var tick := 0
+	for step in script:
+		var action := String(step[0])
+		if action != "":
+			Input.action_press(action)
+		for i in int(step[1]):
+			await physics_frame
+			tick += 1
+			if tick % 10 == 0:
+				samples += 1
+				var measured := _bout_sample(arena, arena3d)
+				z_worst = maxf(z_worst, float(measured["z"]))
+				quad_z_worst = maxf(quad_z_worst, float(measured["quad_z"]))
+				scale_worst = maxf(scale_worst, float(measured["scale"]))
+				x_worst = maxf(x_worst, float(measured["x"]))
+				sole_worst = maxf(sole_worst, absf(float(measured["sole"])))
+				moved_min = minf(moved_min, float(measured["x1"]))
+				moved_max = maxf(moved_max, float(measured["x1"]))
+		if action != "":
+			Input.action_release(action)
+	_check(samples >= 180, "bout: the 32 s bout was sampled", "%d samples over %d ticks" % [samples, tick])
+	_check(z_worst < 0.001, "bout: neither body left the z = 0 plane", "worst |z| %.6f m" % z_worst)
+	_check(quad_z_worst < 0.001, "bout: neither drawn quad left the z = 0 plane",
+		"worst |z| %.6f m" % quad_z_worst)
+	_check(scale_worst <= 0.000001,
+		"bout: every drawing's metres-per-pixel is the authored table's, every frame",
+		"worst drift %.9f m/px" % scale_worst)
+	_check(x_worst <= 0.000001,
+		"bout: every body's world x is the simulation's pixel x, mapped once (no compounding)",
+		"worst drift beyond one tick of travel %.9f m" % x_worst)
+	_check(sole_worst <= 0.01,
+		"bout: every sole-anchored drawing keeps its sole on the sand",
+		"worst |sole| %.4f m" % sole_worst)
+	_check(moved_max - moved_min >= 2.0,
+		"bout: the bout itself moved a fighter across the stage (not a parked match)",
+		"P1 walked %.2f m" % (moved_max - moved_min))
+	await _free(arena)
+
+
+## PART XXI P4 — the owner's live scale tuner (`&qa_tune=1`). Three contracts, on the real match:
+##   * the URL gate: only `qa_tune=1` (or a `tune=` spec) opens it, and the spec survives verbatim;
+##   * the display rule: for both fighters and all six slots, the drawing is laid out at exactly
+##     its authored size times the multiplier, with the measured sole still on Y = 0.0;
+##   * DISPLAY ONLY: every combat value — hurt rects, stand/crouch sizes, the whole move table,
+##     the live strike rect — is byte-identical before and after a full tuning pass.
+func _check_tune() -> void:
+	print("\n-- TUNE: &qa_tune=1, both fighters, six slots, display-only")
+	var test_script = load("res://scripts/TestArena.gd")
+	_check(test_script.should_show_tune("?qa_tune=1") and not test_script.should_show_tune("?qa_tune=0")
+			and not test_script.should_show_tune("?qa_scale=1") and not test_script.should_show_tune(""),
+		"`&qa_tune=1` is the tuner gate and every near miss is inert")
+	_check(test_script.should_show_tune("?tune=feedback.K:0.95"),
+		"a bare `&tune=` spec opens the panel too (the values are useless without its readout)")
+	_check(test_script.parse_tune_spec("?qa_tune=1&tune=feedback.K:0.95,lickshot.idle:0.90")
+			== "feedback.K:0.95,lickshot.idle:0.90",
+		"`&tune=` survives the URL parse verbatim")
+	var parsed := MatchTuneTuner.apply_spec("feedback.K:0.95, lickshot.idle:0.90,nope.idle:0.5,feedback.zz:0.5,feedback.J:1.90")
+	_check(parsed.size() == 3 and is_equal_approx(MatchTuneTuner.scale_for(&"feedback", &"J"), 1.50),
+		"the spec parser drops unknown fighters/slots and clamps to 0.50-1.50",
+		"%d of 5 entries applied, feedback.J %.2f" % [parsed.size(), MatchTuneTuner.scale_for(&"feedback", &"J")])
+	MatchTuneTuner.reset_all()
+	var arena = await _spawn(&"feedback", &"lickshot", false, true)
+	var arena3d = arena.get("arena3d")
+	if arena3d == null:
+		_check(false, "tune: no Arena3D layer")
+		await _free(arena)
+		return
+	arena._qa_tune = true
+	arena.start_tune()
+	await process_frame
+	_check(arena.tune_tuner != null and arena.tune_tuner.readout != null,
+		"`&qa_tune=1` builds the panel and its readout")
+	# DISPLAY ONLY: a fingerprint of every combat value the tuner could conceivably touch.
+	var before := _tune_fingerprint(arena)
+	for key in [&"feedback", &"lickshot"]:
+		var fighter: BaseFighter = arena.p1 if key == &"feedback" else arena.p2
+		var art = arena3d.models.get("p1" if key == &"feedback" else "p2")
+		if fighter == null or art == null or art.quad == null:
+			_check(false, "tune: %s has no billboard to measure" % key)
+			continue
+		for slot in MatchTuneTuner.SLOTS:
+			var anim: StringName = MatchTuneTuner.SLOT_ANIMS[slot][0]
+			if not fighter.sprite.sprite_frames.has_animation(anim):
+				continue
+			fighter.sprite.play(anim)
+			art._refresh(true)
+			var base := float(art.quad.scale.y)
+			var flat := ""
+			var sole_worst := 0.0
+			for mult in [0.80, 1.20, 1.0]:
+				MatchTuneTuner.set_scale(key, slot, mult)
+				art._refresh(true)
+				var want: float = base * float(mult)
+				if absf(float(art.quad.scale.y) - want) > 0.0005:
+					flat += "%s x%.2f drew %.4f, wanted %.4f; " % [String(slot), mult, float(art.quad.scale.y), want]
+				sole_worst = maxf(sole_worst, absf(float(art.drawn_sole_m())))
+			_check(flat == "", "tune: %s / %s draws at its authored size x the multiplier" % [key, slot], flat)
+			_check(sole_worst <= 0.001,
+				"tune: %s / %s keeps its sole on Y = 0.0 at every multiplier" % [key, slot],
+				"worst |sole| %.4f m" % sole_worst)
+		MatchTuneTuner.set_scale(key, &"idle", 1.35)
+		await physics_frame
+		var ghost_on := MatchTuneTuner.ghost_enabled()
+		arena.tune_tuner._toggle_ghost()
+		await process_frame
+		var ghost: MeshInstance3D = art.get("_ghost_quad")
+		_check(ghost != null and ghost.visible,
+			"tune: %s gets the semi-transparent standing-idle ghost" % key)
+		var ghost_tex = art.get("_ghost_texture")
+		var ghost_sole := 1.0
+		if ghost_tex != null and float(art.get("_ghost_pixel_size")) > 0.0:
+			ghost_sole = float(ghost.position.y) + (float(ghost_tex.get_height()) * 0.5
+				- float(art.get("_ghost_sole_row"))) * float(art.get("_ghost_pixel_size"))
+		_check(ghost_tex != null and absf(ghost_sole) < 0.01,
+			"tune: the ghost's own sole sits on the same ground line",
+			"ghost sole %.4f m" % ghost_sole)
+		if not ghost_on and MatchTuneTuner.ghost_enabled():
+			arena.tune_tuner._toggle_ghost()
+	# The readout must name the active animation, its multiplier and the figure in metres.
+	var text: String = arena.tune_tuner.readout.text
+	_check(text.contains("TUNED: tune=") and text.contains("figure "),
+		"tune: the on-screen readout carries the active slot, its multiplier, the metres and the copy line",
+		text.replace("\n", " | ").substr(0, 160))
+	var after := _tune_fingerprint(arena)
+	var changed := ""
+	for field in before:
+		if String(before[field]) != String(after.get(field, "")):
+			changed += field + " "
+	_check(changed == "", "tune: display-only — no hurtbox, hurt size, move table or strike rect changed",
+		changed if changed != "" else "%d combat fields identical" % before.size())
+	MatchTuneTuner.reset_all()
+	await _free(arena)
+
+
+## Every combat value a display tuner could reach, as strings, for an exact before/after compare.
+func _tune_fingerprint(arena) -> Dictionary:
+	var out := {}
+	for pair in [[arena.p1, "p1"], [arena.p2, "p2"]]:
+		var f: BaseFighter = pair[0]
+		var side := String(pair[1])
+		if f == null:
+			continue
+		out[side + ".hurt"] = str(f.hurt_rect())
+		out[side + ".stand"] = str(f.stand_size)
+		out[side + ".crouch"] = str(f.crouch_size)
+		out[side + ".attacks"] = str(f.attacks)
+		out[side + ".strike"] = str(f._hitbox_rect())
+		out[side + ".state"] = str(f.state)
+		out[side + ".health"] = str(f.health)
+	return out
+
+
+## The standing figure's height in screen pixels at a simulation x: the 1.542 m body projected
+## from the ground line to the crown.
+func _figure_px(cam: Camera3D, px_x: float) -> float:
+	var wx := Arena3D.px_to_world_x(px_x)
+	var feet := cam.unproject_position(Vector3(wx, 0.0, 0.0))
+	var head := cam.unproject_position(Vector3(wx, 1.542, 0.0))
+	return absf(feet.y - head.y)
+
+
+## One bout sample: the worst z, the scale-vs-table drift, the x-vs-simulation drift and the
+## drawn sole, across the two fighters.
+func _bout_sample(arena, arena3d) -> Dictionary:
+	var out := {"z": 0.0, "quad_z": 0.0, "scale": 0.0, "x": 0.0, "sole": 0.0,
+		"x1": float(arena.p1.global_position.x)}
+	for side in ["p1", "p2"]:
+		var fighter: BaseFighter = arena.p1 if side == "p1" else arena.p2
+		var art = arena3d.models.get(side)
+		if fighter == null or art == null:
+			continue
+		out["z"] = maxf(float(out["z"]), absf(float(art.global_position.z)))
+		# `physics_frame` fires at the top of the tick, so a sample can catch the fighter already
+		# moved and the model not yet synced: one tick of travel is allowed, anything on top of it
+		# would be an offset or a scale compounding in the transform. A parked fighter (the wall
+		# checks above) still has to match to 1e-6.
+		var mapped := Arena3D.px_to_world_x(fighter.global_position.x)
+		var allowance := absf(float(fighter.global_position.x)
+				- float(_bout_prev_px.get(side, fighter.global_position.x))) / Arena3D.PX_PER_M
+		_bout_prev_px[side] = fighter.global_position.x
+		out["x"] = maxf(float(out["x"]), maxf(0.0,
+			absf(float(art.position.x) - mapped) - allowance))
+		out["sole"] = maxf(float(out["sole"]),
+			absf(float(art.drawn_sole_m())) if float(art.drawn_sole_m()) >= 0.0 else 0.0)
+		if art.quad == null or art.mat == null or art.mat.albedo_texture == null:
+			continue
+		out["quad_z"] = maxf(float(out["quad_z"]), absf(float(art.quad.global_position.z)))
+		var anim: StringName = fighter.sprite.animation
+		var authored: float = Match2DArt.metres_per_px(fighter.fighter_key, anim,
+			art.mat.albedo_texture)
+		var drawn: float = float(art.quad.scale.y) / maxf(float(art.mat.albedo_texture.get_height()), 1.0)
+		out["scale"] = maxf(float(out["scale"]), absf(drawn - authored))
+	return out
 
 
 ## Head, hips and both feet of both fighters inside the frustum and at least `margin` px on
@@ -2756,14 +3039,19 @@ func _check_2d_drawn_body(arena, art) -> void:
 		await physics_frame
 		if p1.state == BaseFighter.State.HITSTUN:
 			# The DRAWING is what warped: its centre (quad position in the arena's space) must
-			# stay on Feedback's side of L!ckshot, the fighter must still face him, and the quad
-			# must not be mirrored while feedback faces right.
+			# stay on Feedback's side of L!ckshot, the fighter must still face him, and the drawn
+			# body must LOOK at him. PART XXI P2: the hitstun drawing is authored facing −X under
+			# a +X idle, so with Feedback facing right the quad is mirrored on purpose — the rule
+			# is the resulting drawn orientation, not the raw mirror flag.
 			var drawn_x: float = art.global_position.x + quad.position.x
 			var own_side: bool = drawn_x < p2.global_position.x - 20.0 and drawn_x < p1.global_position.x + 40.0
-			if not own_side or p1.facing <= 0 or art.is_mirrored() or absf(quad.position.x) > 0.35:
-				warp_bad = "drawn x %.1f vs P1 %.1f / P2 %.1f, facing %+d, mirrored %s" % [
-					drawn_x, p1.global_position.x, p2.global_position.x, p1.facing,
-					str(art.is_mirrored())]
+			var drawn_face: float = -Match2DArt.authored_facing(p1.fighter_key, p1.sprite.animation) \
+					if art.is_mirrored() else Match2DArt.authored_facing(p1.fighter_key, p1.sprite.animation)
+			if not own_side or p1.facing <= 0 or drawn_face != float(p1.facing) \
+					or absf(quad.position.x) > 0.35:
+				warp_bad = "drawn x %.1f vs P1 %.1f / P2 %.1f, facing %+d, drawn face %+.0f (mirror %s, %s)" % [
+					drawn_x, p1.global_position.x, p2.global_position.x, p1.facing, drawn_face,
+					str(art.is_mirrored()), String(p1.sprite.animation)]
 			break
 	p2.command.heavy = false
 	_check(warp_bad == "",

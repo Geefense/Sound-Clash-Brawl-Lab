@@ -40,6 +40,19 @@ var _pixel_size := 0.01
 ## (the pitcher chain from its own sole pivots), so every grounded frame stands ON y 0
 ## instead of inheriting the 2D camera's 8 px reaction lift.
 var _sole_row := -1.0
+## PART XXI P4 — the `&qa_tune=1` display multiplier in force for the drawing on screen, and the
+## tuner version that produced it. Read from `MatchTuneTuner` on every layout; 1.0 whenever the
+## tuner was not asked for, so a normal run is byte-for-byte what it was before the tuner.
+var _tune_version := -1
+## The tuner's ghost: a second quad carrying the fighter's standing idle, semi-transparent, laid
+## out on the same sole and pivot as the live drawing.
+var _ghost_quad: MeshInstance3D = null
+var _ghost_mat: StandardMaterial3D = null
+var _ghost_texture: Texture2D = null
+var _ghost_pixel_size := 0.0
+var _ghost_sole_row := -1.0
+var _ghost_offset_x := 0.0
+var _ghost_on := false
 
 ## 2026-12-03 — real match 2D Feedback (`FighterRoster.USE_2D_FEEDBACK`, `&fighter=2d`).
 ## With `match_2d` on this node IS the 2D illustrated fighter in the real match: the
@@ -112,7 +125,18 @@ func drawn_sole_m() -> float:
 	if quad == null or _sole_row < 0.0 or mat == null or mat.albedo_texture == null:
 		return -1.0
 	var h := float(mat.albedo_texture.get_height())
-	return quad.position.y + (h * 0.5 - _sole_row) * _pixel_size
+	return quad.position.y + (h * 0.5 - _sole_row) * _drawn_pixel_size()
+
+
+## The metres-per-decoded-pixel the quad was actually laid out with: the authored size, times the
+## tuner's display multiplier (1.0 unless `&qa_tune=1`/`&tune=` asked for one). `_place()` and the
+## measurements here read the same value, so a tuned drawing cannot be measured against a sole it
+## was not seated with.
+func _drawn_pixel_size() -> float:
+	if fighter == null or fighter.sprite == null:
+		return _pixel_size
+	return _pixel_size * MatchTuneTuner.multiplier(fighter.fighter_key,
+		fighter.sprite.animation)
 
 
 func model_source_label() -> String:
@@ -131,9 +155,20 @@ func _refresh(force: bool) -> void:
 		return
 	var anim := fighter.sprite.animation
 	var frame := fighter.sprite.frame
-	var flip := fighter.facing < 0
-	if not force and anim == _anim and frame == _frame and flip == _flip:
+	# PART XXI P2: the mirror is `facing` composed with the drawing's own AUTHORED orientation.
+	# Both packs paint their reaction poses facing −X under a +X idle, so mirroring on `facing`
+	# alone showed a struck fighter with his back to his opponent. `mirrored_for()` is the one
+	# rule the 2D sprite's `flip_h` reads too.
+	var flip := Match2DArt.mirrored_for(fighter.fighter_key, anim, fighter.facing)
+	# PART XXI P4: a live scale change from the tuner has to re-lay this drawing out even though
+	# its animation and frame did not change.
+	var tune := MatchTuneTuner.version()
+	if not force and anim == _anim and frame == _frame and flip == _flip \
+			and tune == _tune_version:
+		if _ghost_on:
+			_place_ghost()
 		return
+	_tune_version = tune
 	var texture := frames.get_frame_texture(anim, frame)
 	if texture == null:
 		# A frame can still be unready when the arena binds this node. Do not latch the
@@ -213,14 +248,19 @@ func _place() -> void:
 		return
 	var w := float(mat.albedo_texture.get_width())
 	var h := float(mat.albedo_texture.get_height())
-	var size := Vector2(w, h) * _pixel_size
+	# PART XXI P4: the tuner's multiplier is applied to the SAME pixel size the sole is seated
+	# with, so a tuned drawing grows and shrinks about its own sole (and about the origin on x,
+	# i.e. its pivot) and can never slide or float. 1.0 without `&qa_tune=1`.
+	var px := _pixel_size * MatchTuneTuner.multiplier(fighter.fighter_key,
+		fighter.sprite.animation)
+	var size := Vector2(w, h) * px
 	var left := _offset.x - (w * 0.5 if _centered else 0.0)
 	var top := _offset.y + (h * 0.5 if _centered else 0.0)
-	var where := Vector3(left * _pixel_size + size.x * 0.5,
-		top * _pixel_size - size.y * 0.5, 0.0)
+	var where := Vector3(left * px + size.x * 0.5,
+		top * px - size.y * 0.5, 0.0)
 	# A measured sole row wins over the authored centre: put that row exactly on y 0.
 	if _sole_row >= 0.0:
-		where.y = (_sole_row - h * 0.5) * _pixel_size
+		where.y = (_sole_row - h * 0.5) * px
 	# Facing mirror is about the fighter's own origin, not the texture's centre: a drawing
 	# whose body sits off-centre in its canvas must not jump to the other side of the
 	# opponent when it turns (the hit-reaction side warp). The texture itself mirrors through
@@ -242,6 +282,73 @@ func _place() -> void:
 	var mirror := -1.0 if _flip else 1.0
 	mat.uv1_scale = Vector3(mirror, 1.0, 1.0)
 	mat.uv1_offset = Vector3(1.0 if _flip else 0.0, 0.0, 0.0)
+
+
+## PART XXI P4 — the tuner's ghost. `on` shows a second, semi-transparent quad carrying the
+## fighter's standing idle drawing (`texture`), laid out with the same rule as `_place()`: the
+## sole row on Y = 0 and the drawing's own pivot column on the fighter's origin, so the ghost and
+## the live drawing can be compared for head and body size without either one moving. Nothing
+## here is read by combat, and with the tuner off the quad never exists.
+func set_idle_ghost(on: bool, texture: Texture2D, pixel_size: float, sole_row: float,
+		offset_x: float) -> void:
+	_ghost_on = on
+	_ghost_texture = texture
+	_ghost_pixel_size = pixel_size
+	_ghost_sole_row = sole_row
+	_ghost_offset_x = offset_x
+	if on and texture != null and pixel_size > 0.0:
+		_ensure_ghost()
+	if _ghost_quad != null:
+		_ghost_quad.visible = on and texture != null and pixel_size > 0.0
+		if _ghost_quad.visible:
+			_ghost_mat.albedo_texture = texture
+			_place_ghost()
+
+
+func _ensure_ghost() -> void:
+	if _ghost_quad != null:
+		return
+	_ghost_quad = MeshInstance3D.new()
+	_ghost_quad.name = "FighterGhost"
+	_ghost_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ghost_quad.extra_cull_margin = 8.0
+	_ghost_quad.mesh = _mesh
+	_ghost_mat = StandardMaterial3D.new()
+	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ghost_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_ghost_mat.billboard_keep_scale = true
+	# Alpha BLEND, not scissor: the ghost is a see-through reference, not a cut-out body.
+	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost_mat.albedo_color = Color(0.55, 0.95, 1.0, 0.38)
+	_ghost_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_ghost_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	_ghost_mat.no_depth_test = false
+	_ghost_quad.material_override = _ghost_mat
+	add_child(_ghost_quad)
+	_ghost_quad.visible = false
+
+
+func _place_ghost() -> void:
+	if _ghost_quad == null or _ghost_mat == null or _ghost_texture == null or _ghost_pixel_size <= 0.0:
+		return
+	var w := float(_ghost_texture.get_width())
+	var h := float(_ghost_texture.get_height())
+	var size := Vector2(w, h) * _ghost_pixel_size
+	var where := Vector3(0.0, 0.0, 0.0)
+	if _ghost_sole_row >= 0.0:
+		where.y = (_ghost_sole_row - h * 0.5) * _ghost_pixel_size
+	# The idle's own authored pivot column, mirrored the same way the live drawing is.
+	where.x = _ghost_offset_x * _ghost_pixel_size
+	var mirror := 1.0
+	if _flip:
+		where.x = -where.x
+		mirror = -1.0
+	# A hair in front of the fighting plane so the ghost reads over the body it is compared with.
+	where.z = 0.012
+	_ghost_quad.position = where
+	_ghost_quad.scale = Vector3(size.x, size.y, 1.0)
+	_ghost_mat.uv1_scale = Vector3(mirror, 1.0, 1.0)
+	_ghost_mat.uv1_offset = Vector3(1.0 if mirror < 0.0 else 0.0, 0.0, 0.0)
 
 
 ## Every distinct drawing this billboard can be asked to show, in sheet order: the fighter's

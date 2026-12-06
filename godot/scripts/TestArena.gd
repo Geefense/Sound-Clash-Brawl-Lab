@@ -491,6 +491,12 @@ var _qa_park := 0.0
 ## browser that draws a frame every ~1.4 s can photograph a 0.77 s jump. Physics ticks, the
 ## jump arc, collision and every timer are unchanged; 1.0 (default) is real time.
 var _qa_slow := 1.0
+## PART XXVIII (2026-12-06) — `&qa_trace=1` records the owner's hold-forward-and-jump playtest
+## tick by tick into `window.SC_ROWS` / `SC_JUMPS` / `SC_INFO`; `&qa_auto=right|left` replays
+## the same held-forward + jump input through the same InputMap actions. Both are inert without
+## their parameter, so a shipped link runs no extra node and writes no JS global.
+var _qa_trace := false
+var _qa_auto := ""
 ## PART XXVI (2026-12-06) — `&airswing=1`: the preview air mic swing and its per-tick trace
 ## node. Off is the shipped build: no node, no armed volume, no extra per-tick work. `&aw_start`,
 ## `&aw_active` and `&aw_rect=w,h,x,y` are its test knobs.
@@ -519,6 +525,8 @@ var scale_readout: MatchScaleReadout = null
 var rect_overlay: MatchRectOverlay = null
 ## `&qa_lim=1`: the two movement-limit walls and the `window.SC_LIM` readout.
 var bounds_overlay: MatchBoundsOverlay = null
+## PART XXVIII: the per-tick playtest recorder. Null unless `&qa_trace=1` / `&qa_auto=…`.
+var staging_trace: MatchStagingTrace = null
 ## Boot timing, reported by the `&perf=1` boot line: how long LOADING was up, how much of that
 ## was the warm pass, and how many drawings / decoded bytes the 2D match holds.
 var _loading_started_ms := 0.0
@@ -683,6 +691,8 @@ func _ready() -> void:
 	_qa_lim = should_show_limits(query)
 	_qa_park = parse_park_x(query)
 	_qa_slow = parse_qa_slow(query)
+	_qa_trace = should_trace_staging(query)
+	_qa_auto = parse_auto_drive(query)
 	_qa_tune = should_show_tune(query)
 	_tune_spec = parse_tune_spec(query)
 	_lidle = query_value(query, "lidle")
@@ -727,6 +737,9 @@ func _ready() -> void:
 	if _qa_slow < 1.0:
 		Engine.time_scale = _qa_slow
 		print("[qa] wall clock at %.2f× for the capture; ticks and timers unchanged" % _qa_slow)
+	# PART XXVIII: one read-only JS global naming what THIS url actually loaded, so "what jump
+	# speed and AI mode does the plain link run?" is answered by the build instead of by the URL.
+	_publish_boot_facts()
 	hud.set("subtitles_enabled", MatchSetup.subtitles)
 
 	p1.camera_shake_requested.connect(_on_shake)
@@ -2450,6 +2463,10 @@ func run_warmup() -> void:
 		start_rect_overlay()
 	if _qa_lim:
 		start_bounds_overlay()
+	# PART XXVIII: the playtest recorder starts on a visible frame, then rewinds the round so the
+	# run always begins on the shipped face-off instead of wherever the boot left the fighters.
+	if _qa_trace or _qa_auto != "":
+		start_staging_trace()
 	# `&qa_tune=1` / `&tune=…` — after the renderer is up, so the panel is drawn on a live frame.
 	if _qa_tune or _tune_spec != "":
 		start_tune()
@@ -2549,6 +2566,18 @@ static func should_show_limits(search_query: String) -> bool:
 	return query_value(search_query, "qa_lim") == "1"
 
 
+## PART XXVIII: `&qa_trace=1` — the per-tick playtest recorder.
+static func should_trace_staging(search_query: String) -> bool:
+	return query_value(search_query, "qa_trace") == "1"
+
+
+## PART XXVIII: `&qa_auto=right|left` — replay the held-forward + jump playtest toward the wall
+## behind L!ckshot. Anything else is refused, so a stray value cannot drive a shipped link.
+static func parse_auto_drive(search_query: String) -> String:
+	var raw := query_value(search_query, "qa_auto")
+	return raw if raw == "right" or raw == "left" else ""
+
+
 ## PART XXVII: `&qa_park=left|mid|right|<px>` — where L!ckshot stands for a capture. `0` is
 ## off, so a shipped link keeps the round positions and the setup screen's AI mode.
 ## PART XXVII: `&qa_slow=0.15` — wall-clock slow motion for a frame strip. 1.0 is real time and
@@ -2582,6 +2611,37 @@ func _apply_qa_park() -> void:
 	p2.global_position.x = clampf(_qa_park, BaseFighter.STAGE_LEFT, BaseFighter.STAGE_RIGHT)
 	p2.face_toward(p1.global_position.x)
 	p1.face_toward(p2.global_position.x)
+
+
+## PART XXVIII: `window.SC_BOOT` — the fighter ids, the live jump numbers (roster 220 px/s unless
+## `&jumpfwd=` replaced it), the AI mode and preset the sparring controller was handed, the bound
+## plate and which QA hook is on. Written once at boot, read-only, and it changes no value: it is
+## how a capture proves what a URL loaded instead of trusting the URL.
+func _publish_boot_facts() -> void:
+	if not OS.has_feature("web"):
+		return
+	var facts := {
+		"p1": String(MatchSetup.p1_fighter_id),
+		"p2": String(MatchSetup.p2_fighter_id),
+		"jump_forward_speed": p1.jump_forward_speed,
+		"jump_apex_height": p1.jump_apex_height,
+		"jump_air_ticks": p1.jump_air_ticks,
+		"jump_velocity": snappedf(p1.jump_velocity, 0.1),
+		"gravity": snappedf(p1.gravity, 0.1),
+		"walk_speed": p1.walk_speed,
+		"ai_mode": MatchSetup.ai_mode,
+		"ai_mode_name": MatchSetup.ai_mode_name(),
+		"ai_preset": String(MatchSetup.ai_preset),
+		"plate": arena3d.night_plate_path() if arena3d != null else "",
+		"air_swing": _air_swing,
+		"qa_lim": _qa_lim,
+		"qa_park": _qa_park,
+		"qa_slow": _qa_slow,
+		"qa_trace": _qa_trace,
+		"qa_auto": _qa_auto,
+		"jumpfwd_override": _jump_fwd,
+	}
+	JavaScriptBridge.eval("window.SC_BOOT=%s;" % JSON.stringify(facts), true)
 
 
 ## The browser's `window.location.search`, or "" outside a Web build.
@@ -2830,6 +2890,22 @@ func start_bounds_overlay() -> void:
 	bounds_overlay = MatchBoundsOverlay.new()
 	add_child(bounds_overlay)
 	bounds_overlay.setup(self)
+
+
+## PART XXVIII: `&qa_trace=1` / `&qa_auto=right|left` — the playtest recorder. It is added last
+## so its `_physics_process` runs after both fighters, and it records after the arena's deferred
+## push separation, which is the tick the fighters actually end on.
+func start_staging_trace() -> void:
+	if staging_trace != null:
+		return
+	staging_trace = MatchStagingTrace.new()
+	add_child(staging_trace)
+	staging_trace.setup(self, _qa_auto)
+	# Rewind to the shipped face-off (420 / 860) and re-run the announce, so the recorded run
+	# never starts from wherever the boot happened to leave the two bodies.
+	if rounds != null:
+		rounds.start_match()
+	staging_trace.started = true
 
 
 ## `&lidle=<file>` — draw L!ckshot's idle from an idle candidate instead of the wired

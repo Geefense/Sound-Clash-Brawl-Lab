@@ -30,10 +30,21 @@ var label: Label = null
 var _crown: Dictionary = {}
 var _frames := 0
 var _payload: Dictionary = {"viewport": [0, 0], "p1": {}, "p2": {}}
+## PART XXV P4 (2026-12-06) — the readout also carries what the PAGE made of the canvas: its
+## backing-store size, its CSS size and `devicePixelRatio`. At 1280x720 the shipped page hands
+## the game a much smaller canvas than the window (measured 432x498 CSS, 540x623 backing at
+## dpr 1.25), so the game's 1280x720 render is resampled by the browser. These three numbers are
+## the only way to see a Chromebook's own values without a console.
+var _canvas: Dictionary = {}
+var _stretch := ""
 
 
 func setup(arena_node: Node) -> void:
 	name = "MatchScaleReadout"
+	_stretch = "%s/%s %dx%d" % [String(ProjectSettings.get_setting("display/window/stretch/mode",
+		"disabled")), String(ProjectSettings.get_setting("display/window/stretch/aspect", "keep")),
+		int(ProjectSettings.get_setting("display/window/size/viewport_width", 0)),
+		int(ProjectSettings.get_setting("display/window/size/viewport_height", 0))]
 	arena = arena_node
 	p1 = arena_node.p1
 	p2 = arena_node.p2
@@ -67,7 +78,12 @@ func _update() -> void:
 	var size := get_viewport().get_visible_rect().size if get_viewport() != null else Vector2.ZERO
 	_payload["viewport"] = [int(size.x), int(size.y)]
 	var lines: Array[String] = []
-	lines.append("SCALE  viewport %dx%d" % [int(size.x), int(size.y)])
+	lines.append("SCALE  viewport %dx%d  stretch %s" % [int(size.x), int(size.y), _stretch])
+	_read_canvas()
+	if not _canvas.is_empty():
+		lines.append("CANVAS backing %dx%d  css %dx%d  dpr %.2f" % [
+			int(_canvas["backing"][0]), int(_canvas["backing"][1]),
+			int(_canvas["css"][0]), int(_canvas["css"][1]), float(_canvas["dpr"])])
 	for pair in [[p1, "p1"], [p2, "p2"]]:
 		var row := _row(pair[0], String(pair[1]))
 		_payload[String(pair[1])] = row
@@ -129,6 +145,23 @@ func _line(side: String, row: Dictionary) -> String:
 		float(row["native"]), float(row["px_per_m"]),
 		float(row["quad"][0]), float(row["quad"][1]), float(row["figure_m"]),
 		"%.3f" % float(row["drawn_sole_m"])]
+
+
+## The page's canvas geometry, read only on the web build. Kept out of the per-fighter path and
+## refreshed with the same PUBLISH_FRAMES cadence, so it costs two DOM reads a few times a second.
+func _read_canvas() -> void:
+	if not OS.has_feature("web"):
+		return
+	var js := "(function(){var c=document.querySelector('canvas');if(!c)return '{}';" \
+		+ "var r=c.getBoundingClientRect();return JSON.stringify({backing:[c.width,c.height]," \
+		+ "css:[Math.round(r.width),Math.round(r.height)],dpr:window.devicePixelRatio});})()"
+	var raw: Variant = JavaScriptBridge.eval(js, true)
+	if raw is String:
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Dictionary and parsed.has("backing"):
+			_canvas = parsed
+			_payload["canvas"] = _canvas
+			_payload["stretch"] = _stretch
 
 
 ## Crown row (first row with a pixel at the billboard's scissor threshold) as a fraction of the

@@ -761,8 +761,10 @@ func _ready() -> void:
 		set_time_of_day(_time_phase, 0.0)
 
 	music.finished.connect(_restart_click_loop)
-	if not music.playing:
-		music.play()
+	# PART XXV P4 (2026-12-06): the beat used to start HERE, one frame before the LOADING overlay
+	# existed, so its first mix (a multi-megabyte MP3 decode) landed on the frame the loader
+	# appeared in — the ~120 ms first-play entry in the hitch ring. It is now started inside
+	# `run_warmup()`, muted, and restored once it has mixed twice.
 
 	_cap_particles()
 	# Fix pass commit 3: every first-use cost is paid here, behind a LOADING overlay, instead of
@@ -1914,6 +1916,23 @@ func time_of_day_name() -> String:
 	return String(TIME_PHASES[_time_phase]["name"])
 
 
+## PART XXV P4 (2026-12-06): start the round's music stream at -80 dB under the LOADING overlay,
+## let it mix twice, then restore the player's own volume. Nothing is audible (the bus is 80 dB
+## down) and nothing about the beat, its timing or the judgement changes; the browser autoplay
+## rule is satisfied because this runs after the click that started the match.
+func _prime_music() -> void:
+	if not is_instance_valid(music):
+		return
+	var restore := music.volume_db
+	music.volume_db = -80.0
+	if not music.playing:
+		music.play()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(music):
+		music.volume_db = restore
+
+
 func _restart_click_loop() -> void:
 	if is_instance_valid(music) and music.stream_paused == false:
 		music.play()
@@ -2304,6 +2323,10 @@ func run_warmup() -> void:
 	var headless := DisplayServer.get_name() == "headless"
 	if not headless:
 		_show_loading_overlay()
+	# PART XXV P4: every audio stream a match can play, primed silently behind the overlay. The
+	# FX cues were already resolved by `SoundClash.prewarm_streams()` further down; this is the
+	# round's own music stream, which was the one left paying its decode on the first frame.
+	_prime_music()
 	var warm_started := Time.get_ticks_msec()
 	warmup_steps = 0
 	if arena3d != null:

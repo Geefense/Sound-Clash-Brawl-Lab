@@ -12969,3 +12969,106 @@ clamped to 1-30 ticks (`&aw_active=600` was used only to hold the box past the l
 capture). `qa/airswing_deployed_817b8b5.png` is that frame. The deployed pck is **93,010,248 B**
 (last-modified 11:53:27Z), byte-identical in size to the local Web Preview export. Reachability:
 `7bafed6`, `720abab`, `9d5c31b` and `817b8b5` all resolve on `preview/sprite-test`.
+
+## PART XXVII — Night Stage Wide restored, the invisible corners, and the jump-over reproduced (2026-12-06)
+
+Branch `preview/sprite-test`. Commit `903bcf6` (stage pin, boundary and jump-over tooling) and
+`77f39e4` (capture-only slow clock) on top of `5af7749`. Code and evidence below describe those
+two commits; the deployed build verified signed out is named in the handoff at the end.
+
+### 1. The approved stage is the only stage
+
+The artwork the owner uploaded (`Stage_Night_Wide.png` at the repository root — the wide moonlit
+beach with the two Jamaican stacks, the DJ rack set back on the shoreline, record crates and
+cables, and moonlight on the water) was already copied verbatim to
+**`godot/assets/stages/stage_night_wide.png`** (1670×941) and was already the default *plate*
+(`Arena3D.night_plate_wide = true`, `NIGHT_WIDE_PATH`). What it was NOT was the default *stage*:
+the plain link still opened on the afternoon beach and rotated afternoon → sunset → night across
+the three rounds, and `N` cycled the time of day. This pass closes that gap:
+
+- `TestArena.should_lock_night_painted()` now returns **true for every URL**, so the plain link,
+  `&shot=night_painted`, `&stage=wide`, `&stage=old` and every near miss all resolve to the
+  painted Night. `should_use_wide_plate()` returns true for every URL: **`stage_night_wide.png`
+  is the only plate bound**. `Arena3D.night_plate_path()` returns the wide path unconditionally
+  and `set_night_plate_wide(false)` is refused. `stage_night_painted_booth95.png` and
+  `stage_night_alone.png` stay on disk, untouched and unused by the preview.
+- `RoundController` no longer rotates the lighting: `_begin_round()` always asks for the Night
+  phase (2) with no cross-fade, and `ROUND_BANNERS` now reads NIGHT CLASH / NIGHT CLASH /
+  LATE-NIGHT CLASH, so a banner can never announce a sunset the stage does not show.
+- **The stage-switch control is gone**: `N` (`cycle_time_of_day`) is removed from the match's
+  input handler and from the HUD key bar (now 16 chips). The API stays for the audits and still
+  coerces to the Night.
+- The midday beach (`stage_afternoon.jpg`) and sunset (`stage_sunset.jpg`) backdrops remain in
+  `Arena3D.PHASES` because the lighting rigs are real and still audited, but nothing in the
+  preview reaches them.
+- `headless_roster_check` releases the pin (`_night_painted = false`) before it measures the
+  afternoon/sunset rigs, because it audits the RIGS, not the shipped stage.
+
+### 2. The invisible corners, measured
+
+`&qa_lim=1` builds `MatchBoundsOverlay`: two unshaded planes standing exactly on
+`BaseFighter.STAGE_LEFT` (70 px) and `STAGE_RIGHT` (1210 px), magenta left / amber right, 3 m
+tall, plus `window.SC_LIM` (both limits in px and m, the camera clamp, the live camera X, both
+fighters' X and sole heights, the gap, and pinned flags).
+
+What actually stops him is **not a clamp in the movement code**: `TestArena.tscn` has two
+40×720 `StaticBody2D` walls (`WallLeft` at x 20, `WallRight` at x 1260). A 60 px-wide fighter
+(half-width 30) therefore rests with its centre on **70.0 / 1210.0**, which is exactly
+`STAGE_LEFT` / `STAGE_RIGHT`:
+
+| walk | stop x | stop x (m) | tick | state | camera x |
+| --- | --- | --- | --- | --- | --- |
+| right | 1210.0 | +4.071 | 159 | WALK, velocity 0 | +0.003 m (free) |
+| left | 70.0 | −4.071 | 159 | WALK, velocity 0 | −1.250 m (free) |
+
+**The camera has its own limit, and the playable bodies can never reach it.** `Arena3D`'s clamp
+is ±4.071 m, but the furthest pair *midpoint* is ±3.84 m (both bodies at one wall, 64 px apart:
+1146 / 1210), so the camera tops out at ±3.82 m — 33 px short of its own clamp. In the live
+captures the camera sits at +0.003 m and −1.250 m: it is framed by the fighters, never by the
+stage edge.
+
+The pushbox is the other corner: with L!ckshot parked mid-stage, walking right stopped Feedback
+at **1122** after pushing him to **1186** — the pair limit is 64 px behind him, not the wall.
+
+### 3. The jump-over reproduced (air swing off, no attack input)
+
+`tools/jumpover_matrix.gd` plays the owner's three situations — parked mid-stage, backing away,
+pinned on the limit — both directions, at the shipped **220 px/s** and the Part 3 **260 px/s**
+variant. Per-tick traces in `qa/jumpover_matrix.json`.
+
+| case (both directions agree) | 120 | 160 | 200 | 260 |
+| --- | --- | --- | --- | --- |
+| parked, 220 | crossed | pushbox block | pushbox block | pushbox block |
+| backing, 220 | block | block | block | block |
+| pinned, 220 | crossed | blocked | blocked | blocked |
+| parked, 260 | crossed | crossed | block | block |
+| pinned, 260 | crossed | crossed | blocked | blocked |
+
+Measured at gap 160, shipped speed: takeoff x 560 / 720; **airborne pass-through ends on tick 40**
+(first descent tick with the sole back at 0.30 m) with Feedback at **683** — 37 px short of
+L!ckshot — so the 64 px separation re-engages and he lands at 692, still on his own side. In live
+browser play from a 170 px gap the same thing happens in one frame: airborne he closes to gap 56,
+then on re-entry the pair is shoved to exactly 64 px and both slide right together, still
+un-crossed.
+
+`L!ckshot`'s retreat is **449 px in 135 ticks (2.25 s)** from mid-stage to the limit (760 → 1209).
+During the 46-tick (0.77 s) arc he gains ~160 px, which is the whole story: the jump's forward
+travel is 172 px, so a retreating L!ckshot keeps the gap open and the pass-through window closes
+before Feedback arrives. **What makes mid-stage crossings harder is his retreat, not the stage
+position** — at any fixed start gap the result is identical mid-stage and at the wall.
+
+Captures (`godot/qa/p27/`): `night_stage_wide_plain.png` (the plain link, signed out),
+`bounds_left_end.png` / `bounds_right_end.png` (both limits with the HUD),
+`jumpover_pass_1..8.jpg` (gap 120: crossed — frame 3 is directly over L!ckshot, gap 1 px, sole
+0.63 m; lands at gap 105 on the far side) and `jumpover_blocked_1..8.jpg` (gap 170: blocked —
+re-entry at 0.28 m shoves the pair to 64 px and he never crosses). The strips were photographed
+with `&qa_slow=0.15`, which slows only the wall clock (the cloud browser draws ~1 frame per
+1.4 s); ticks, timers and the arc are unchanged.
+
+### 4. Checks
+
+`live_match_check` **933/0**, `sprite_stage_check` **598/0**, `headless_roster_check` all pass,
+`facing_audit` **480/0**, `animation_feel_audit` **444/0**, `native_size_audit` **54/87/0**,
+`qa_anim_hold_check` **15/0**. Pack smokes: 0 failures — Web 570 files / 75,063,976 B,
+Web Preview 592 files / 93,014,588 B. Grounded K/J/L, the 3222 BOX table, key bindings, damage,
+hitstun, hitstop and the camera defaults are untouched.

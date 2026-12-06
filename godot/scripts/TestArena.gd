@@ -477,6 +477,10 @@ var _warm_2d := true
 ## and `&lidle=<file>` previews an idle candidate for L!ckshot without rewiring his sheet.
 var _qa_scale := false
 var _qa_anim2_names: Array[StringName] = []
+## PART XXV P3 (2026-12-06) — `&qa_side=left|right`: which side of the driven fighter the
+## parked opponent stands on, so a reaction can be captured on both sides. +1 (right) unless
+## the URL asks for the other one.
+var _qa_side := 1
 var _qa_rects := false
 ## PART XXI P4 (2026-12-05) — `&qa_tune=1` and/or `&tune=<fighter>.<slot>:<mult>,…`: the owner's
 ## display-only scale tuner (`MatchTuneTuner`). Off is the shipped build: no node, no quad, no
@@ -643,6 +647,7 @@ func _ready() -> void:
 	_qa_seq = should_run_qa_sequence(query)
 	_qa_anim_names = parse_qa_anim(query)
 	_qa_anim2_names = parse_qa_anim2(query)
+	_qa_side = parse_qa_side(query)
 	_qa_scale = should_show_scale(query)
 	_qa_rects = should_draw_rects(query)
 	_qa_tune = should_show_tune(query)
@@ -2534,6 +2539,12 @@ static func parse_qa_anim2(search_query: String) -> Array[StringName]:
 	return _split_names(query_value(search_query, "qa_anim2"))
 
 
+## `&qa_side=left|right` — the side the parked opponent stands on for a hold capture. `left`
+## is −X; anything else (and no parameter) is the shipped +X arrangement.
+static func parse_qa_side(search_query: String) -> int:
+	return -1 if query_value(search_query, "qa_side").to_lower() == "left" else 1
+
+
 ## `&qa_scale=1` — the on-screen size readout. Only the exact value counts.
 static func should_show_scale(search_query: String) -> bool:
 	return query_value(search_query, "qa_scale") == "1"
@@ -2590,7 +2601,7 @@ func start_anim_hold(list: Array[StringName]) -> void:
 		return
 	anim_hold = MatchAnimHold.new()
 	add_child(anim_hold)
-	anim_hold.setup(self, list)
+	anim_hold.setup(self, list, "p1", _qa_side)
 
 
 ## `&qa_anim2=...`: the same hold, driving L!ckshot.
@@ -2599,7 +2610,7 @@ func start_anim_hold2(list: Array[StringName]) -> void:
 		return
 	anim_hold2 = MatchAnimHold.new()
 	add_child(anim_hold2)
-	anim_hold2.setup(self, list, "p2")
+	anim_hold2.setup(self, list, "p2", _qa_side)
 
 
 ## `&qa_scale=1`: the size readout and `window.SC_SCALE`.

@@ -291,6 +291,29 @@ func _audit_2d_facing() -> void:
 					"%s: struck %s, the reaction drawing points at the attacker" % [key, where],
 					"%s mirrored %s" % [String(fighter.sprite.animation),
 						str(billboard.is_mirrored())])
+		# PART XXV P3: the K.O. is the last reaction a match shows, and it is entered from a
+		# real strike rather than a staged state, so it gets its own from-each-side case.
+		for side in [-1, 1]:
+			fighter.health = 1
+			fighter.state = BaseFighter.State.IDLE
+			fighter.state_frame = 0
+			fighter.global_position = Vector2(640.0, 600.0)
+			attacker.global_position = Vector2(640.0 + float(side) * 100.0, 600.0)
+			fighter.set_facing(-side)
+			fighter.receive_strike(attacker, {"target": fighter, "attack_id": &"strong",
+				"attack": {"damage": 99, "knockdown": true, "knockback": Vector2(180, 0),
+					"hitstun": 8},
+				"input_beat": {"on_beat": false}, "contact_beat": {}})
+			billboard._refresh(true)
+			var ko_where := "from the %s" % ("left" if side < 0 else "right")
+			_check(fighter.facing == side,
+				"%s: K.O.'d %s the body still points at the attacker" % [key, ko_where],
+				"facing %+d" % fighter.facing)
+			_check(billboard.is_mirrored() == Match2DArt.mirrored_for(
+					key, fighter.sprite.animation, fighter.facing),
+				"%s: K.O.'d %s, the downed drawing lies the way the table says" % [key, ko_where],
+				"%s mirrored %s" % [String(fighter.sprite.animation),
+					str(billboard.is_mirrored())])
 		attacker.queue_free()
 		billboard.queue_free()
 		fighter.queue_free()

@@ -105,7 +105,12 @@ const COMBAT_FILES := {
 		# landing in `_tick_jump`), and takeoff velocity.x from `jump_forward_speed` instead of
 		# `walk_speed`. No attack entry, startup/active/recovery tick, damage, hitstun, hitstop,
 		# knockback, beat window, `ANIM_OFFSET`, BOX table or Patois line changed.
-		"f7292413be9c7985689b5ca085f0ccd0d9cf610b3ae4b73bda609c51aa868a5e",
+		# PART XXV P3 (2026-12-06): re-pinned for ONE inert presentation line — `qa_pin_anim`,
+		# read in `_play_state_anim()` so `&qa_anim=hit|ko` can hold a reaction drawing for a
+		# capture. It is `&""` in every normal run, touches no state, health or timer, and the
+		# 480-check facing audit plus `qa_anim_hold_check` prove the hook. No attack entry,
+		# tick, damage, hitstun, hitstop, knockback, beat window, ANIM_OFFSET or BOX value moved.
+		"53246c20bc2629988d683482721faf3bc1775bce6c06318ec50227facd61774c",
 	"res://scripts/fighters/FighterRoster.gd":
 		# PART XX P5 (2026-12-05): re-pinned for two presentation lines only — `frames["idle"]` now
 		# names `idle_celebration_stance.png`, and the idle's sprite anchor moved 2.5 rows

@@ -8,7 +8,8 @@ extends SceneTree
 ## `guard_entry`/`block`, jump → `jump`, k → the pitcher chain, l → the Sparta kick, idle stays
 ## idle, walk plays `walk`. Also asserts the hook is inert when it is not asked for.
 
-const NAMES: Array[StringName] = [&"idle", &"crouch", &"guard", &"jump", &"k", &"l", &"walk"]
+const NAMES: Array[StringName] = [&"idle", &"crouch", &"guard", &"jump", &"k", &"l", &"walk",
+	&"hit", &"ko"]
 
 var _checks := 0
 var _fails := 0
@@ -33,6 +34,12 @@ func _run() -> void:
 	_check(arena_script.parse_qa_anim("?qa_anim=").is_empty()
 			and arena_script.parse_qa_anim("?not_qa_anim=crouch").is_empty(),
 		"a bare or near-miss parameter holds nothing")
+	# PART XXV P3: `&qa_side=left|right` — the parked opponent's side for a hold capture.
+	_check(arena_script.parse_qa_side("") == 1
+			and arena_script.parse_qa_side("?qa_side=right") == 1
+			and arena_script.parse_qa_side("?qa_side=LEFT") == -1
+			and arena_script.parse_qa_side("?not_qa_side=left") == 1,
+		"`&qa_side=left` puts the opponent on -X and everything else leaves it on +X")
 
 	FighterRoster.USE_2D_FEEDBACK = true
 	var packed := load("res://scenes/TestArena.tscn") as PackedScene
@@ -70,6 +77,10 @@ func _run() -> void:
 			"box_chain_5", "box_chain_6", "box_chain_7", "box_active"],
 		&"l": ["sparta_startup", "clarks_kick", "sparta_recovery"],
 		&"walk": ["walk"],
+		# PART XXV P3: the pose pin holds the reaction drawing itself, so the name maps to the
+		# very animation the sheet photographed.
+		&"hit": ["hitstun"],
+		&"ko": ["ko"],
 	}
 	for name in want.keys():
 		var got: Dictionary = seen.get(name, {})

@@ -126,6 +126,11 @@ var _grab_anim: StringName = &""
 ## drawing for a heavy that lands on the guard, and the knockout drawing for a K.O. It is
 ## presentation only — no hitstun, damage, knockback or hitbox value reads it.
 var match_2d_art := false
+## PART XXV P3 (2026-12-06) — `&qa_anim=hit|ko|…`: hold ONE reaction drawing on the sprite for
+## a capture, without touching state, health or any timer. Set only by `MatchAnimHold`, and the
+## override is applied where the state's own drawing is chosen, so the picture is drawn by the
+## same offset/scale/sole/mirror path as a real reaction. Empty in every normal run.
+var qa_pin_anim: StringName = &""
 var _taunt_slot: int = -1
 
 # 60 Hz tick counts. [TODO] PLACEHOLDERS unless noted: port from combatRules.ts.
@@ -2090,6 +2095,10 @@ func _play_state_anim() -> void:
 	if _celebrate_ticks > 0 and _celebrate_anim != &"" \
 			and state in [State.IDLE, State.WALK, State.CROUCH]:
 		anim = _celebrate_anim
+	# PART XXV P3: the QA capture pin, last so it wins. Presentation only — cleared on the next
+	# real state change by the hook that set it.
+	if qa_pin_anim != &"":
+		anim = qa_pin_anim
 	if sprite.sprite_frames == null:
 		return
 	# Left-facing art is the production target. Until it lands the frame is mirrored at run

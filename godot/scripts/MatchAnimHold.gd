@@ -14,6 +14,12 @@ extends Node
 ## Names, all case-insensitive:
 ##   idle · walk · crouch (C) · guard or block (S) · jump (W) · back (A) ·
 ##   j/light · k/heavy · l/tump · i/upper · taunt/t
+## PART XXV P3 (2026-12-06) — the reaction drawings, held for a capture without touching state,
+## health or timers (`BaseFighter.qa_pin_anim`):
+##   hit · recoil · dizzy · launch · tumble · knock · ko
+## `&qa_side=left|right` puts the opponent on that side of the driven fighter, so every reaction
+## can be captured on both sides; it is a position, not a facing value, so the fighter turns the
+## way the game says he should and the flip rule is what is being photographed.
 ## Anything else is ignored (and reported once as unknown).
 
 ## Frames one name is held before the next. 54 at 60 Hz is 0.9 s — long enough for a jump's
@@ -37,6 +43,8 @@ var ticks := 0
 var current: StringName = &""
 var cycles := 0
 
+## Which side of the driven fighter the parked opponent stands on (`&qa_side=`).
+var _side := 1
 var _cmd := BaseFighter.Command.new()
 var _sparring: Node = null
 var _unknown: Array[String] = []
@@ -44,9 +52,11 @@ var _unknown: Array[String] = []
 static var _empty_plan := {}
 
 
-func setup(arena_node: Node, list: Array[StringName], which: String = "p1") -> void:
+func setup(arena_node: Node, list: Array[StringName], which: String = "p1", side: int = 1) -> void:
 	name = "MatchAnimHold" if which != "p2" else "MatchAnimHold2"
 	slot = 1 if which == "p2" else 0
+	# `&qa_side=left` puts the opponent on the driven fighter's −X side.
+	_side = -1 if side < 0 else 1
 	p1 = arena_node.p1
 	p2 = arena_node.p2
 	driven = p2 if slot == 1 else p1
@@ -67,8 +77,7 @@ func setup(arena_node: Node, list: Array[StringName], which: String = "p1") -> v
 		other.use_local_input = false
 		_blank()
 		other.command = _cmd
-		other.global_position = Vector2(LEVEL_X - SPACING if slot == 1 else LEVEL_X + SPACING,
-			FLOOR_Y)
+		other.global_position = Vector2(LEVEL_X + SPACING * _side, FLOOR_Y)
 	_begin()
 
 
@@ -96,6 +105,12 @@ func _physics_process(_delta: float) -> void:
 	if step.has("press"):
 		_cmd.set(step["press"], true)
 	driven.command = _cmd
+	# The reaction names hold a drawing instead of pressing a button. Re-applied every tick so a
+	# real state change (landing, a round tick) cannot put the fighter's own pose back mid-hold.
+	var pin: StringName = StringName(step.get("pin", ""))
+	driven.qa_pin_anim = pin
+	if pin != &"" and driven.sprite != null and driven.sprite.animation != pin:
+		driven.call("_play_state_anim")
 	if ticks >= HOLD_TICKS:
 		index += 1
 		if index >= names.size():
@@ -107,6 +122,8 @@ func _physics_process(_delta: float) -> void:
 func _begin() -> void:
 	ticks = 0
 	current = names[index]
+	if driven != null and not KNOWN.has(String(current).to_lower()):
+		driven.qa_pin_anim = &""
 	driven.global_position = Vector2(LEVEL_X, FLOOR_Y)
 	driven.velocity = Vector2.ZERO
 	_blank()
@@ -126,6 +143,12 @@ const KNOWN := {
 	"l": {"press": "tump"}, "tump": {"press": "tump"},
 	"i": {"press": "upper_box"}, "upper": {"press": "upper_box"},
 	"taunt": {"press": "taunt"}, "t": {"press": "taunt"},
+	# PART XXV P3: presentation-only pose holds for the facing contact sheet.
+	"hit": {"pin": "hitstun"}, "hitstun": {"pin": "hitstun"},
+	"recoil": {"pin": "hit_recoil"}, "dizzy": {"pin": "hit_dizzy"},
+	"launch": {"pin": "launched"}, "tumble": {"pin": "tumble"},
+	"knock": {"pin": "knockdown"}, "knockdown": {"pin": "knockdown"},
+	"ko": {"pin": "ko"},
 }
 
 

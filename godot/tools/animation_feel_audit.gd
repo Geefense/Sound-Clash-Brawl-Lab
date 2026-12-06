@@ -110,7 +110,15 @@ const COMBAT_FILES := {
 		# capture. It is `&""` in every normal run, touches no state, health or timer, and the
 		# 480-check facing audit plus `qa_anim_hold_check` prove the hook. No attack entry,
 		# tick, damage, hitstun, hitstop, knockback, beat window, ANIM_OFFSET or BOX value moved.
-		"53246c20bc2629988d683482721faf3bc1775bce6c06318ec50227facd61774c",
+		# PART XXVI (2026-12-06): re-pinned for the URL-gated preview air mic swing — one inert
+		# field block (`qa_air_swing`, `qa_aw_start/active/offset/size`, `_aw_*`), `arm_air_swing()`,
+		# `_tick_air_swing()`, `air_swing_rect()`, `_aw_poll()`/`_aw_attack_data()`, one call to it
+		# from `_tick_jump()`, and two lines in `reset_for_round()`. The hook is false unless
+		# `&airswing=1` arms it, it never writes the FSM state, and its strike goes through the
+		# same `receive_strike` path with a TEMP copy of J's damage/hitstun. No attack entry,
+		# startup/active/recovery tick, damage, hitstun, hitstop, knockback, beat window,
+		# ANIM_OFFSET or BOX value moved.
+		"d4eedab7d093c592e035af3144c5679a793a268163649d139fb5c8a33109df80",
 	"res://scripts/fighters/FighterRoster.gd":
 		# PART XX P5 (2026-12-05): re-pinned for two presentation lines only — `frames["idle"]` now
 		# names `idle_celebration_stance.png`, and the idle's sprite anchor moved 2.5 rows

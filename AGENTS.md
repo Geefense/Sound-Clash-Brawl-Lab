@@ -12760,3 +12760,199 @@ real strike from each side on both fighters — **480 / 0** (was 472).
 to the Stage 0 baseline. No hitbox, hurtbox, attack rect, damage, hitstun, hitstop, spacing, key
 binding, BOX tick, jump number, camera, plate, lighting, Patois, tuner clamp or reaction scale moved;
 the only gameplay-file edits are `qa_pin_anim` (inert) and the re-pinned hashes, which say so.
+
+---
+
+## PART XXVI — Feedback's jump-in, wake-up cross-up and standing jump-over (2026-12-06)
+
+Measured on `preview/sprite-test` at **9d5c31b** (deployed, loaded signed out in a browser:
+`canvas_items/keep`, viewport 1280×720, P1 `feedback/night_grade/idle_01.png`,
+P2 `lickshot/idle_celebration_stance_df.png`, a real match running). Every number below was then
+re-measured on the same code in headless Godot 4.5 with `tools/crossup_matrix.gd`, which boots the
+real `TestArena.tscn` and drives the shipped FSM. The 3D yard cannot be rasterised on this VM (no
+GPU), so the only frames in this pass are browser screenshots of the deployed build.
+
+### Part 0 — the live baseline
+
+| Jump number | Value | Where |
+| --- | --- | --- |
+| Apex rise (roster) | 0.75 m | `BaseFighter.jump_apex_height`, via `FighterRoster` |
+| Apex rise (measured) | **0.786 m = 110.0 px**, at air tick 21 | discrete overshoot of ~0.036 m, unchanged since PART XXIII |
+| Airtime (roster / measured) | 44 / **46 ticks** | takeoff tick 1, landing tick 46 |
+| Takeoff speed / gravity | −572.7 px/s / 1562 px/s² | derived by `_apply_jump_arc()`: `v0 = 4h/T`, `g = 8h/T²` |
+| Forward / back speed | **±220 px/s**, travel **±172.4 px** | velocity sampled at exactly ±220 on ticks 1-42; signed travel equal in both directions |
+| Landing recovery | **0 ticks** | `_tick_jump()` changes to IDLE on the landing tick, so the next tick is actionable |
+| Airborne pass-through | **on above 0.30 m sole height** | `jump_pass_height` (BaseFighter.gd:85) read by `TestArena._above_pass_height()` (TestArena.gd:1123) |
+
+Nothing in this pass changed a jump number. The Stage B/C changes present are: the three-number arc
+(`jump_apex_height` / `jump_air_ticks` / `jump_forward_speed`), 0.30 m pushbox pass-through,
+facing locked for the whole arc and updated once on landing (`BaseFighter.gd:1011-1019`), the
+64 px landing resolve at 260 px/s (`TestArena.LANDING_RESOLVE_SPEED`), and the jump-lock camera.
+
+**Collision and facing.** Both fighters' simulation boxes are the roster's `stand_size`:
+Feedback **60×160 px = 0.429×1.143 m**, L!ckshot **62×162 px (0.443×1.157 m)**; `hurt_rect()`
+returns exactly that rectangle (`BaseFighter.gd`), and the scene's 70×170 `Hurtbox` shape is not
+read by the simulation. There is no physical fighter-vs-fighter collider: the `Body` shape is layer
+2 / mask 1, so fighters never collide with each other and the "pushbox" is `TestArena`'s
+separation step (`BODY_GAP` 64 px, TestArena.gd:424) — it splits any overlap evenly, gives the free
+body the remainder when one is pinned to a speaker stack, and switches off entirely while either
+sole is above 0.30 m. Landing inside the 64 px gap is untangled toward the far side at 260 px/s,
+never as a teleport.
+
+Facing updates in every grounded neutral state (`TURNABLE_STATES`, BaseFighter.gd:409) *before*
+the state tick; it is **locked** for the whole arc (`State.JUMP` is not turnable) and updated once
+on the landing tick; a struck fighter also turns to its attacker inside `receive_strike()` so every
+reaction drawing points at the opponent.
+
+**Camera and HUD at 1280×720.** Dolly **6.450 m**, fov **30°**, camera Y **1.33 m**, **208.3 screen
+px/m** at the fighter plane, foot line row **637**, standing crown row **315.8**, figure **321.2
+px**; the jump lock holds the lens for the whole arc. Against the screenshot estimates: round-clock
+box x560 y14 160×66 → bottom **80** (estimate 77); AI panel x464 y66 352×50 → bottom **116**
+(113); round pips centred on row 140, band **132-148** (145-150 is the pips' lower half); meters
+y 52-96; bottom key bar top **650**. All four agree within 3 px.
+
+**Guard and hit side.** `BaseFighter.gd:1682`:
+`var blocked := _snap_guarding and signf(attacker.global_position.x - global_position.x) == float(facing)`.
+That is *S held* **plus** the attacker being on the facing side, read from the pre-resolution
+snapshot on the impact tick — it uses **relative position compared against facing**, not facing
+alone. Because a grounded fighter re-faces every tick before the strike resolves, a cross-up cannot
+turn this guard off while the defender is in a turnable state; it can only beat a *locked* facing
+(hitstun, an attack, a jump). On top of it sits the Record Static Parry: a guard tapped on the beat
+negates a strike inside `PARRY_WINDOW_TICKS` (10).
+
+**Wake-up.** Knockdown holds **36 ticks** (`KNOCKDOWN_FALL_TICKS`) with **full invulnerability** —
+`receive_strike()` ignores every hit while `State.KNOCKDOWN` — then stands with the normal
+`stand_size` box and no invulnerability. Reproducible force: `change_state(State.KNOCKDOWN)`, the
+same legal transition a knockdown strike makes. `&qa_seq=1` exists and runs a fixed nine-step
+capture sequence (`MatchQaSequence`); **`qa_start` and `qa_gap` do not exist** in this build — the
+matrix tool stages positions itself.
+
+**Setup used for every trial.** Real `TestArena.tscn`, round controller disabled, sparring AI
+paused, `use_local_input` off on both fighters, L!ckshot parked with a blank command (guard held in
+the guard arm only), Feedback driven through the real takeoff (`command.jump` + `move_x`).
+
+### Part 1 — the preview air mic swing
+
+The live build has **no air attack**: `LEGAL[State.JUMP]` reaches only IDLE / HITSTUN / KNOCKDOWN /
+KO / GRABBED. The hook is therefore additive and URL-gated:
+
+* `&airswing=1` arms it (exact value only). `&aw_start=<tick>` (default 8), `&aw_active=<ticks>`
+  (default 4), `&aw_rect=w,h,x,y` (default `96,46,34,-118`, size then offset from the feet origin).
+  Off is the shipped build: no node, no armed volume, no per-tick work.
+* Reuses Feedback's shipped `10_fire_airborne` jump drawing — no new art.
+* The box is anchored to the **torso**: a rectangle offset forward/up from the feet origin, mirrored
+  by the **facing latched when the swing opens**. It is not attached to the drawn mic hand.
+* One swing per airtime, one hit per swing (`_aw_hit`). Damage/hitstun are **TEMP values copied from
+  J (8 / 14 ticks)**; knockback is zero so the swing never moves the defender and the crossing
+  geometry stays readable. The strike resolves through the ordinary `_pending_strikes` path, so
+  guard, parry, hitstop (4 ticks via the `jab` id), reactions and the one-hit registry are
+  unchanged.
+* `MatchRectOverlay` draws it as a fifth, green rectangle whenever `&airswing=1` is on;
+  `MatchAirSwing` publishes `window.SC_AW` (per-tick rows + summary) for a signed-out capture.
+
+**Swing box, measured before and after a side switch.** A torso-anchored box at −118 px rides the
+body's own lift: with the swing opening at air tick 26 (the apex) the box sits at world rows
+354-400 while a standing L!ckshot's hurt box tops out at 438 — it passes **11 px over his head**
+(the trace at ticks 26-28 shows the box live with 0 px of overlap on an IDLE defender). It only
+re-enters his box below about **0.58 m** of sole height, i.e. air tick 33. Every scenario below
+therefore swings at tick 34, which is still the descent. After a **deep** side switch the locked box
+points away from him and the swing whiffs (`crossed_whiff` at 80 px); after a **shallow** one his
+62 px body is still inside the box and the far-side blow lands (`far_side_hit` at 120 px). That is
+the swing-box issue the brief asked to look for: with the facing locked, the box does not follow the
+side switch, so a deep cross-up cannot be converted into a mic hit.
+
+### Part 2 — the matrix (108 trials: 3 scenarios × 2 sides × 3 placements × 6 gaps)
+
+Both sides and every placement produce the same result line, so one line per scenario:
+
+| Start gap | 80 | 120 | 160 | 200 | 260 | 320 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **A. Front jump-in** | crossed_whiff | far_side_hit | **front_hit** | **front_hit** | whiff | whiff |
+| **B. Wake-up cross-up** | crossed_whiff | far_side_hit | front_hit | front_hit | whiff | whiff |
+| **C. Standing jump-over** | crossed_whiff | far_side_hit | front_hit | front_hit | pushbox_block | pushbox_block |
+
+Per-scenario readings:
+
+* **A. Front jump-in.** Connects only at **160-200 px**, landing on the same side with the box
+  still pointing at L!ckshot. Below that the arc crosses (120 px: a far-side hit; 80 px: a deep
+  crossing that the locked box cannot reach). Above it the arc lands short: at 260 px the swing's
+  far edge is 717 and his hurt box starts at 739. Hitstun left when Feedback becomes actionable:
+  **3 ticks at 160 px, 0 at 200 px** (`hitstun_left_at_actionable`), so J's 4-tick startup does not
+  beat the recovery — the front jump-in is **not** a true combo.
+* **B. Wake-up cross-up.** With the knockdown forced on the same tick the arc starts, L!ckshot
+  rises at air tick ~33 and the swing opens at 34. 120 px gives the **far-side hit** (the blow that
+  lands from the side he is not facing), 160/200 give a front hit and a deep 80 px crossing whiffs.
+  The max recorded `min_gap_px` mid-air is 13 px, i.e. the bodies do almost stack during the cross.
+* **C. Standing jump-over.** The side switch is a **close-range option only**: it crosses at
+  **80 and 120 px** (172.4 px of travel, minus the 3-4 ticks the pushbox holds while the sole is
+  below 0.30 m) and cannot cross 160 px or more, where the arc ends in `pushbox_block` at the 64 px
+  gap. The extra `far_side_hit`/`front_hit` entries are the swing, not the jump: p1 stops short and
+  the box still reaches.
+
+Timing recorded for every trial: takeoff tick 1, apex tick 21 at 0.786 m, side switch (when it
+happens) at ticks 16-24, first swing/defender overlap, hit tick, landing tick 46, first actionable
+tick 46 (recovery 0). Facing is unchanged in the air in all 108 trials, and the lander ends facing
+the opponent everywhere it crossed. Wall placements never produced a framing or wall failure: the
+narrowest rest gap was the 64 px spacing, and a corner cross gives the free body the remainder.
+
+**The cross-up guard replay** (identical setup, guard applied long before the first possible impact
+tick, gap 120 px):
+
+| Arm | Result |
+| --- | --- |
+| no guard held | **hit** (`far_side_hit`) |
+| S held | **parried** — the guard started on the beat as he stood, so the 10-tick parry window swallowed the blow |
+| S held, beat service detached | **blocked** (chip damage only) |
+
+So the cross-up does **not** beat the guard: the two inputs are "no S" (hit) and "S held with the
+attacker on the facing side" (block/parry). The direction test cannot fail while he is grounded
+because he re-faces before resolution. Two side effects worth knowing: a held guard can
+auto-parry a wake-up blow, and this build's guard reads facing rather than a fixed side, so a
+cross-up only defeats a guard while the defender's facing is locked (hitstun, an attack, a jump).
+
+### Part 3 — variants, one variable at a time (all default OFF, all restored after)
+
+1. **Pass-through off** (`jump_pass_height` 9.9 m — no body is ever that high): **no crossing at
+   any gap**; the pushbox holds p1 at the 64 px gap in all four trials, while the swing still
+   reaches at 160/200. This is the single rule that makes the jump-over possible at all.
+2. **Forward speed alone** at gaps 160/200/260: 240, 245, 250 and 255 px/s still do not cross 160;
+   **260 px/s crosses 160** (far-side hit, rest gap 94) and 200; 300 crosses 200 as well; 260 px of
+   gap is not crossed even at 340.
+3. **Clearance alone** (+0.10 m steps at gap 160): apex 0.888 m and 0.993 m both still end in
+   `pushbox_block` — clearance is not the limiter, travel is.
+
+**Smallest recommended change:** `jump_forward_speed` **220 → 260 px/s** (+18 %), one roster
+number, no hitbox, box, timing or art change. Evidence: at 160 px it turns `pushbox_block` into a
+crossing (rest gap 94 px, side switch, lander facing the opponent, no wall or framing failure); it
+leaves the front jump-in band (160-200 px) and the 0.75 m arc untouched. Assumption: the landing
+gap it leaves (94 px) is acceptable spacing for the next exchange — that is an owner feel call, not
+something this pass can measure. Note the swing box would still point away after such a crossing, so
+the mic hit needs the box to re-aim (or the swing to be timed before the crossing) — reported, not
+changed.
+
+**Camera follow** was not triggered and not implemented: at the neutral dolly the highest crown of a
+full arc draws at row **165.5**, 17.5 px below the top HUD's lowest pixel (148), the soles never
+leave row 637, and no HUD rectangle is crossed. No working jump in the matrix clipped a fighter.
+
+### Files, checks, and what is not verified
+
+New: `scripts/MatchAirSwing.gd` (trace + `window.SC_AW`), `tools/crossup_matrix.gd` (baseline,
+matrix, guard replay, variants, `qa/crossup_matrix.json` 469 KB). Edited:
+`BaseFighter.gd` (the inert hook block, `_tick_jump()` call, two reset lines),
+`TestArena.gd` (`&airswing`/`&aw_*`/`&jumpfwd`/`&jumpapex` parsing, `start_air_swing()`,
+`_apply_jump_test_overrides()`, rectangles on with `&airswing=1`), `MatchRectOverlay.gd` (fifth,
+green quad), `tools/animation_feel_audit.gd` (BaseFighter hash re-pinned, `d4eedab7…`, with the
+diff named in place). No repo file was moved or deleted, no PNG touched, no hitbox, hurtbox, attack
+rect, damage, hitstun, hitstop, spacing, key binding, BOX tick, jump number, camera, plate,
+lighting, Patois, HUD layout or tuner clamp changed.
+
+Suites at this tree: `live_match_check` **932 / 0**, `sprite_stage_check` **598 / 0**,
+`headless_roster_check` all pass, `facing_audit` **480 / 0**, `animation_feel_audit` **444 / 0**
+(re-pinned hash), `native_size_audit` **54 / 87 / 0**, `qa_anim_hold_check` **15 / 0**, pack smoke
+**0 failures** on both presets (Web 568 files, Web Preview 590; pck 75,059,636 B / 93,010,248 B).
+Grounded K/J/L parity holds: J lands at 160 px, K is measured at 190.31 (whiffs, as before) and
+250.94 (whiffs), unchanged from the Stage 0 baseline.
+
+Not verified: the 3D yard's rendered pixels in headless (no GPU — the JSON rows and camera
+projections are real, the images are not); a second human-driven capture of a deep cross-up; and
+the owner's feel call on the recommended 260 px/s and on the 94 px landing gap.

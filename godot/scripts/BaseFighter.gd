@@ -131,6 +131,27 @@ var match_2d_art := false
 ## override is applied where the state's own drawing is chosen, so the picture is drawn by the
 ## same offset/scale/sole/mirror path as a real reaction. Empty in every normal run.
 var qa_pin_anim: StringName = &""
+
+## PART XXVI (2026-12-06) — `&airswing=1`: the preview air mic swing. The live FSM has no air
+## attack at all (`LEGAL[JUMP]` cannot reach ATTACK_STARTUP), so this is a single rectangular
+## swing volume during the descent, armed from the URL by `TestArena` and inert otherwise. It
+## adds no art (Feedback's shipped `10_fire_airborne` jump drawing is the pose), does not touch
+## the standing move table, the hitbox Area2D or any shipped default, and a contact resolves
+## through the same `_pending_strikes` path as every other strike, so guard, damage, hitstop,
+## reactions and the one-hit-per-strike registry are unchanged. `&aw_start`, `&aw_active` and
+## `&aw_rect=w,h,x,y` are the test knobs; the box is anchored to the TORSO (forward of the feet
+## origin at `qa_aw_offset`), not to the drawn mic hand.
+var qa_air_swing := false
+var qa_aw_start := 8                       # air tick the swing opens on (tick 1 = takeoff)
+var qa_aw_active := 4                      # ticks the box is live
+var qa_aw_offset := Vector2(34.0, -118.0)  # forward/up from the feet origin, game px
+var qa_aw_size := Vector2(96.0, 46.0)
+## Facing latched when the swing opens. The initial test deliberately does NOT re-aim mid-air,
+## so a cross-up can be shown to leave the box pointing away from the defender.
+var _aw_facing := 1
+var _aw_ticks_left := 0
+var _aw_hit := false
+var _aw_swings := 0
 var _taunt_slot: int = -1
 
 # 60 Hz tick counts. [TODO] PLACEHOLDERS unless noted: port from combatRules.ts.
@@ -989,11 +1010,88 @@ func _tick_crouch() -> void:
 
 func _tick_jump() -> void:
 	_apply_gravity()
+	# PART XXVI: the preview air swing ticks with the arc. Inert unless `&airswing=1` armed it.
+	_tick_air_swing()
 	# PART XXIII C4: facing is LOCKED for the whole arc — no mid-air mirror pop — and updated
 	# once, here, on the frame the body lands, so a cross-up lands facing the opponent.
 	if state_frame > 1 and velocity.y >= 0.0 and is_on_floor():
 		change_state(State.IDLE)
 		_face_opponent()
+
+
+# =========================================================================
+# PART XXVI (2026-12-06) — preview air mic swing (`&airswing=1`)
+# =========================================================================
+## Arm one swing per airtime. Called once by `MatchAirSwing` when the URL asked for the hook, so
+## the flag is false in every normal match.
+func arm_air_swing() -> void:
+	qa_air_swing = true
+	_aw_ticks_left = 0
+	_aw_hit = false
+	_aw_swings = 0
+
+
+func _tick_air_swing() -> void:
+	if not qa_air_swing:
+		return
+	if state_frame == qa_aw_start:
+		# One swing per airtime, one hit per swing, and the facing is latched HERE.
+		_aw_facing = facing
+		_aw_ticks_left = maxi(qa_aw_active, 0)
+		_aw_hit = false
+		_aw_swings += 1
+	if _aw_ticks_left > 0:
+		_aw_poll()
+		_aw_ticks_left -= 1
+
+
+## The live swing volume in world space, or an empty rect while it is not active. Public so the
+## QA overlay can draw exactly the rectangle that resolves contact.
+func air_swing_rect() -> Rect2:
+	if not qa_air_swing or _aw_ticks_left <= 0:
+		return Rect2()
+	var centre := global_position + Vector2(qa_aw_offset.x * float(_aw_facing), qa_aw_offset.y)
+	return Rect2(centre - qa_aw_size * 0.5, qa_aw_size)
+
+
+## The swing's own strike data. Damage and hitstun are TEMP values copied from J; knockback is
+## zero so the swing never moves the defender and the crossing geometry stays readable.
+func _aw_attack_data() -> Dictionary:
+	var jab: Dictionary = attacks[&"jab"]
+	return {
+		"damage": int(jab["damage"]),
+		"blocked_damage": int(jab["blocked_damage"]),
+		"hitstun": int(jab["hitstun"]),
+		"knockback": Vector2.ZERO,
+		"knockdown": false,
+		"hitbox_pos": qa_aw_offset, "hitbox_size": qa_aw_size,
+	}
+
+
+## Collect only, exactly like `_poll_hitbox()`: the strike is resolved after every fighter has
+## ticked, through `receive_strike`, and `_aw_hit` is the swing's one-hit latch.
+func _aw_poll() -> void:
+	if _aw_hit:
+		return
+	var volume := air_swing_rect()
+	if volume.size.x <= 0.0:
+		return
+	for node in get_tree().get_nodes_in_group("fighters"):
+		var target := node as BaseFighter
+		if target == null or target == self or target in _hit_targets:
+			continue
+		if not volume.intersects(target.hurt_rect()):
+			continue
+		_aw_hit = true
+		_hit_targets.append(target)
+		_pending_strikes.append({
+			"target": target,
+			"attack_id": &"jab",
+			"attack": _aw_attack_data(),
+			"input_beat": {},
+			"contact_beat": _judge_beat(),
+		})
+		return
 
 
 # =========================================================================
@@ -1738,6 +1836,9 @@ func reset_for_round(at: Vector2) -> void:
 		sprite.modulate = Color.WHITE
 	_surge_ticks = 0
 	_half_hype_awarded = false
+	# PART XXVI: a new round starts with no swing in flight (the hook itself stays armed).
+	_aw_ticks_left = 0
+	_aw_hit = false
 	_guard_beat = {}
 	_guard_pressed_tick = -999
 	guarding = false

@@ -482,6 +482,18 @@ var _qa_anim2_names: Array[StringName] = []
 ## the URL asks for the other one.
 var _qa_side := 1
 var _qa_rects := false
+## PART XXVI (2026-12-06) — `&airswing=1`: the preview air mic swing and its per-tick trace
+## node. Off is the shipped build: no node, no armed volume, no extra per-tick work. `&aw_start`,
+## `&aw_active` and `&aw_rect=w,h,x,y` are its test knobs.
+var _air_swing := false
+var _aw_start := 8
+var _aw_active := 4
+var _aw_rect_spec := ""
+## Test-only jump overrides (`&jumpfwd=<px/s>`, `&jumpapex=<m>`). 0 = the roster value, so the
+## shipped jump is untouched unless a Part 3 trial asks for exactly one variable.
+var _jump_fwd := 0.0
+var _jump_apex := 0.0
+var air_swing: MatchAirSwing = null
 ## PART XXI P4 (2026-12-05) — `&qa_tune=1` and/or `&tune=<fighter>.<slot>:<mult>,…`: the owner's
 ## display-only scale tuner (`MatchTuneTuner`). Off is the shipped build: no node, no quad, no
 ## multiplier, and `FighterBillboard3D` reads 1.0 for every drawing.
@@ -649,7 +661,14 @@ func _ready() -> void:
 	_qa_anim2_names = parse_qa_anim2(query)
 	_qa_side = parse_qa_side(query)
 	_qa_scale = should_show_scale(query)
-	_qa_rects = should_draw_rects(query)
+	_air_swing = should_air_swing(query)
+	_aw_start = parse_aw_start(query)
+	_aw_active = parse_aw_active(query)
+	_aw_rect_spec = query_value(query, "aw_rect")
+	_jump_fwd = parse_positive_float(query, "jumpfwd")
+	_jump_apex = parse_positive_float(query, "jumpapex")
+	# `&airswing=1` also draws the QA rectangles, so the swing box is visible in a capture.
+	_qa_rects = should_draw_rects(query) or _air_swing
 	_qa_tune = should_show_tune(query)
 	_tune_spec = parse_tune_spec(query)
 	_lidle = query_value(query, "lidle")
@@ -661,6 +680,10 @@ func _ready() -> void:
 	# Before the 3D layer builds: `apply_match_2d_art()` runs there and its sheet copy is one of
 	# the boot costs this records.
 	PerfProbe.configure(_perf)
+
+	# PART XXVI: the test-only jump overrides are applied AFTER the roster profile, so they can
+	# only ever replace a live value with the one variable a trial asked for.
+	_apply_jump_test_overrides()
 
 	# 3D presentation is installed before the round controller applies round 1 lighting, so
 	# the first announce already has an arena to light.
@@ -2399,6 +2422,10 @@ func run_warmup() -> void:
 		start_anim_hold2(_qa_anim2_names)
 	if _qa_scale:
 		start_scale_readout()
+	# PART XXVI: `&airswing=1` arms the preview swing and its trace (before the overlay, which
+	# reads the same rectangles).
+	if _air_swing:
+		start_air_swing()
 	if _qa_rects:
 		start_rect_overlay()
 	# `&qa_tune=1` / `&tune=…` — after the renderer is up, so the panel is drawn on a live frame.
@@ -2578,6 +2605,46 @@ static func should_draw_rects(search_query: String) -> bool:
 	return query_value(search_query, "qa_rects") == "1"
 
 
+## `&airswing=1` — the preview air mic swing (PART XXVI). Only the exact value counts, so a
+## near miss cannot arm a strike in a normal match.
+static func should_air_swing(search_query: String) -> bool:
+	return query_value(search_query, "airswing") == "1"
+
+
+## `&aw_start=<tick>` — the air tick the swing opens on (1 = the takeoff tick). Default 8.
+static func parse_aw_start(search_query: String) -> int:
+	var raw := query_value(search_query, "aw_start")
+	return 8 if raw == "" else clampi(raw.to_int(), 1, 120)
+
+
+## `&aw_active=<ticks>` — how many ticks the swing box stays live. Default 4.
+static func parse_aw_active(search_query: String) -> int:
+	var raw := query_value(search_query, "aw_active")
+	return 4 if raw == "" else clampi(raw.to_int(), 1, 30)
+
+
+## `&aw_rect=w,h,x,y` — the swing box in game pixels: size, then its offset from the feet
+## origin (forward, up). Default 96,46,34,-118. Malformed input keeps the default.
+static func parse_aw_rect(search_query: String) -> Rect2:
+	var raw := query_value(search_query, "aw_rect")
+	if raw == "":
+		return Rect2(34.0, -118.0, 96.0, 46.0)
+	var parts := raw.split(",", false)
+	if parts.size() != 4:
+		return Rect2(34.0, -118.0, 96.0, 46.0)
+	var w := clampf(parts[0].to_float(), 8.0, 400.0)
+	var h := clampf(parts[1].to_float(), 8.0, 400.0)
+	return Rect2(parts[2].to_float(), parts[3].to_float(), w, h)
+
+
+## `&jumpfwd=<px/s>` / `&jumpapex=<m>` — a test-only replacement for one jump number.
+## Absent, zero or unparsable is 0.0, which leaves the roster value in place.
+static func parse_positive_float(search_query: String, name: String) -> float:
+	var raw := query_value(search_query, name)
+	var value := raw.to_float()
+	return value if value > 0.0 else 0.0
+
+
 ## `&qa_tune=1` — the owner's live scale tuner panel. Exactly `1` only, so a near miss cannot
 ## put a control panel over a normal match. `&tune=…` on its own also opens it, because the saved
 ## multipliers are useless without the readout that shows what they did.
@@ -2652,6 +2719,37 @@ func start_tune() -> void:
 	tune_tuner = MatchTuneTuner.new()
 	add_child(tune_tuner)
 	tune_tuner.setup(self, _tune_spec)
+
+
+## PART XXVI: `&airswing=1` — arm Feedback's temporary air swing and start its trace node.
+func start_air_swing() -> void:
+	if air_swing != null or p1 == null:
+		return
+	var rect := parse_aw_rect(_aw_rect_spec)
+	p1.qa_aw_start = _aw_start
+	p1.qa_aw_active = _aw_active
+	p1.qa_aw_offset = rect.position
+	p1.qa_aw_size = rect.size
+	air_swing = MatchAirSwing.new()
+	add_child(air_swing)
+	air_swing.setup(self)
+
+
+## PART XXVI: the test-only jump numbers, applied to both fighters after their roster profile.
+## A trial changes ONE of them, so the result can name which number moved the outcome.
+func _apply_jump_test_overrides() -> void:
+	if is_zero_approx(_jump_fwd) and is_zero_approx(_jump_apex):
+		return
+	for f in [p1, p2]:
+		if f == null:
+			continue
+		if _jump_fwd > 0.0:
+			f.jump_forward_speed = _jump_fwd
+		if _jump_apex > 0.0:
+			f.jump_apex_height = _jump_apex
+			f._apply_jump_arc()
+	print("[jump] test override: forward %.1f px/s, apex %.3f m (gravity %.0f, takeoff %.0f)" % [
+		p1.jump_forward_speed, p1.jump_apex_height, p1.gravity, p1.jump_velocity])
 
 
 ## `&qa_rects=1`: the live hurt/strike rectangles over the match.

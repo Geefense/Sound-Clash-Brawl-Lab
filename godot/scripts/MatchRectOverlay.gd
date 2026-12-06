@@ -8,9 +8,10 @@ extends Node3D
 ## plausible. It reads `BaseFighter.hurt_rect()` and `BaseFighter.attack_volume()` — the exact
 ## rectangles the simulation collides with — and never writes one.
 ##
-## Inert without the parameter. Four quads are built once and reused, so a frame costs four
-## transform writes and no allocation. Colours: cyan = hurtbox, red = the live strike volume,
-## amber = the strike volume of a committed attack that is not active yet.
+## Inert without the parameter. Five quads are built once and reused, so a frame costs a
+## handful of transform writes and no allocation. Colours: cyan = hurtbox, red = the live strike
+## volume, amber = the strike volume of a committed attack that is not active yet, green = the
+## preview air mic swing's temporary box (`&airswing=1`, PART XXVI).
 ##
 ## 2D px → metres uses the arena's own mapping (`Arena3D.PX_PER_M` 140, floor row 600, centre
 ## column 640), so the overlay lands where the fight actually is.
@@ -21,6 +22,7 @@ const CENTER_PX := 640.0
 const HURT_COLOR := Color(0.25, 0.95, 1.0, 0.28)
 const STRIKE_COLOR := Color(1.0, 0.15, 0.10, 0.34)
 const WINDUP_COLOR := Color(1.0, 0.72, 0.10, 0.26)
+const AIRSWING_COLOR := Color(0.45, 1.0, 0.35, 0.40)
 
 var arena: Node = null
 var p1: BaseFighter = null
@@ -34,7 +36,7 @@ func setup(arena_node: Node) -> void:
 	arena = arena_node
 	p1 = arena_node.p1
 	p2 = arena_node.p2
-	for i in 4:
+	for i in 5:
 		var quad := MeshInstance3D.new()
 		quad.name = "Rect%d" % i
 		quad.mesh = _unit_quad()
@@ -59,6 +61,9 @@ func _process(_delta: float) -> void:
 	_place(1, p2.hurt_rect(), true, false)
 	_place(2, p1.attack_volume() if _committed(p1) else Rect2(), _committed(p1), _live(p1))
 	_place(3, p2.attack_volume() if _committed(p2) else Rect2(), _committed(p2), _live(p2))
+	# PART XXVI: the preview air swing's own volume, only while it is live and only on P1. An
+	# empty rect (the hook is off) leaves the quad invisible.
+	_place(4, p1.air_swing_rect(), true, false)
 
 
 func _committed(f: BaseFighter) -> bool:
@@ -76,7 +81,10 @@ func _place(index: int, rect: Rect2, on: bool, live: bool) -> void:
 	if not quad.visible:
 		return
 	var mat := mats[index]
-	mat.albedo_color = STRIKE_COLOR if live else (HURT_COLOR if index < 2 else WINDUP_COLOR)
+	if index == 4:
+		mat.albedo_color = AIRSWING_COLOR
+	else:
+		mat.albedo_color = STRIKE_COLOR if live else (HURT_COLOR if index < 2 else WINDUP_COLOR)
 	var left := (rect.position.x - CENTER_PX) / PX_PER_M
 	var top := (FLOOR_PX - rect.position.y) / PX_PER_M
 	var bottom := (FLOOR_PX - (rect.position.y + rect.size.y)) / PX_PER_M

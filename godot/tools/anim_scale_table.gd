@@ -6,8 +6,9 @@ extends SceneTree
 ##   authored  the PNG's own pixel size, read from the IHDR (an import cap cannot hide it);
 ##   decoded   what the texture holds after import (`size_limit`), so the cap factor is visible;
 ##   native    `Match2DArt.NATIVE` — the authored longest side the scale is measured against;
-##   px/m      `Match2DArt.px_per_metre()` — the drawing's OWN pixels per metre in use (the
-##             standing basis, or the sheet's export zoom, or a `DRAWING_FIGURE` figure);
+##   px/m      `Match2DArt.drawing_px_per_metre()` — the drawing's OWN pixels per metre in use
+##             (the standing basis, the sheet's export zoom, or a `DRAWING_FIGURE` figure), the
+##             same answer the billboard's metres-per-pixel divides by;
 ##   body      the drawing's alpha box height in AUTHORED pixels, measured at the material's
 ##             0.22 scissor threshold, not the canvas height;
 ##   metres    body / px/m — the height the drawing is actually drawn at;
@@ -71,7 +72,7 @@ func _rows_for(key: StringName) -> Array:
 		var row := {
 			"anim": String(anim), "path": path, "authored": "%dx%d" % [authored.x, authored.y],
 			"decoded": "missing", "native": Match2DArt.native_max_for(key, anim),
-			"px_m": Match2DArt.px_per_metre(key, anim), "body": 0, "metres": 0.0, "sole": -1.0,
+			"px_m": Match2DArt.drawing_px_per_metre(key, anim), "body": 0, "metres": 0.0, "sole": -1.0,
 		}
 		if tex != null:
 			row["decoded"] = "%dx%d" % [tex.get_width(), tex.get_height()]

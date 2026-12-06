@@ -2820,7 +2820,9 @@ const EXPECTED_FIGURE := {
 		"idle": 1.557, "walk": 1.536, "crouch": 1.557, "jab": 1.557,
 		"skank": 1.554, "hitstun": 1.554, "hit_recoil": 1.557, "hit_dizzy": 1.554,
 		"launched": 1.130, "tumble": 0.898, "knockdown": 0.926, "ko": 0.434,
-		"sonic_clap_impact": 0.928, "sonic_clap_windup": 1.551,
+		# PART XXV P1: the clap's own 305 px body now draws at the windup's measured figure
+		# (`Match2DArt.DRAWING_FIGURE`), 196.65 px/m instead of the 328.84 standing basis.
+		"sonic_clap_impact": 1.551, "sonic_clap_windup": 1.551,
 	},
 }
 

@@ -31,6 +31,7 @@ var _px_wrong: Array[String] = []
 var _checked := 0
 var _anims := 0
 var _skipped: Array[String] = []
+var _required: Dictionary = {}
 
 ## Drawings whose authoring density is EXCEPTIONAL and measured, in that drawing's own authored
 ## pixels per metre. Everything not listed here must equal the fighter's standing basis.
@@ -58,8 +59,39 @@ const PX_PER_M_EXCEPTIONS := {
 	},
 }
 
+## PART XXV P1 (2026-12-06) — drawings whose density is re-established from their OWN measured
+## body instead of the pack's standing basis, and the numbers that justify it. This is the
+## strictest form of the exception: every value below is re-measured off the PNG on each run, so
+## if the file is re-exported, cropped or replaced the audit fails instead of quietly drawing the
+## drawing at a density nobody signed off on.
+##   `body_px`   the drawing's alpha box height at the material's 0.22 scissor, in AUTHORED px
+##   `metres`    the drawn height that body must have — the height the drawing's own pack draws
+##               that figure at, taken from `figure_of` rather than typed in
+##   `px_per_m`  body_px / metres, the density the billboard will use
+##   `figure_of` the drawing whose measured figure is the target (the animation before it), so
+##               the target cannot drift when that drawing changes
+## L!ckshot's Sonic Clap impact is the case: the artist exported the clap on a canvas sized to
+## the shockwave, so its 305 px body is 60 % of the windup's 510 px body and it drew at 0.928 m.
+const AUTHORED_DENSITY := {
+	&"lickshot": {
+		&"sonic_clap_impact": {
+			"body_px": 305.0,
+			"px_per_m": 196.65,
+			"metres": 1.551,
+			"figure_of": &"sonic_clap_windup",
+			"reason": "the two-hand clap was exported on a 512x307 canvas sized to its shockwave; its 305 px body is the whole figure, so that figure draws at the windup's measured 1.551 m (196.65 px/m) instead of the 328.84 px/m standing basis",
+		},
+	},
+}
+
 ## A drawing's density is compared to its expected value within this many px/m.
 const PX_TOLERANCE := 0.5
+## A measured body may differ from the exception by this many authored px (an anti-aliased
+## re-export moves the 0.22 alpha row by a pixel, which is not a scale change).
+const BODY_PX_TOLERANCE := 1.0
+## The drawn height the exception targets may differ from `figure_of`'s measured figure by this
+## many metres (the same one-pixel tolerance, expressed at the target density).
+const FIGURE_TOLERANCE := 0.006
 
 ## The scene whose `Sprite` node carries Feedback's own `SpriteFrames`. His roster entry is
 ## `uses_scene_frames: true` with an EMPTY `frames` table, so before PART XXIV the audit walked
@@ -74,6 +106,7 @@ func _initialize() -> void:
 			_skipped.append(String(key))
 			continue
 		var required := _required_drawings(key)
+		_required[key] = required
 		var table: Dictionary = Match2DArt.NATIVE[key]
 		for anim in required:
 			_anims += 1
@@ -90,8 +123,8 @@ func _initialize() -> void:
 				var longest := float(maxi(size.x, size.y))
 				if absf(longest - want) > 0.5:
 					_wrong.append("%s.%s -> %s is %d px, table says %d"
-						% [key, anim, path, int(longest), int(want)])
-			_check_px_per_metre(key, anim)
+					% [key, anim, path, int(longest), int(want)])
+				_check_px_per_metre(key, anim, String(path))
 
 	for name in _skipped:
 		print("NATIVESIZE SKIP %s: no 2D-match art table (drawn through the legacy path)" % name)
@@ -112,26 +145,117 @@ func _initialize() -> void:
 
 
 ## The pixel density a drawing is actually drawn at, in that drawing's OWN authored pixels per
-## metre. `DRAWING_FIGURE` packs answer from their documented figure; everything else from
-## `px_per_metre()` (which is the standing basis times that sheet's export zoom).
+## metre — the same answer the billboard uses.
 func _px_per_metre(key: StringName, anim: StringName) -> float:
-	var figure: Array = Match2DArt.DRAWING_FIGURE.get(key, {}).get(anim, [])
-	if figure.size() == 2 and float(figure[0]) > 0.0 and float(figure[1]) > 0.0:
-		return float(figure[0]) / float(figure[1])
-	return Match2DArt.px_per_metre(key, anim)
+	return Match2DArt.drawing_px_per_metre(key, anim)
 
 
-func _check_px_per_metre(key: StringName, anim: StringName) -> void:
+func _check_px_per_metre(key: StringName, anim: StringName, path: String) -> void:
 	var measured := _px_per_metre(key, anim)
 	if measured <= 0.0:
 		_px_wrong.append("%s.%s -> no pixels-per-metre at all" % [key, anim])
 		return
+	var authored: Dictionary = AUTHORED_DENSITY.get(key, {}).get(anim, {})
+	if not authored.is_empty():
+		_check_authored_density(key, anim, path, authored)
 	var basis := float(Match2DArt.LOCKED_PX_PER_M.get(key, 0.0))
 	var exception: Variant = PX_PER_M_EXCEPTIONS.get(key, {}).get(anim, null)
-	var expected := float(exception) if exception != null else basis
+	var expected := basis
+	var label := "basis"
+	if exception != null:
+		expected = float(exception)
+		label = "exception"
+	if not authored.is_empty():
+		expected = float(authored["px_per_m"])
+		label = "measured exception"
 	if absf(measured - expected) > PX_TOLERANCE:
 		_px_wrong.append("%s.%s draws at %.2f px/m, expected %s %.2f"
-			% [key, anim, measured, "exception" if exception != null else "basis", expected])
+			% [key, anim, measured, label, expected])
+
+
+## Re-measure an `AUTHORED_DENSITY` exception off the drawing itself: its alpha box, the table
+## entry that implements it, the arithmetic that must hold between them, and the target height
+## taken from the frame before it. Any drift is a failure, not a warning.
+func _check_authored_density(key: StringName, anim: StringName, path: String, authored: Dictionary) -> void:
+	var body := _authored_body_px(key, anim, path)
+	if body <= 0.0:
+		_px_wrong.append("%s.%s -> the drawing could not be measured at all" % [key, anim])
+		return
+	var want_body := float(authored["body_px"])
+	if absf(body - want_body) > BODY_PX_TOLERANCE:
+		_px_wrong.append("%s.%s measures a %d px body, the exception says %d (re-measure the entry)"
+			% [key, anim, int(body), int(want_body)])
+	var metres := float(authored["metres"])
+	var px_m := float(authored["px_per_m"])
+	if absf(px_m - want_body / metres) > PX_TOLERANCE:
+		_px_wrong.append("%s.%s exception arithmetic: %d px / %.3f m is %.2f px/m, not %.2f"
+			% [key, anim, int(want_body), metres, want_body / metres, px_m])
+	var figure: Array = Match2DArt.DRAWING_FIGURE.get(key, {}).get(anim, [])
+	if figure.size() != 2 or absf(float(figure[0]) - want_body) > 0.01 \
+			or absf(float(figure[1]) - metres) > 0.0005:
+		_px_wrong.append("%s.%s DRAWING_FIGURE does not carry the measured [body_px, metres] = [%d, %.3f]"
+			% [key, anim, int(want_body), metres])
+	var ref: StringName = authored["figure_of"]
+	var ref_metres := _drawn_figure_m(key, ref)
+	if ref_metres <= 0.0:
+		_px_wrong.append("%s.%s target frame %s could not be measured" % [key, anim, ref])
+	elif absf(ref_metres - metres) > FIGURE_TOLERANCE:
+		_px_wrong.append("%s.%s targets %.3f m from %s, but that frame now draws %.3f m"
+			% [key, anim, metres, ref, ref_metres])
+	print("NATIVESIZEDENSITY %s.%s: body %d px, %.2f px/m, %.3f m (target frame %s draws %.3f m) — %s"
+		% [key, anim, int(body), px_m, metres, ref, ref_metres, authored["reason"]])
+
+
+## A drawing's alpha box height in AUTHORED pixels at the material's 0.22 scissor. Measured on
+## the decoded texture and scaled back up by the import-cap ratio, so a change to the import
+## limit cannot move this number.
+func _authored_body_px(key: StringName, anim: StringName, path: String) -> float:
+	var tex := _texture(path)
+	if tex == null:
+		return 0.0
+	var img := tex.get_image()
+	if img == null:
+		return 0.0
+	img = img.duplicate() as Image
+	img.convert(Image.FORMAT_RGBA8)
+	var w := img.get_width()
+	var h := img.get_height()
+	var top := -1
+	var bottom := -1
+	for y in h:
+		for x in w:
+			if img.get_pixel(x, y).a >= SOLE_ALPHA:
+				if top < 0:
+					top = y
+				bottom = y
+				break
+	if top < 0:
+		return 0.0
+	var size := _png_size(path)
+	var stretch := float(maxi(size.x, size.y)) / float(maxi(w, h))
+	return float(bottom - top + 1) * stretch
+
+
+## The metres one animation's drawing actually draws its alpha box at, on the live size rule.
+func _drawn_figure_m(key: StringName, anim: StringName) -> float:
+	var paths: Array = _required.get(key, {}).get(anim, [])
+	if paths.is_empty():
+		return 0.0
+	var path := String(paths[0])
+	var tex := _texture(path)
+	if tex == null:
+		return 0.0
+	var body := _authored_body_px(key, anim, path)
+	return body * Match2DArt.metres_per_px(key, anim, tex)
+
+
+func _texture(path: String) -> Texture2D:
+	var tex: Texture2D = Match2DArt.texture_for(path)
+	if tex != null:
+		return tex
+	if ResourceLoader.exists(path):
+		return ResourceLoader.load(path) as Texture2D
+	return null
 
 
 ## anim -> array of drawing paths, from every table that can put a drawing on the billboard.
@@ -196,6 +320,11 @@ func _scene_frames() -> Dictionary:
 				out[StringName(anim)] = paths
 	node.free()
 	return out
+
+
+## The scissor the billboard material draws every drawing at — the alpha threshold a "body"
+## pixel means here, the same one `anim_scale_table.gd` and the material use.
+const SOLE_ALPHA := 0.22
 
 
 ## A PNG's authored pixel size straight from its IHDR, so an import cap cannot hide it.

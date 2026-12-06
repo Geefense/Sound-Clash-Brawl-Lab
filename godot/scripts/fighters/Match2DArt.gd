@@ -336,6 +336,18 @@ const NATIVE := {
 ##   * the foot-off-ground BOX contact, a 1024x1536 upload whose planted sole is row 1406 and
 ##     whose figure is 1202 px. Without this entry it was drawn at 1536/512 x the standing
 ##     basis: 3.8 m tall, the single biggest blow-up in the match.
+##
+## PART XXV P1 (2026-12-06) — L!ckshot's Sonic Clap impact is the third kind, and the only
+## drawing on the sheet that needs it: the artist exported the clap on a 512x307 canvas sized
+## to the SHOCKWAVE, not to the fighter, so its 305 px alpha box is 60 % of the 510 px body the
+## windup drew on the 457x512 canvas. Measured off the standing basis that is 0.928 m — a
+## kneecap-high L!ckshot at the exact frame the owner calls his super. Its own measured body is
+## the fix: 305 px of body IS his full figure here, so that figure takes the windup's drawn
+## height (1.551 m) and the drawing is re-densified to 196.65 px/m instead of 328.84. No
+## re-import, no bigger texture, no per-pose fit to a target height — the height still falls
+## where the drawing's pixels put it, on a body that was authored at its own density.
+##   `tools/native_size_audit.gd` re-measures both numbers off the PNGs and fails if either
+##   stops matching, so this entry cannot rot into a scale nobody signed off on.
 const DRAWING_FIGURE := {
 	&"feedback": {
 		&"box_chain_0": [1204.0, 1.542], &"box_chain_1": [1204.0, 1.542],
@@ -343,6 +355,9 @@ const DRAWING_FIGURE := {
 		&"box_chain_4": [1204.0, 1.542], &"box_chain_5": [433.0, 1.542],
 		&"box_chain_6": [488.0, 1.542], &"box_chain_7": [488.0, 1.542],
 		&"box_active": [1202.0, 1.542],
+	},
+	&"lickshot": {
+		&"sonic_clap_impact": [305.0, 1.551],
 	},
 }
 
@@ -407,6 +422,19 @@ static func px_per_metre(key: StringName, anim: StringName) -> float:
 		return 0.0
 	var zoom: float = float(SHEET_ZOOM.get(key, {}).get(anim, 1.0))
 	return base * zoom
+
+
+## The density a drawing is DRAWN at, in its own authored pixels per metre — the one number
+## `metres_per_px()` divides by once the import cap is taken out. A `DRAWING_FIGURE` pack
+## answers from its documented crown-to-sole figure (that drawing's body pixels over the metres
+## it measures); everything else from the standing basis times its sheet's export zoom. The
+## audit and the scale table read this, not `px_per_metre()`, so a report cannot disagree with
+## what the billboard draws.
+static func drawing_px_per_metre(key: StringName, anim: StringName) -> float:
+	var figure: Array = DRAWING_FIGURE.get(key, {}).get(anim, [])
+	if figure.size() == 2 and float(figure[0]) > 0.0 and float(figure[1]) > 0.0:
+		return float(figure[0]) / float(figure[1])
+	return px_per_metre(key, anim)
 
 
 ## Metres per DECODED pixel of one drawing, and the ONE size rule the 2D match has.
@@ -482,6 +510,10 @@ const SOLE := {
 		&"hitstun": 406.0 / 411.0,
 		&"high_kick": 511.0 / 512.0,
 		&"sonic_clap_windup": 510.0 / 512.0,
+		# PART XXV P1: measured off the drawing's own alpha bottom (row 306 of 307 at the
+		# material's 0.22 scissor) — the same shadow-inclusive rule the windup's 510/512 uses,
+		# so the impact seats on Y = 0.0 exactly like the frame before and after it.
+		&"sonic_clap_impact": 306.0 / 307.0,
 		&"celebration": 511.0 / 512.0,
 	},
 }

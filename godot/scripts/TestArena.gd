@@ -424,6 +424,12 @@ var _proverb_cursor: int = 0
 const BODY_GAP := 64.0
 ## These states must be able to pass through the other body: a held or thrown fighter is
 ## positioned by the throw, and a knockdown/KO body must be allowed to land where it lands.
+## PART XXIII C3: how fast a landing overlap is untangled, px/s (4.3 px per tick — visible as
+## a shove, never a warp).
+const LANDING_RESOLVE_SPEED := 260.0
+## The state each body ended last tick, for the landing test above.
+var _prev_states: Dictionary = {}
+
 const NO_SEPARATION_STATES := [
 	BaseFighter.State.GRABBED, BaseFighter.State.THROWN,
 	BaseFighter.State.KNOCKDOWN, BaseFighter.State.KO,
@@ -1025,6 +1031,9 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Deferred so it runs after both fighters have finished their own `move_and_slide()`
 ## this physics tick — the arena is the parent node, so its `_physics_process` runs first.
 func _physics_process(_delta: float) -> void:
+	# PART XXIII C3: the state each body ended LAST tick, so the deferred separation can tell a
+	# body that has just landed (JUMP → IDLE) from one that was always standing.
+	_prev_states = {"p1": p1.state if p1 != null else -1, "p2": p2.state if p2 != null else -1}
 	if _separation_queued:
 		return
 	_separation_queued = true
@@ -1039,6 +1048,10 @@ func _separate_fighters() -> void:
 	var pos2 := p2.global_position
 	var distance := pos2.x - pos1.x
 	if absf(distance) >= BODY_GAP:
+		return
+	# A body that has just come down on top of the other is untangled over several ticks
+	# toward the far side; everything else keeps the ordinary one-tick spacing exactly.
+	if _resolve_landing_overlap():
 		return
 	var dir := 1.0 if distance >= 0.0 else -1.0
 	# Split the correction evenly, then let the speaker-stack walls absorb what they can.
@@ -1067,9 +1080,47 @@ func _separation_allowed() -> bool:
 		return false
 	if p1.state in NO_SEPARATION_STATES or p2.state in NO_SEPARATION_STATES:
 		return false
-	# Airborne bodies pass over each other: jumping across is part of the movement feel.
-	if not p1.is_on_floor() or not p2.is_on_floor():
+	# PART XXIII C3: a body whose SOLE is more than `jump_pass_height` (0.30 m) above the sand
+	# neither pushes nor is pushed. That is the whole crossing rule — hurtboxes and attack
+	# rects are untouched, and the moment the sole drops back under 0.30 m the 64 px spacing
+	# applies again (via the capped landing resolve below, never a teleport).
+	if _above_pass_height(p1) or _above_pass_height(p2):
 		return false
+	return true
+
+
+## C3: is this body high enough to pass over the other's pushbox?
+func _above_pass_height(fighter: BaseFighter) -> bool:
+	return fighter.sole_height_m() > fighter.jump_pass_height
+
+
+## C3: untangle a landing that came down inside the 64 px gap. The lander is moved toward the
+## FAR side of the other body at `LANDING_RESOLVE_SPEED`, and if a stage bound pins it there the
+## other body yields the remainder at the same capped speed. No teleport, never out of bounds.
+## Returns true when it handled this tick's overlap.
+func _resolve_landing_overlap() -> bool:
+	var lander: BaseFighter = null
+	var other: BaseFighter = null
+	for key in ["p1", "p2"]:
+		var f: BaseFighter = p1 if key == "p1" else p2
+		if f == null:
+			continue
+		var was_jump: bool = int(_prev_states.get(key, -1)) == BaseFighter.State.JUMP
+		if was_jump and f.state == BaseFighter.State.IDLE:
+			lander = f
+			other = p2 if key == "p1" else p1
+			break
+	if lander == null or other == null:
+		return false
+	var cap: float = LANDING_RESOLVE_SPEED * get_physics_process_delta_time()
+	var side := 1.0 if lander.global_position.x >= other.global_position.x else -1.0
+	var target := clampf(other.global_position.x + side * BODY_GAP,
+		BaseFighter.STAGE_LEFT, BaseFighter.STAGE_RIGHT)
+	lander.global_position.x = move_toward(lander.global_position.x, target, cap)
+	if absf(lander.global_position.x - other.global_position.x) < BODY_GAP - 0.5:
+		var other_target := clampf(lander.global_position.x - side * BODY_GAP,
+			BaseFighter.STAGE_LEFT, BaseFighter.STAGE_RIGHT)
+		other.global_position.x = move_toward(other.global_position.x, other_target, cap)
 	return true
 
 

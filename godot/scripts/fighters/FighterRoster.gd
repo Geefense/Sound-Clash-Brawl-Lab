@@ -31,6 +31,13 @@ const FIGHTERS := {
 		"name": "FEEDBACK",
 		"tagline": "Fighter #1 · mic cord and Wallabees",
 		"walk_speed": 220.0,
+		# PART XXIII C2 (2026-12-06): three independent jump numbers. The rise drops
+		# 1.336 m → 0.75 m so the arc fits under the HUD, the air time stays 44 ticks so
+		# every CPU window built on it is untouched, and forward travel is its own 220 px/s
+		# (1.15 m over the arc — enough to clear L!ckshot's 62 px body from one step away).
+		"jump_apex_height": 0.75,
+		"jump_air_ticks": 44,
+		"jump_forward_speed": 220.0,
 		"reach_bonus": 0.0,
 		"stand_size": Vector2(60, 160),
 		"crouch_size": Vector2(60, 96),
@@ -100,6 +107,11 @@ const FIGHTERS := {
 		"name": "LICKSHOT",
 		"tagline": "Fighter #2 · rasta mesh vest, Wallabees and a corded mic",
 		"walk_speed": 205.0,            # heavier, more deliberate than Feedback
+		# C2: the same 44-tick arc and 0.75 m rise, with his own slower forward speed
+		# (1.07 m per jump) — the constants are per fighter, these are his values.
+		"jump_apex_height": 0.75,
+		"jump_air_ticks": 44,
+		"jump_forward_speed": 205.0,
 		"reach_bonus": 0.0,
 		"stand_size": Vector2(62, 162),
 		"crouch_size": Vector2(62, 98),

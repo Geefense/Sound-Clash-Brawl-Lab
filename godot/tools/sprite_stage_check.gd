@@ -82,7 +82,8 @@ const CAM_FOV := 30.0
 const CROWN_M := 1.542
 ## Measured by `tools/diag_jump.gd` on the shipped match: p1 launched with `jump_velocity` -1000 px/s
 ## under 2800 px/s² rises 187.1 px, and the match counts 140 px to the metre.
-const JUMP_RISE_M := 1.336
+## PART XXIII C2 (2026-12-06): the roster jump is 0.75 m now (was 1.336 m), still 44 ticks.
+const JUMP_RISE_M := 0.75
 const VIEW := Vector2(1280.0, 720.0)
 ## The reserved DJ-deck footprint between the stacks.
 const DECK_WIDTH_M := 3.2

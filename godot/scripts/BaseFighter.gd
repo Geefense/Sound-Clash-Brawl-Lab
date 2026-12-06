@@ -72,6 +72,17 @@ class Command:
 # Playtest pass 1: crisper SF2-style arc. 2 x 1000 / 2800 = 0.71 s airtime, ~178 px apex.
 @export var jump_velocity: float = -1000.0     # [TODO] still to be ported from TS
 @export var gravity: float = 2800.0            # [TODO] still to be ported from TS
+## PART XXIII C2 (2026-12-06): the jump is three independent roster numbers — how HIGH it
+## rises, how LONG it stays up, how FAR it travels — instead of the old takeoff-speed/gravity
+## pair that tied all three together. `jump_velocity` and `gravity` above are DERIVED from
+## these in `_apply_jump_arc()`, so every existing reader keeps working and the air time the
+## CPU's windows are built on does not move. Feedback: 0.75 m rise over the same 44 ticks.
+@export var jump_apex_height: float = 0.75     # metres of rise at the top of the arc
+@export var jump_air_ticks: int = 44           # ticks from takeoff to landing (unchanged)
+@export var jump_forward_speed: float = 220.0  # px/s of forward travel in a moving jump
+## PART XXIII C3: above this sole height (metres) the pushbox neither pushes nor is pushed —
+## the one gameplay collision change in this pass, one constant to revert.
+@export var jump_pass_height: float = 0.30
 @export var stand_size: Vector2 = Vector2(60, 160)
 @export var crouch_size: Vector2 = Vector2(60, 96)
 ## Drill-only sprite-based hurt box (`?rects=1` in the BOX practice drill). EMPTY everywhere
@@ -195,6 +206,10 @@ const WALL_SLAM_BONUS := 4            # extra damage off a speaker stack
 const WALL_SLAM_BOUNCE := 0.62        # how much horizontal speed comes back
 ## Sand stage speaker stacks: 40-wide walls at x 20 / 1260, so a 60-wide fighter's
 ## centre can reach 70 / 1210. Those are the points a thrown body slams the stack.
+## PART XXIII C2/C3: the simulation's own scale. 140 px = 1 m (the arena's PX_PER_M), and
+## world y 600 is the sand the feet stand on, so `sole_height_m()` is measured from it.
+const PX_PER_METRE := 140.0
+const SIM_FLOOR_Y := 600.0
 const STAGE_LEFT := 70.0
 const STAGE_RIGHT := 1210.0
 
@@ -362,7 +377,10 @@ const DEFAULT_P1_KEYS := {
 ## issue 1 step 5). Everything else — ATTACK_ACTIVE, ATTACK_RECOVERY, TAUNT, HITSTUN,
 ## KNOCKDOWN, KO and the grab chain — keeps the facing it latched, so a strike that was
 ## aimed does not swing round mid-contact.
-const TURNABLE_STATES := [State.IDLE, State.WALK, State.JUMP, State.CROUCH, State.ATTACK_STARTUP]
+## PART XXIII C4: JUMP is deliberately NOT turnable any more. A cross-up used to flip the
+## sprite the instant the bodies swapped sides, which popped the drawing mid-air; the facing is
+## now updated once, on landing. Turning still happens in every grounded neutral state.
+const TURNABLE_STATES := [State.IDLE, State.WALK, State.CROUCH, State.ATTACK_STARTUP]
 
 # Single transition authority (§5). Anything not listed is rejected.
 const LEGAL := {
@@ -521,6 +539,11 @@ func apply_fighter_profile(key: StringName) -> void:
 	# renders as !), while the roster key and asset folders stay clean lowercase ids.
 	display_name = FighterRoster.display_name(key)
 	walk_speed = float(data["walk_speed"])
+	# C2: per-fighter jump identity. Absent keys keep the shipped defaults above.
+	jump_apex_height = float(data.get("jump_apex_height", jump_apex_height))
+	jump_air_ticks = int(data.get("jump_air_ticks", jump_air_ticks))
+	jump_forward_speed = float(data.get("jump_forward_speed", jump_forward_speed))
+	_apply_jump_arc()
 	stand_size = data["stand_size"]
 	crouch_size = data["crouch_size"]
 	_apply_reach_bonus(float(data["reach_bonus"]))
@@ -869,6 +892,20 @@ func _exit_state(s: State) -> void:
 			_release_grab_target()    # interrupted mid-hold: never leave a victim frozen
 
 
+## PART XXIII C2: apex + air ticks + forward speed → the gravity and takeoff speed the rest
+## of the FSM already reads. g = 8·h / T², v0 = 4·h / T (constant-gravity arc, T in seconds).
+func _apply_jump_arc() -> void:
+	var seconds: float = maxf(float(maxi(jump_air_ticks, 1)) / 60.0, 0.016)
+	var apex_px: float = maxf(jump_apex_height, 0.0) * PX_PER_METRE
+	gravity = 8.0 * apex_px / (seconds * seconds)
+	jump_velocity = -4.0 * apex_px / seconds
+
+
+## PART XXIII C3: sole height above the sand, in metres (0 when grounded).
+func sole_height_m() -> float:
+	return maxf(0.0, (SIM_FLOOR_Y - global_position.y) / PX_PER_METRE)
+
+
 func _apply_gravity() -> void:
 	if not is_on_floor():
 		velocity.y += gravity * get_physics_process_delta_time()
@@ -905,7 +942,9 @@ func _tick_grounded() -> void:
 		return
 	if command.jump:
 		velocity.y = jump_velocity
-		velocity.x = command.move_x * walk_speed   # takeoff velocity latched [TODO confirm vs TS]
+		# C2: forward travel is its own constant, not the walk speed. A neutral jump goes
+		# straight up (move_x 0), a moving one latches its direction at takeoff.
+		velocity.x = signf(command.move_x) * jump_forward_speed if absf(command.move_x) > 0.1 else 0.0
 		_puff(1.0)                                 # takeoff kick-up
 		change_state(State.JUMP)
 		return
@@ -945,10 +984,11 @@ func _tick_crouch() -> void:
 
 func _tick_jump() -> void:
 	_apply_gravity()
-	# Turning in the air is allowed: a jump over an opponent should land facing them.
-	_face_opponent()
+	# PART XXIII C4: facing is LOCKED for the whole arc — no mid-air mirror pop — and updated
+	# once, here, on the frame the body lands, so a cross-up lands facing the opponent.
 	if state_frame > 1 and velocity.y >= 0.0 and is_on_floor():
 		change_state(State.IDLE)
+		_face_opponent()
 
 
 # =========================================================================

@@ -98,14 +98,24 @@ const COMBAT_FILES := {
 		# entry, startup/active/recovery tick, damage, hitstun, hitstop, knockback, beat window,
 		# `ANIM_OFFSET`, BOX table or Patois line changed; the guard still fails on any further
 		# edit.
-		"e77210507a382c6d7a06981f0a5cc95cc9b28b718201224867f7529b3242b40a",
+		# PART XXIII C2-C4 (2026-12-06): re-pinned for the jump pass only — three new exported
+		# arc numbers (`jump_apex_height`, `jump_air_ticks`, `jump_forward_speed`) plus
+		# `jump_pass_height`, the `_apply_jump_arc()` derivation of the old gravity/jump_velocity
+		# pair, `sole_height_m()`, JUMP removed from TURNABLE_STATES (facing now updates on
+		# landing in `_tick_jump`), and takeoff velocity.x from `jump_forward_speed` instead of
+		# `walk_speed`. No attack entry, startup/active/recovery tick, damage, hitstun, hitstop,
+		# knockback, beat window, `ANIM_OFFSET`, BOX table or Patois line changed.
+		"f7292413be9c7985689b5ca085f0ccd0d9cf610b3ae4b73bda609c51aa868a5e",
 	"res://scripts/fighters/FighterRoster.gd":
 		# PART XX P5 (2026-12-05): re-pinned for two presentation lines only — `frames["idle"]` now
 		# names `idle_celebration_stance.png`, and the idle's sprite anchor moved 2.5 rows
 		# (`-281.9` -> `-279.4`) so the taller crop keeps its Wallabees on the y 592 sand line. No
 		# move, damage, window or timing value in this file changed; the guard still fails on any
 		# further edit.
-		"0a86193c2c61a01196bc9d44aa08be1a7a6c6628daac092270736cc0cb9f686b",
+		# PART XXIII C2 (2026-12-06): re-pinned for the three per-fighter jump constants only
+		# (Feedback 0.75 m / 44 ticks / 220 px/s, L!ckshot 0.75 / 44 / 205). No move, damage,
+		# window, sprite frame or timing value in this file changed.
+		"4d72ab155c86a492b69e15aed20e6caa23088eb8a7cd5e379b38eb89bed5f823",
 }
 ## The owner's Patois collection (`TestArena.PATWA_COLLECTION`, 47 entries) plus the per-trigger
 ## callout pools and their English glosses. This is the dictionary PART D must not touch:

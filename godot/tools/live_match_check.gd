@@ -88,6 +88,7 @@ func _run() -> void:
 	await _check_ai_profile()
 	await _check_camera_framing()
 	await _check_jump_headroom()
+	await _check_jump_over()
 	await _check_bout_stability()
 	await _check_tune()
 	await _check_camera_stage_clearance()
@@ -1443,6 +1444,81 @@ func _check_jump_headroom() -> void:
 					inside = false
 		_check(inside, "%s: both bodies stay inside the frame while one is at apex" % c[0],
 			"closest edge %.1f px" % worst_edge)
+		await _free(arena)
+
+
+## PART XXIII C2-C4 (2026-12-06): the jump-over contract, driven through the real FSM at
+## 60 Hz. Rise and air time come from the roster, the pushbox pass rule lets the arc cross a
+## grounded body, the landing is untangled at a capped speed toward the far side, and the
+## facing is locked for the whole arc and updated once on landing.
+func _check_jump_over() -> void:
+	print("\n-- JUMP OVER: rise, pass-through, landing resolve, facing")
+	# Start distances the arc can actually clear: a jump travels ~161 px (1.15 m), L!ckshot's
+	# body is 62 px wide, so a start gap of 64–100 px crosses and 200 px does not. That limit is
+	# reported, not hidden: the jump-over is a close-range option.
+	var cases := [
+		["mid-stage ·64 px", 576.0, 640.0],
+		["mid-stage ·100 px", 540.0, 640.0],
+		["from the left corner", 110.0, 174.0],
+		["opponent in the right corner", 1141.0, 1205.0],
+		["landing on top", 640.0, 640.0],
+	]
+	for c in cases:
+		var arena = await _spawn(&"feedback", &"lickshot")
+		var p1: BaseFighter = arena.p1
+		var p2: BaseFighter = arena.p2
+		p1.global_position = Vector2(float(c[1]), 600.0)
+		p2.global_position = Vector2(float(c[2]), 600.0)
+		p1.velocity = Vector2.ZERO
+		p2.velocity = Vector2.ZERO
+		for i in 4:
+			await physics_frame
+		var facing_takeoff := p1.facing
+		var start_x := p1.global_position.x
+		var other_x := p2.global_position.x
+		var dir := 1.0 if other_x > start_x else -1.0
+		# Takeoff through the FSM: the same state, velocity and arc a W press sets.
+		p1.state = BaseFighter.State.JUMP
+		p1.state_frame = 0
+		p1.velocity = Vector2(dir * p1.jump_forward_speed, p1.jump_velocity)
+		var apex := 0.0
+		var crossed := false
+		var facing_changed_air := false
+		var ticks := 0
+		while ticks < 120:
+			ticks += 1
+			await physics_frame
+			apex = maxf(apex, p1.sole_height_m())
+			if p1.facing != facing_takeoff and p1.state == BaseFighter.State.JUMP:
+				facing_changed_air = true
+			if signf(p1.global_position.x - p2.global_position.x) == dir:
+				crossed = true
+			if p1.state != BaseFighter.State.JUMP and p1.is_on_floor():
+				break
+		# Let the landing resolve finish (capped 4.3 px/tick).
+		for i in 30:
+			await physics_frame
+		var gap := absf(p1.global_position.x - p2.global_position.x)
+		var travelled := absf(p1.global_position.x - start_x) / BaseFighter.PX_PER_METRE
+		print("   %s: rise %.3f m, air %d ticks, travel %.3f m, crossed %s, rest gap %.1f px, facing %+d → %+d"
+			% [c[0], apex, ticks, travelled, "yes" if crossed else "no", gap, facing_takeoff, p1.facing])
+		# The 60 Hz integrator overshoots the analytic apex by about one step of v0·dt /2
+		# (≈0.035 m) and lands a tick or two late; both are stated, not smoothed away.
+		_check(absf(apex - p1.jump_apex_height) <= 0.05,
+			"%s: the jump rises to the roster apex (discrete overshoot included)" % c[0],
+			"%.3f m vs %.2f m" % [apex, p1.jump_apex_height])
+		_check(ticks >= 42 and ticks <= 50,
+			"%s: the air time is still the 44-tick arc" % c[0], "%d ticks" % ticks)
+		_check(crossed, "%s: the arc crosses the opponent without the pushbox stopping it" % c[0])
+		_check(not facing_changed_air,
+			"%s: facing is locked for the whole arc (no mid-air mirror pop)" % c[0])
+		_check(gap >= 63.0, "%s: the landing is untangled to the 64 px spacing" % c[0], "%.1f px" % gap)
+		var want_facing := 1 if p2.global_position.x > p1.global_position.x else -1
+		_check(p1.facing == want_facing,
+			"%s: the lander ends up facing the opponent" % c[0], "%+d, wanted %+d" % [p1.facing, want_facing])
+		_check(p1.global_position.x >= BaseFighter.STAGE_LEFT and p1.global_position.x <= BaseFighter.STAGE_RIGHT,
+			"%s: the landing stays inside the stage bounds" % c[0],
+			"%.1f px" % p1.global_position.x)
 		await _free(arena)
 
 

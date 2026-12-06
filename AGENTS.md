@@ -13072,3 +13072,96 @@ with `&qa_slow=0.15`, which slows only the wall clock (the cloud browser draws ~
 `qa_anim_hold_check` **15/0**. Pack smokes: 0 failures — Web 570 files / 75,063,976 B,
 Web Preview 592 files / 93,014,588 B. Grounded K/J/L, the 3222 BOX table, key bindings, damage,
 hitstun, hitstop and the camera defaults are untouched.
+
+## PART XXVIII — the playtest that looks stationary (2026-12-06)
+
+**Owner report.** On Night Stage Wide (`9ee0e08`), holding forward into L!ckshot and jumping at him
+with air swing off: both fighters look pinned in place, L!ckshot looks like he walks on the spot,
+the backdrop never moves, and the `&qa_lim` marker creeps toward his back — then he can be jumped.
+Both walls do it, and the plain link "feels tighter" for crossing and getting back across.
+
+**Answer: three different things are moving, and the picture shows only one of them.**
+
+- **Both bodies move in world space** — about 1 m/s, continuously, from the first grounded forward
+  step until L!ckshot's centre reaches the wall.
+- **The Camera3D moves with them** (`Arena3D._update_camera`: pair midpoint, `CAMERA_FOLLOW` 7.0,
+  clamped to ±4.07 m), which is why their screen X barely changes.
+- **The painted Night plate never moves.** `_place_night_painted_plate()` re-seats the plate on the
+  lens every presented frame (`camera.position + forward * depth`), so the whole background is glued
+  to the frame and cannot parallax.
+- **The marker quad is the only world-fixed object in view** (`STAGE_RIGHT` 1210 / `STAGE_LEFT` 70),
+  so the camera pan is the only motion visible on it. The 2D `Camera2D` (clamped 571–709, zoom
+  1.035–1.125) drives only the hidden 2D layer and moves 77 px; it has nothing to do with the look.
+
+**Measured, one run per wall, browser at `time_scale` 1.0, 6 jumps each.** Rows:
+`qa/p28/rows_right.json`, `rows_left.json`; the same runs replayed headlessly to
+`qa/staging_replay.json` and matched tick for tick.
+
+| right wall, ticks 160–335 (2.92 s) | world | screen |
+| --- | --- | --- |
+| Feedback (airborne 98 % of ticks) | +524 px (180 px/s) | −17 px |
+| L!ckshot (WALK 78 % of ticks) | +514 px (176 px/s) | −32 px |
+| Camera3D | +536 px (3.83 m) | — |
+| Painted plate | 0 | 0 |
+| Marker | 0 (fixed at 1210) | −797 px |
+
+Left wall mirrored: Feedback −547 world / −26 screen, L!ckshot −514 world / +23 screen, camera
+−530 px, marker +788 px. In the same window L!ckshot **requested** +471 px and **got** +513 px:
+his walk is real, and the push adds the rest — which is why his legs never match the ground.
+
+**Per-jump, right wall** (raw forward input at takeoff, Feedback velocity as the FSM set it / last
+airborne tick / first contact tick, both bodies' world and screen X, L!ckshot's requested vs actual
+movement, camera X, marker screen X):
+
+| jump | ticks | in | Feedback world | screen | vx takeoff / air / contact | L!ckshot world | screen | req / act (px) | gap min | camera (m) | marker |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 107–153 | +1.0 | 427→596 | 324→568 | 220 / 220 / 220 | 853→696 | 957→716 | −161 / −161 | 100 | 0.00→0.03 | 1488→1481 |
+| 2 | 154–200 | +1.0 | 600→738 | 573→626 | 220 / 0 / **−853** | 696→802 | 716→722 | +79 / +106 | 28 | 0.03→0.76 | 1481→1329 |
+| 3 | 201–247 | +1.0 | 741→892 | 632→637 | 220 / 205 / 212 | 805→956 | 727→733 | +137 / +154 | 31 | 0.76→1.81 | 1329→1110 |
+| 4 | 248–294 | +1.0 | 896→1048 | 643→629 | 220 / 205 / 212 | 960→1112 | 738→724 | +140 / +156 | 45 | 1.81→2.97 | 1110→870 |
+| 5 | 295–341 | +1.0 | 1052→1145 | 634→585 | 220 / −40 / 212 | 1116→1209 | 729→680 | +140 / +97 | 15 | 2.97→3.87 | 870→682 |
+| 6 | 342–388 | +1.0 | 1146→1210 | 586→667 | 220 / 0 / 40 | **1210→1137** | 682→558 | +120 / **−72** | 1 | 3.87→3.94 | 682→667 |
+
+Jump 6 is the crossing. The left wall reproduces every row mirrored (`left` rows in the same file):
+jump 6 runs 131→70 with L!ckshot shoved 70→154 against his −120 px request.
+
+**Why the crossing only works once he is pinned.** Jumps 2–5 fail the same way: L!ckshot retreats
+while Feedback is above the 0.30 m pass height, so Feedback lands on him (gap min 28–45 px) and the
+push separation throws him back out in one tick — jump 2 measures −853 px/s at contact — leaving him
+on his own side again. At the wall (jump 6) L!ckshot cannot retreat: Feedback lands at 1210 with a
+0.66 px gap and `_resolve_landing_overlap()` hands the far side to the lander; the wall pins the
+lander, so L!ckshot yields instead, at `LANDING_RESOLVE_SPEED` (1210 → 1137 over the arc). That is
+the "jump past" the owner sees, and it is why the marker has to reach his back first.
+
+**Marker vs the wall, in screen X** (right wall, at the wall tick): marker (world 1210) **678.2**,
+the 40 px StaticBody2D's inner face (1240) **722.9**, the wall body's centre (1260) **752.6**, and
+L!ckshot's own centre **678.2** — the marker sits exactly on his projected X when he is pinned. The
+44.7 px between marker and wall face is the fighter's half-width (30 px) plus the wall's half-width
+(20 px): the marker is the **centre stop**, not the wall face, which is correct and is exactly what
+makes it look like it touches his back.
+
+**What the links actually load** (`window.SC_BOOT`, read in a signed-out browser on both URLs):
+Feedback vs L!ckshot, `jump_forward_speed` **220**, apex 0.75 m, 44 ticks, takeoff −572.7 px/s,
+walk 220, AI **Counter-Puncher / normal**, plate `stage_night_wide.png`, air swing **off**. The plain
+link and `&qa_lim=1` differ only in `qa_lim`. There is no 260 px/s build — 260 was only the
+`&jumpfwd=` trial override. Any difference in feel between the two URLs is the marker being there
+as a reference, not a different rule.
+
+**Hooks added (inert without their parameter).** `&qa_trace=1` writes one row per tick to
+`window.SC_ROWS` (states, raw input, intent and actual velocity, world and projected screen X,
+L!ckshot's requested vs actual movement, camera, and wall/face/limit with their projections) plus
+`SC_JUMPS` and `SC_INFO`. `&qa_auto=right|left` replays the same held-forward + jump actions through
+the same InputMap actions the keyboard drives; `&qa_wait=1` holds it until the page sets
+`window.SC_GO = 1`. `window.SC_BOOT` publishes what the URL loaded, once, read-only.
+`tools/staging_replay.gd` runs both runs headlessly and writes `qa/staging_replay.json`.
+
+**Limits of this evidence.** The strips are ten frames per side — one per rendered frame of a
+~1.5 fps cloud browser — so each jump arc is sampled about once. The tick rows are the timing
+record, not the pictures. No gameplay value was changed: walk 220, jump 220 / 0.75 m / 44 ticks,
+`jump_pass_height` 0.30 m, `BODY_GAP` 64, `LANDING_RESOLVE_SPEED` 260, the camera clamps and the
+wide-plate pin are all as shipped, and nothing was retuned from this measurement.
+
+**Build.** `60da951` on `preview/sprite-test` (the QA hooks above `9ee0e08`; no gameplay change).
+Both links loaded signed out in the cloud browser, `SC_BOOT` read from each, and both runs recorded
+and photographed. Evidence in `qa/p28/`: `right_00..09.jpg`, `left_00..09.jpg`, `strip_right.png`,
+`strip_left.png`, `rows_right.json`, `rows_left.json`.

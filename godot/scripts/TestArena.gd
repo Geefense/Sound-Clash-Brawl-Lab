@@ -439,6 +439,10 @@ const NO_SEPARATION_STATES := [
 ## as the whole backdrop, painted stacks and DJ booth included) for EVERY round of the match,
 ## so the stage never cycles away between rounds. OFF is the shipped build, unchanged.
 var _night_painted := false
+## PART XXIII B1 (2026-12-06): which painted Night plate binds. Default is the owner's wide
+## upload; `&stage=old` restores the 2026-12-04 booth95 painting. `&stage=wide` is explicit
+## about the default. Neither touches `stage_night_alone.png` (its own profile) or the art.
+var _night_plate_wide := true
 const NIGHT_PAINTED_PHASE := 2
 var _qa_k := false
 var _qa_k_presses := 0
@@ -628,6 +632,7 @@ func _ready() -> void:
 			or (OS.has_feature("web") and not should_draw_3d_feedback(query))
 	_qa_k = should_fire_qa_k(query)
 	_night_painted = should_lock_night_painted(query)
+	_night_plate_wide = should_use_wide_plate(query)
 	_perf = should_show_perf(query)
 	_qa_seq = should_run_qa_sequence(query)
 	_qa_anim_names = parse_qa_anim(query)
@@ -655,6 +660,9 @@ func _ready() -> void:
 	# `&shot=night_painted`: the painting goes on before round 1 lights the yard, and
 	# `set_time_of_day` then pins every phase request to the Night it was painted for.
 	if _night_painted and arena3d != null:
+		# The plate must be chosen before the quad is built, or the default would be loaded
+		# and then thrown away on the first round.
+		arena3d.set_night_plate_wide(_night_plate_wide)
 		arena3d.set_night_painted(true)
 
 	p2.use_local_input = false          # P2 is driven by the sparring controller only
@@ -1956,6 +1964,7 @@ func _on_round_started(round_index: int) -> void:
 			# dusk light with `ROUND 2 — SUNSET HEAT` on screen. `set_time_of_day` coerces a
 			# locked stage to the Night phase, so this is idempotent; it exists so no future
 			# round hook can drift the stage out from under the painting.
+			arena3d.set_night_plate_wide(_night_plate_wide)
 			arena3d.set_night_painted(true)
 			set_time_of_day(NIGHT_PAINTED_PHASE, 0.0)
 			# The banner is part of the override: a locked stage must not announce a sunset.
@@ -2396,7 +2405,15 @@ func night_painted_banner(round_index: int) -> String:
 ## `&shot=night_painted` — the painted Night stage, locked for the whole match. Only the exact
 ## value counts, so a near miss leaves the shipped stage cycling between rounds.
 static func should_lock_night_painted(search_query: String) -> bool:
-	return query_value(search_query, "shot") == "night_painted"
+	# PART XXIII B1: `&stage=wide` / `&stage=old` are the plate switch, so either one is also a
+	# request for the painted Night stage itself — the same lock `&shot=night_painted` sets.
+	var stage := query_value(search_query, "stage")
+	return query_value(search_query, "shot") == "night_painted" or stage == "wide" or stage == "old"
+
+
+## PART XXIII B1: the wide upload is the default; only the exact value `old` swaps back.
+static func should_use_wide_plate(search_query: String) -> bool:
+	return query_value(search_query, "stage") != "old"
 
 
 ## The browser's `window.location.search`, or "" outside a Web build.

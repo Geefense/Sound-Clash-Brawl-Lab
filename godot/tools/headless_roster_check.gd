@@ -976,12 +976,13 @@ func _run() -> void:
 	_check(stage3d != null and is_equal_approx(stage3d.camera_distance(), Arena3D.CAMERA_DISTANCE),
 		"the camera holds its steady side-view distance",
 		"%.2f m" % (stage3d.camera_distance() if stage3d != null else -1.0))
-	# PART B commit 5 (deliberate band change): CAMERA_DISTANCE 4.58 → 4.10 and the framing pad
-	# 0.55 → 0.36 m bring the steady shot 8 % closer (4.45 m → 4.10 m in play), so the band moved
-	# 55–65 % → 66–74 % of screen height. The old band was calibrated to the old framing.
+	# PART XXIII B2 (deliberate band change): the lens went 4.10 m → 6.45 m so a 0.75 m jump's
+	# crown sits 25 px under the top HUD instead of 350 px above the frame. That is a 36 %
+	# smaller figure on screen by construction: 1.55 m at 6.45 m is 44.8 % of the frame height.
+	# The old 66–74 % band was calibrated to the old framing and is retired with it.
 	var frame_fraction: float = stage3d.screen_fraction() if stage3d != null else 0.0
-	_check(frame_fraction >= 0.66 and frame_fraction <= 0.74,
-		"neutral play frames the fighters at 66–74 % of screen height (was 55–65 %)",
+	_check(frame_fraction >= 0.42 and frame_fraction <= 0.48,
+		"neutral play frames the fighters at 42–48 % of screen height (was 66–74 % at the 4.10 m lens)",
 		"%.1f %%" % (frame_fraction * 100.0))
 	_check(not arena.get_node("Stage").visible and not p1.sprite.visible and not p2.sprite.visible,
 		"the 2D stage art and fighter sprites are hidden under the 3D layer")

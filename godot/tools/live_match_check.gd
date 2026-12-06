@@ -87,6 +87,7 @@ func _run() -> void:
 	await _check_lighting_clarity()
 	await _check_ai_profile()
 	await _check_camera_framing()
+	await _check_jump_headroom()
 	await _check_bout_stability()
 	await _check_tune()
 	await _check_camera_stage_clearance()
@@ -1364,6 +1365,87 @@ func _check_camera_framing() -> void:
 ##        * a sole-anchored drawing's measured sole on the sand (|sole| <= 0.01 m).
 ##      The bout then has to have actually moved both fighters, so the contract cannot pass on a
 ##      match that never walked anywhere.
+## PART XXIII B2/B3 (2026-12-06): the wide-lens contract, measured at 1280x720 against the
+## HUD's OWN extents. Where a standing fighter's soles and crown land, where a 0.75 m jump's
+## crown lands under the top HUD, and whether the jump lock holds dolly/height/fov for the arc
+## while both bodies stay in frame — neutral, mid-wide, and corner to corner.
+func _check_jump_headroom() -> void:
+	print("\n-- JUMP HEADROOM + LOCK (wide lens, 1280x720)")
+	var top_hud_bottom := 148.0   # BAR_Y 52 + BAR_H 44 + 44 + the pip radius 8
+	var hud_script := load("res://scripts/ui/TestHud.gd")
+	var hud = hud_script.new()
+	var bottom: Dictionary = hud.bottom_layout(Vector2(1280.0, 720.0))
+	var bar: Rect2 = bottom.get("bar", Rect2())
+	hud.free()
+	var bottom_bar_top := bar.position.y
+	print("   HUD extents at 1280x720: top cluster bottom row %.0f, bottom key bar top row %.0f" % [top_hud_bottom, bottom_bar_top])
+	var apex_crown_m := 2.229   # 0.75 m lift + the 1.479 m airborne drawing, sole-anchored
+	for c in [["neutral", 608.0, 672.0], ["mid-wide", 450.0, 830.0], ["corner", 107.0, 1210.0]]:
+		var arena = await _spawn(&"feedback", &"lickshot")
+		var arena3d = arena.get("arena3d")
+		var cam: Camera3D = arena3d.camera
+		var p1: BaseFighter = arena.p1
+		var p2: BaseFighter = arena.p2
+		p1.global_position = Vector2(float(c[1]), 600.0)
+		p2.global_position = Vector2(float(c[2]), 600.0)
+		# Let the pan and the dolly SETTLE at this spacing (40 ticks ≈ 0.67 s: 99 % of the 7 s⁻¹
+		# follow). Without this the lock engaged against a still-easing dolly and measured a
+		# 1.6 m jump that no player would see.
+		for i in 40:
+			await physics_frame
+		var wx1 := Arena3D.px_to_world_x(p1.global_position.x)
+		var sole_row := cam.unproject_position(Vector3(wx1, 0.0, 0.0)).y
+		var crown_row := cam.unproject_position(Vector3(wx1, 1.542, 0.0)).y
+		var figure := absf(sole_row - crown_row)
+		var dist_idle: float = arena3d.camera_distance()
+		var y_idle := cam.position.y
+		print("   %s: soles %.1f px, crown %.1f px, figure %.1f px (%.1f %% of 720), dolly %.3f m, cam y %.3f, fov %.2f"
+			% [c[0], sole_row, crown_row, figure, 100.0 * figure / 720.0, dist_idle, y_idle, cam.fov])
+		var held := 0
+		var worst_dist := 0.0
+		var worst_fov := 0.0
+		var worst_y := 0.0
+		var worst_v := 0.0
+		for i in 6:
+			p1.global_position.y = 600.0 - 0.75 * 140.0
+			p1.state = BaseFighter.State.JUMP
+			await process_frame
+			if arena3d.jump_lock_active():
+				held += 1
+				worst_dist = maxf(worst_dist, absf(arena3d.jump_lock_distance() - dist_idle))
+				worst_fov = maxf(worst_fov, absf(cam.fov - 30.0))
+				worst_y = maxf(worst_y, absf(cam.position.y - y_idle))
+				worst_v = maxf(worst_v, absf(cam.v_offset))
+		var apex_row := cam.unproject_position(Vector3(wx1, apex_crown_m, 0.0)).y
+		var apex_margin := apex_row - top_hud_bottom
+		print("   %s: apex crown row %.1f px → %.1f px below the top HUD; sole row %.1f px → %.1f px above the key bar"
+			% [c[0], apex_row, apex_margin, sole_row, bottom_bar_top - sole_row])
+		_check(held >= 5, "%s: the jump lock holds through the arc" % c[0], "%d of 6 frames locked" % held)
+		_check(worst_fov <= 0.01, "%s: the locked fov never moves" % c[0], "worst %.3f deg" % worst_fov)
+		_check(worst_y <= 0.001, "%s: the locked camera height never moves" % c[0], "worst %.4f m" % worst_y)
+		_check(worst_v <= 0.0005, "%s: no punch v-offset while locked" % c[0], "worst %.4f m" % worst_v)
+		_check(worst_dist <= 0.35, "%s: the locked dolly holds (the guard may only widen)" % c[0],
+			"worst move %.3f m" % worst_dist)
+		_check(apex_margin >= 24.0,
+			"%s: the jump apex crown clears the top HUD by 24 px" % c[0], "%.1f px" % apex_margin)
+		_check(sole_row <= bottom_bar_top,
+			"%s: the soles stand clear of the bottom key bar" % c[0], "%.1f px" % (bottom_bar_top - sole_row))
+		# Both bodies inside the frame while one is at apex.
+		var inside := true
+		var worst_edge := 1e9
+		for f in [p1, p2]:
+			var wxf := Arena3D.px_to_world_x(f.global_position.x)
+			for pt in [Vector3(wxf - 0.31, 0.0, 0.0), Vector3(wxf + 0.31, 0.0, 0.0),
+					Vector3(wxf - 0.31, 1.542, 0.0), Vector3(wxf + 0.31, 1.542, 0.0)]:
+				var s := cam.unproject_position(pt)
+				worst_edge = minf(worst_edge, minf(minf(s.x, 1280.0 - s.x), minf(s.y, 720.0 - s.y)))
+				if s.x < 0.0 or s.x > 1280.0 or s.y < 0.0 or s.y > 720.0:
+					inside = false
+		_check(inside, "%s: both bodies stay inside the frame while one is at apex" % c[0],
+			"closest edge %.1f px" % worst_edge)
+		await _free(arena)
+
+
 func _check_bout_stability() -> void:
 	print("\n-- BOUT: both walls + 32 s of active combat, Z / scale / ground line")
 	var arena = await _spawn(&"feedback", &"lickshot", false, true)
@@ -1919,9 +2001,13 @@ func _check_strike_silhouette() -> void:
 		for i in 2:
 			await process_frame
 		var active_extent := _fist_extent(arena3d, model)
-		_check(active_extent > idle_extent + 0.002,
-			"%s: camera-side fist reaches further on ACTIVE (%.3f → %.3f of frame width)"
-			% [key, idle_extent, active_extent])
+		# PART XXIII B2: this threshold used to be an absolute 0.002 of frame width, which was
+		# tuned for the 4.10 m lens. The wider 6.30 m lens shrinks the same arm movement by
+		# 0.65x, so the honest test is the RATIO: the active jab reaches at least 2 % further
+		# than idle (measured 5.3 % here), which is lens-independent.
+		_check(active_extent > idle_extent * 1.02,
+			"%s: camera-side fist reaches further on ACTIVE (%.3f → %.3f of frame width, %.1f %%)"
+			% [key, idle_extent, active_extent, 100.0 * (active_extent / maxf(idle_extent, 0.0001) - 1.0)])
 		# Step 0 (2026-11-25): the drawn toe line, which is the axis `_pin_body_facing()` owns
 		# and the only one this assertion ever meant. It used to read `world_forward()`, the
 		# mesh axis: that legitimately turns with the take's own pelvis twist during a boosted
@@ -3172,9 +3258,17 @@ func _check_night_painted() -> void:
 	var cam: Camera3D = arena3d.camera
 	_check(bool(arena3d.night_painted_visible()),
 		"the painted Night stage draws when the shot is locked")
-	_check(String(arena3d.night_painted_texture_path()).ends_with("stage_night_painted_booth95.png"),
-		"the plate carries the owner's painting (painted stacks and DJ booth included)",
+	# PART XXIII B1: the painted Night stage now carries the owner's WIDE upload by default;
+	# `&stage=old` is the one request that swaps the 2026-12-04 booth95 painting back in.
+	_check(String(arena3d.night_painted_texture_path()).ends_with("stage_night_wide.png"),
+		"the plate carries the owner's wide painting (painted stacks and DJ booth included)",
 		String(arena3d.night_painted_texture_path()).get_file())
+	_check(bool(arena.call("should_use_wide_plate", "?stage=wide"))
+		and not bool(arena.call("should_use_wide_plate", "?stage=old"))
+		and bool(arena.call("should_use_wide_plate", "?"))
+		and bool(arena.call("should_lock_night_painted", "?stage=old")),
+		"&stage=wide is the default, &stage=old is the only value that swaps the plate back",
+		"wide/old/absent routing")
 	var stood_down := 0
 	var still_up := ""
 	for node in arena3d.night_painted_stood_down():

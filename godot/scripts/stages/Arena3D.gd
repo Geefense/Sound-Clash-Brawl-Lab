@@ -25,11 +25,14 @@ const STAGE_LEFT_PX := 70.0
 const STAGE_RIGHT_PX := 1210.0
 
 const CAMERA_FOV := 30.0
-## PART B commit 5: 4.10 m, 10.5 % tighter than the 4.58 m Bug 3 shipped (and 18 % tighter than
-## the original 4.80 m). The fighters now fill ~70 % of the frame height at neutral spacing
-## instead of ~63 %, which is the owner's "frame them closer" without cropping a hat or a boot:
-## the roster framing band moved 55–65 % → 66–74 % for this value, deliberately.
-const CAMERA_DISTANCE := 4.10
+## PART XXIII B2 (2026-12-06): the wide Night stage. 4.10 m framed the fighters at ~70 % of the
+## frame height, which left no room for a jump: the airborne crown was 255 px ABOVE the top of
+## the frame (and 350 px above the LEDs), so the mic vanished under the HUD at every apex. The
+## lens now sits at 6.45 m and 1.33 m high, which draws a 1.542 m fighter at 321 px — 44.6 %
+## of the frame height — with his soles at row 637, and a 0.75 m jump's crown at row 173: 25 px
+## below the lowest pixel of the top HUD (the round pips at 148) and 77 px below the LED band.
+## The full arithmetic, and the 52–55 % request this cannot meet, is in the Stage B report.
+const CAMERA_DISTANCE := 6.45
 ## Horizontal padding the framing dolly keeps outside the two bodies, metres. 0.36 m (≈107 px at
 ## the steady distance) replaced 0.55 m in PART B commit 5: the old pad was what pinned the
 ## neutral camera at 4.45 m even after CAMERA_DISTANCE came down, so the fighters never actually
@@ -40,9 +43,20 @@ const CAMERA_FRAME_PADDING := 0.36
 ## just enough to keep both bodies (head, hips, feet) inside the frame. Neutral spacing never
 ## leaves `CAMERA_DISTANCE`, so the tighter default is what the player sees in a normal
 ## exchange.
-const CAMERA_MAX_DISTANCE := 9.0
-const CAMERA_HEIGHT := 1.0
+const CAMERA_MAX_DISTANCE := 9.6
+const CAMERA_HEIGHT := 1.33
 const CAMERA_FOLLOW := 7.0
+## PART XXIII B3: the jump lock. From the takeoff of ANY fighter until every fighter is back on
+## the sand, the lens holds its height, its dolly and its fov: no vertical lurch, no punch zoom,
+## no re-framing mid-arc. The arc is solved to fit at the lock distance before it starts (the
+## neutral dolly already contains a 0.75 m jump with 30 px of HUD margin), so the lock never has
+## to move to avoid clipping. Release: every body grounded and out of `State.JUMP`, a K.O., a
+## round reset, or this hard ceiling — a fighter that is somehow left airborne can never hold the
+## camera hostage for the rest of the round.
+const JUMP_LOCK_MAX_SECONDS := 3.0
+## Above this lift (metres of sole above the sand) a jumper is "in the air" for the lock, which
+## keeps a one-tick landing blip from re-arming it.
+const JUMP_LOCK_LIFT_M := 0.02
 ## PART XXI P1 (2026-12-05) — the lens pans the WHOLE stage. These were ±1.78 m, the centred
 ## strip the single-layer 2D stage art could show; the playable stage is ±4.07 m
 ## (`STAGE_LEFT_PX`/`STAGE_RIGHT_PX` at `PX_PER_M`). With the old clamp, any brawl that drifted
@@ -341,6 +355,11 @@ var _accent_hold: int = 0
 ## punch at its ceiling for a few presented frames so the yard clearance test can measure the
 ## true stacked maximum instead of an already-decaying spring.
 var _kick_hold: int = 0
+## PART XXIII B3: jump-lock state (see `JUMP_LOCK_MAX_SECONDS`). `_jump_lock_distance` is the
+## dolly latched at takeoff; `_jump_lock_time` is the safety clock.
+var _jump_lock_active: bool = false
+var _jump_lock_distance: float = 0.0
+var _jump_lock_time: float = 0.0
 ## Every box `_add_box()` builds (barrier rails and posts, horizon band, truss, fixtures, contact
 ## shadows). Kept by reference because Godot renames duplicate siblings to anonymous
 ## `@MeshInstance3D@N`, so the barrier's nine posts cannot be found by name afterwards.
@@ -353,6 +372,19 @@ var _sand_mounds: Array[MeshInstance3D] = []
 ## WHOLE stage, painted speaker stacks and DJ booth included, so the 3D set and the sand stand
 ## down while it is on. The plate is a unit quad scaled every presented frame, never re-meshed.
 const NIGHT_PAINTED_PATH := "res://assets/stages/stage_night_painted_booth95.png"
+## PART XXIII B1 (2026-12-06): the owner's WIDE Night plate, uploaded as `Stage_Night_Wide.png`
+## at the repo root and copied verbatim into `assets/stages/stage_night_wide.png` (root copy
+## untouched). 1670x941, 1,903,030 B: the same painted set — both stacks, the DJ rack, the
+## string lights, the palms — composed further back, with more sky above it and a wide empty
+## foreground of sand below. Its cabinets' bases sit on row 0.6854 (measured: the dark-to-sand
+## step under both towers at rows 644–645 of 941) and its waterline on row 0.576.
+##
+## `&stage=wide` (and `&shot=night_painted`, the plain default) shows this plate; `&stage=old`
+## restores the 2026-12-04 `stage_night_painted_booth95.png`. `stage_night_alone.png` — the
+## clean painting with no set — is a separate profile and is not touched by either.
+const NIGHT_WIDE_PATH := "res://assets/stages/stage_night_wide.png"
+const NIGHT_WIDE_GROUND_ROW := 0.6854
+const NIGHT_WIDE_SHORE_ROW := 0.576
 ## The painting's own composition, measured off the 1672x941 file (StageLayout holds the same
 ## numbers for the stage test): the sea line and the ground line the painted stacks, booth and
 ## sand share.
@@ -364,6 +396,9 @@ const NIGHT_PAINTED_GROUND_ROW := 0.713
 ## painting's right end mid-exchange (live 2D playtest, 2026-12-03); -13.5 keeps 0.36 m of air.
 const NIGHT_PAINTED_PLANE_Z := -13.5
 var night_painted_on: bool = false
+## Which painted plate the Night stage binds: true = the wide upload, false = the 2026-12-04
+## booth95 painting. Default is the wide one; `&stage=old` flips this before the plate is built.
+var night_plate_wide: bool = true
 var _night_painted_plate: MeshInstance3D = null
 var _night_painted_mat: StandardMaterial3D = null
 var _night_painted_texture: Texture2D = null
@@ -937,10 +972,20 @@ func _update_camera(delta: float) -> void:
 	var needed := (half_span + CAMERA_FRAME_PADDING
 		+ absf(sin(_camera_yaw + accent_yaw)) * 2.0
 		+ accent * AnimationFeel.CAMERA_ACCENT_DOLLY) / (tan(deg_to_rad(framed_fov * 0.5)) * aspect)
-	var dist_target := clampf(maxf(CAMERA_DISTANCE, needed), CAMERA_DISTANCE, CAMERA_MAX_DISTANCE)
-	_camera_distance = lerpf(_camera_distance, dist_target,
-		1.0 - exp(-CAMERA_FOLLOW * delta))
-	var distance := maxf(_camera_distance - accent * AnimationFeel.CAMERA_ACCENT_DOLLY, needed)
+	# PART XXIII B3: the jump lock latches the lens for the whole arc. Its clip guard may only
+	# WIDEN the dolly, and while it is active the fov is held at neutral so a hit-stop punch
+	# cannot zoom in on a jumper and crop him.
+	_update_jump_lock(delta, needed, half_span)
+	var distance := 0.0
+	if _jump_lock_active:
+		_camera_distance = _jump_lock_distance
+		distance = _jump_lock_distance
+		framed_fov = CAMERA_FOV
+	else:
+		var dist_target := clampf(maxf(CAMERA_DISTANCE, needed), CAMERA_DISTANCE, CAMERA_MAX_DISTANCE)
+		_camera_distance = lerpf(_camera_distance, dist_target,
+			1.0 - exp(-CAMERA_FOLLOW * delta))
+		distance = maxf(_camera_distance - accent * AnimationFeel.CAMERA_ACCENT_DOLLY, needed)
 	# Lean a few degrees toward whoever is driving the exchange. The spring is critically
 	# damped, so the lens drifts in and out without overshoot or a snap on state changes.
 	var yaw_target := 0.0
@@ -962,9 +1007,11 @@ func _update_camera(delta: float) -> void:
 		_camera_yaw += _camera_yaw_velocity * yaw_dt
 		var yaw_limit := deg_to_rad(AnimationFeel.CAMERA_YAW_MAX_DEG)
 		_camera_yaw = clampf(_camera_yaw, -yaw_limit, yaw_limit)
+	# No vertical jitter while a jump is locked: "no vertical lurch" covers the whole arc,
+	# including a hit that lands on the jumper mid-air.
 	var jitter := Vector3(
 		_rng.randf_range(-1.0, 1.0) * _shake,
-		_rng.randf_range(-1.0, 1.0) * _shake * 0.7,
+		0.0 if _jump_lock_active else _rng.randf_range(-1.0, 1.0) * _shake * 0.7,
 		0.0)
 	# ONE clamped total for the lens angle: the exchange lean plus the accent's own bias.
 	var yaw_limit := deg_to_rad(AnimationFeel.CAMERA_YAW_MAX_DEG + AnimationFeel.CAMERA_ACCENT_YAW_DEG)
@@ -982,11 +1029,88 @@ func _update_camera(delta: float) -> void:
 	# `total_kick_deg` is the one computed above, so `needed` was solved for this exact lens.
 	camera.fov = framed_fov
 	camera.h_offset = 0.0
-	camera.v_offset = -_kick * AnimationFeel.CAMERA_PUNCH_OFFSET_M
+	camera.v_offset = 0.0 if _jump_lock_active else -_kick * AnimationFeel.CAMERA_PUNCH_OFFSET_M
 	camera_punch = _kick
 	cinematic_accent = accent
 	if night_painted_on:
 		_place_night_painted_plate()
+
+
+## PART XXIII B3: is any body mid-jump? Only `State.JUMP` (or a sole clearly off the sand)
+## counts — a knockdown launch, a throw or a K.O. arc keeps the ordinary cinematic camera.
+func _any_jumping() -> bool:
+	for key in fighters:
+		var fighter: BaseFighter = fighters[key]
+		if fighter == null:
+			continue
+		if fighter.state == BaseFighter.State.JUMP:
+			return true
+		if fighter.state in [BaseFighter.State.KNOCKDOWN, BaseFighter.State.KO]:
+			continue
+		if (FLOOR_PX - fighter.global_position.y) / PX_PER_M > JUMP_LOCK_LIFT_M:
+			return true
+	return false
+
+
+## Every fighter back on the sand and out of the jump state: the lock's normal release.
+func _all_grounded() -> bool:
+	for key in fighters:
+		var fighter: BaseFighter = fighters[key]
+		if fighter == null:
+			continue
+		if fighter.state == BaseFighter.State.JUMP:
+			return false
+		if fighter.state == BaseFighter.State.KO:
+			return false
+		if fighter.state == BaseFighter.State.KNOCKDOWN:
+			continue
+		if (FLOOR_PX - fighter.global_position.y) / PX_PER_M > JUMP_LOCK_LIFT_M:
+			return false
+	return true
+
+
+## Latch / hold / release the jump lock. `needed` and `half_span` are this frame's framing
+## solve, passed in so the lock engages at a dolly that already contains the arc's drift and
+## therefore never has to move during it.
+func _update_jump_lock(delta: float, needed: float, half_span: float) -> void:
+	if _jump_lock_active:
+		_jump_lock_time += delta
+		if _all_grounded() or _jump_lock_time >= JUMP_LOCK_MAX_SECONDS:
+			_jump_lock_active = false
+			_jump_lock_time = 0.0
+			return
+		var guard := _lock_span_distance(half_span)
+		if guard > _jump_lock_distance:
+			_jump_lock_distance = minf(guard, CAMERA_MAX_DISTANCE)
+		return
+	if not _any_jumping():
+		return
+	_jump_lock_active = true
+	_jump_lock_time = 0.0
+	_jump_lock_distance = clampf(maxf(maxf(_camera_distance, needed), _lock_span_distance(half_span)),
+		CAMERA_DISTANCE, CAMERA_MAX_DISTANCE)
+
+
+## The dolly this frame's horizontal solve already needs. The lock's guard may only ever widen
+## to it: the PAN keeps following the pair through the arc, so a jump at neutral spacing grows
+## the required half-span by ~0.16 m and never asks for a zoom at all.
+func _lock_span_distance(half_span: float) -> float:
+	var view := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720)
+	var aspect := maxf(view.x / maxf(view.y, 1.0), 1.0)
+	return (half_span + CAMERA_FRAME_PADDING) / (tan(deg_to_rad(CAMERA_FOV * 0.5)) * aspect)
+
+
+## Read by the headless jump-lock audit.
+func jump_lock_active() -> bool:
+	return _jump_lock_active
+
+
+func jump_lock_distance() -> float:
+	return _jump_lock_distance
+
+
+func jump_lock_time() -> float:
+	return _jump_lock_time
 
 
 func _update_fighters() -> void:
@@ -1345,6 +1469,36 @@ func night_painted_texture_path() -> String:
 	return _night_painted_texture.resource_path if _night_painted_texture != null else ""
 
 
+## PART XXIII B1: which painting the night plate binds — "wide" (the 2026-12-06 upload,
+## default) or "old" (the 2026-12-04 booth95 painting).
+func night_plate_path() -> String:
+	return NIGHT_WIDE_PATH if night_plate_wide else NIGHT_PAINTED_PATH
+
+
+func night_plate_ground_row() -> float:
+	return NIGHT_WIDE_GROUND_ROW if night_plate_wide else NIGHT_PAINTED_GROUND_ROW
+
+
+## Switch plates. Frees the built quad and its texture so `_ensure` re-loads the other file;
+## if the painted stage is already on, the new plate is fitted immediately.
+func set_night_plate_wide(wide: bool) -> bool:
+	if wide == night_plate_wide:
+		return true
+	night_plate_wide = wide
+	if _night_painted_plate != null:
+		_night_painted_plate.queue_free()
+		_night_painted_plate = null
+		_night_painted_mat = null
+		_night_painted_texture = null
+	if night_painted_on:
+		_ensure_night_painted_plate()
+		if _night_painted_plate == null:
+			return false
+		_night_painted_plate.visible = true
+		_place_night_painted_plate()
+	return true
+
+
 ## The 3D set the painting replaces, so a check can assert every one of them is stood down.
 func night_painted_stood_down() -> Array[Node]:
 	return _painted_stand_down()
@@ -1387,7 +1541,7 @@ func _painted_stand_down() -> Array[Node]:
 func _ensure_night_painted_plate() -> void:
 	if _night_painted_plate != null:
 		return
-	_night_painted_texture = load(NIGHT_PAINTED_PATH) as Texture2D
+	_night_painted_texture = load(night_plate_path()) as Texture2D
 	if _night_painted_texture == null:
 		return
 	_night_painted_mat = StandardMaterial3D.new()
@@ -1439,7 +1593,7 @@ func _place_night_painted_plate() -> void:
 	_night_painted_plate.position = centre
 	_night_painted_plate.rotation = Vector3(0.0, yaw, 0.0)
 	_night_painted_plate.scale = Vector3(plate_w, frame_h, 1.0)
-	_night_painted_rows = Vector2(feet_row, NIGHT_PAINTED_GROUND_ROW)
+	_night_painted_rows = Vector2(feet_row, night_plate_ground_row())
 
 
 ## The preset's authored sky colour, which the environment and the gradient fallback use.

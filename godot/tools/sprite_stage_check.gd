@@ -71,7 +71,10 @@ const FLOOR_FAR_Z := -12.5
 ## PART S: the preview's wider fight lens (4.56 m), and the match camera it deliberately leaves
 ## alone (4.10 m). Everything below that says "the camera" means the preview's.
 const CAM_Z := 4.56
-const MATCH_CAM_Z := 4.10
+## PART XXIII B2 (2026-12-06): the match lens pulled back from 4.10 m to 6.45 m so a jump
+## clears the HUD. This sprite preview stays at its own 4.56 m inspection distance, so it now
+## draws the figure LARGER than the match, not 10 % smaller.
+const MATCH_CAM_Z := 6.45
 const MATCH_CAM_FOV := 30.0
 const CAM_Y := 1.0
 const CAM_FOV := 30.0
@@ -1814,8 +1817,12 @@ func _check_wide_framing(stage) -> void:
 		- camera.unproject_position(Vector3(0.0, CROWN_M, 0.0)).y)
 	_check(absf(measured - px) <= 0.6,
 		"the fighter is %.1f px tall at %.2f m — %.1f px at the match's %.2f m" % [measured, CAM_Z, px_before, MATCH_CAM_Z])
-	_check(absf(measured / px_before - 0.90) <= 0.01,
-		"that is %.1f %% smaller on screen, the ~10 %% the owner asked for" % [(1.0 - measured / px_before) * 100.0])
+	# PART XXIII B2: the old contract was "the preview is 10 % smaller than the match". The
+	# match lens is now 6.45 m, so the honest contract is the ratio of the two dollies: the
+	# preview draws at 4.56 m and is therefore bigger by exactly MATCH_CAM_Z / CAM_Z.
+	_check(absf(measured / px_before - MATCH_CAM_Z / CAM_Z) <= 0.01,
+		"the preview draws the figure %.2fx the match's size (its %.2f m inspection dolly against the match's %.2f m)"
+			% [measured / px_before, CAM_Z, MATCH_CAM_Z])
 	var arena_consts: Dictionary = stage.get("arena").get_script().get_script_constant_map()
 	_check(is_equal_approx(float(arena_consts["CAMERA_DISTANCE"]), MATCH_CAM_Z)
 		and is_equal_approx(float(arena_consts["CAMERA_FOV"]), MATCH_CAM_FOV),
@@ -1844,9 +1851,12 @@ func _check_wide_framing(stage) -> void:
 			% [top_m, top_m - CROWN_M, top_before - CROWN_M])
 	var apex_crown := CROWN_M + JUMP_RISE_M
 	var apex_row := 0.5 - (apex_crown - CAM_Y) / fight_h
+	# PART XXIII B2: this fixed inspection shot does not follow a jumper, so a full jump still
+	# leaves it. The MATCH camera is what now holds the arc in frame (6.45 m, pinned by
+	# `live_match_check._check_jump_headroom`); this check only states the preview's own limit.
 	_check(apex_row < 0.0,
-		"a full jump is still taller than the frame: the match's measured %.2f m rise puts the crown at %.2f m, %.0f px above the top edge — holding it would need %.1f m of dolly, which the match camera does and this fixed shot does not"
-			% [JUMP_RISE_M, apex_crown, -apex_row * VIEW.y, (apex_crown - CAM_Y) / tan(deg_to_rad(CAM_FOV * 0.5))])
+		"a full jump leaves this fixed %.2f m inspection shot: the measured %.2f m rise puts the crown at %.2f m, %.0f px above the top edge — the match lens (%.2f m) is what holds the arc"
+			% [CAM_Z, JUMP_RISE_M, apex_crown, -apex_row * VIEW.y, MATCH_CAM_Z])
 	var hud = stage.get("hud")
 	var hud_right := 0.0
 	if hud != null:

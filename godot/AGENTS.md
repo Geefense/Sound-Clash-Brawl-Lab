@@ -12501,3 +12501,135 @@ and `&stage` routing, the fist-silhouette threshold (absolute → ratio), the ro
 Stage D is the outstanding work: `&qa_seq=jump` with `&qa_start=mid|corner` and `&qa_gap=<px>`,
 the signed-out capture set at 1280x720 and one other aspect on the wide plate, the Web Preview
 export's pack smoke (only the `Web` preset was smoked for B and C), and the public link list.
+
+## PART XXIV — Stage 0 baseline, and the super-scale audit (2026-12-06, `preview/sprite-test`)
+
+**The brief.** A fix pass before Step 3: L!ckshot's super scale, a non-destructive defringe,
+per-drawing reaction facing, and sharpness/colour/audio diagnostics. Branch `preview/sprite-test`
+from the deployed tip `77dd83d`. Every stage gets its own commit, push, deploy and signed-out
+check. No hitbox, hurtbox, attack rect, damage, hitstun, hitstop, spacing, key binding, `BOX`
+timing (3222 = 9/4/18, contact tick 9), L kick, jump number, camera, wide Night plate, lighting,
+Character Select, Patois or tuner clamp may move; no reaction/knockdown/KO scale may move; no repo
+file may be deleted or moved; no original sprite PNG may be overwritten; Stage 4 verdicts are
+report-and-propose only. Two focused attempts per problem, then report the blocker. Nothing may be
+called deployed until it has been loaded signed out in a real browser.
+
+### Stage 0 — baseline (report only, nothing changed)
+
+Tip at the start of this pass: **`77dd83d`**, deployed Pages `.pck` 92,675,104 B.
+
+| Suite (headless, idle machine) | Result |
+| --- | --- |
+| `live_match_check` | **932 / 0 FAIL** |
+| `sprite_stage_check` | **598 / 0** |
+| `headless_roster_check` | all pass |
+| `facing_audit` | **472 / 0** |
+| `animation_feel_audit` | **444 / 0** |
+| `native_size_audit` (before this pass) | **51 drawings / 0** |
+
+Camera and figure, measured by `_check_jump_headroom` at 1280x720: dolly **6.450 m**, camera y
+**1.330 m**, fov **30**, neutral standing figure **321.2 px = 44.6 %** of 720, soles **637.0 px**.
+Corner: dolly **8.992 m**, figure **229.7 px = 31.9 %**.
+
+Grounded reach, `K_SPACINGS` (`_check_punch_reach`) — these must be identical after every stage and
+are unchanged by this pass:
+
+| Gap | Feedback standing | L!ckshot standing | Likkle Moore standing |
+| --- | --- | --- | --- |
+| **160 px** (`neutral 160`) | lands, overlap 20x54 | lands, overlap 21x54 | lands, overlap 16x33 |
+| **190.31 px** (`drill HIT`) | **whiffs today**, 0x0 | **whiffs today**, 0x0 | **whiffs today**, 0x0 |
+| **250.94 px** (`drill MISS`) | whiffs, 0x0 | whiffs, 0x0 | whiffs, 0x0 |
+
+Crouching ducks K at 160 px on all three. `J` (light) and `I` (upper box) land at 160 px for all
+three fighters in both slots.
+
+### Stage 1 — every drawing's scale, and why the super reads small
+
+**1.1 The table.** `tools/anim_scale_table.gd` (new) prints, per drawing: the authored PNG size
+from the IHDR, the decoded size after import, `Match2DArt.NATIVE`, the pixels-per-metre in use, the
+measured alpha body (0.22 scissor) and the height it is actually drawn at. 51 drawing lines over
+the two illustrated fighters on the pre-pass tables.
+
+L!ckshot's whole 2D set, at his standing basis **328.84 px/m** (512 px = 1.557 m):
+
+| Animation | Drawing | Authored | px/m | Body px | Drawn |
+| --- | --- | --- | --- | --- | --- |
+| idle | `idle_celebration_stance.png` | 279x523 | 328.84 | 507 | **1.542 m** |
+| walk 01-04 | `walk/01..04.png` | 454x512 | 328.84 | 463-510 | 1.408-1.551 m |
+| jump / crouch | `idle.png` | 307x512 | 328.84 | 512 | 1.557 m |
+| jab | `jab.png` | 445x512 | 328.84 | 512 | 1.557 m |
+| upper_box | `upper_box.png` | 438x512 | 328.84 | 512 | 1.557 m |
+| high_kick (L) | `high_kick.png` | 429x512 | 328.84 | 512 | 1.557 m |
+| **sonic_clap_windup (super)** | `sonic_clap_windup.png` | 457x512 | 328.84 | 510 | **1.551 m** |
+| **sonic_clap_impact (super)** | `sonic_clap_impact.png` | **512x307** | 328.84 | **305** | **0.928 m** |
+| celebration (Hype Surge / win) | `celebration.png` | 266x512 | 328.84 | 512 | 1.557 m |
+| block / guard_entry / guard_recovery | `guard_stance.png` | 319x512 | 328.84 | 512 | 1.557 m |
+| hit_recoil / hit_dizzy | `hitstun_recoil.png` / `hit_dizzy.png` | 303x512 / 390x511 | 328.84 | 512 / 511 | 1.557 / 1.554 m |
+| hitstun 01-03 | `hitstun/01..03.png` | 283x411 | 259.34 | 391-403 | 1.508-1.554 m |
+| skank 01-08 (taunt) | `skank/01..08.png` | 342x365 | 229.74 | 338-357 | 1.471-1.554 m |
+| launched / tumble | `airborne/01..06.png` | 401x299 | 259.34 | 222-293 | 0.856-1.130 m |
+| knockdown / ko | `ground/01..04.png` | 339x166 | 170.68 | 64-158 | 0.375-0.926 m |
+
+There is **no animation named "super", "finisher", "intro" or "win"** in the 2D match. L!ckshot's
+super is his signature special, `strong` (K): `sonic_clap_windup` -> `sonic_clap_impact` ->
+`sonic_clap_impact` (11 / 3 / 22 ticks) plus the travelling `ProjectileWave`. His win/Hype-Surge
+pose is `celebration`; the match intro is a banner, not a drawing. The only dynamically loaded
+sheet is Feedback's eight-drawing K pitcher chain, and it is in the same table.
+
+**1.2 Root cause of the shrink — and why the prescribed fix is already in force.** The
+`sonic_clap_impact` drawing is authored on a **512x307** canvas: the artist drew the two-hand clap
+at about **62 %** of the pack's density so the shockwave would fit beside it (`sonic_clap_windup` is
+457x512 with a 510 px figure; the impact frame's figure is 305 px). `Match2DArt` measures every
+drawing against the pack's standing basis, and `px_per_metre(&"lickshot", &"sonic_clap_impact")` is
+**328.84**, the number the brief asks for. So the drawing is already on the pack's standing
+pixels-per-metre and its 305 px figure is **0.928 m** — 60 % of his 1.542 m idle. Verified on the
+deployed build, signed out, at 1280x720 (`&stage=wide&qa_anim2=k&qa_scale=1`, `window.SC_SCALE`):
+
+* `sonic_clap_windup` figure **1.5479 m**, px/m 328.84
+* `sonic_clap_impact` figure **0.9245 m**, px/m **328.84**
+* idle **1.5479 m**; celebration **1.5540 m**
+
+**329 px/m cannot make a 305 px figure taller than 0.93 m.** The two mandates in 1.2 — "put it on
+the standing pixels-per-metre" and "do not fit any drawing to a target height" — are both
+satisfied by the shipped state and together keep the shrink, because the shrink is in the export,
+not in the scale table. Nothing was changed, so nothing was faked. The owner picks:
+
+* **(A) Re-export at pack density.** A new, derived copy (the `07_crouch_full` / `_full` precedent)
+  resampled 1.677x to **858x515**, so the body is 512 px = **1.557 m at 328.84 px/m**. Code changes:
+  one `NATIVE` entry. Originals untouched. Cost: **+1.14 MB** decoded VRAM (0.63 -> 1.77 MB).
+* **(B) Measured exception.** One `SHEET_ZOOM` entry of about **0.60** (≈196 px/m, the density this
+  drawing was actually authored at) draws the same pixels at 1.55 m. No new file, no extra VRAM,
+  but it puts the drawing off the standing basis, which the audit would then list as an exception
+  with its measured value.
+* **(C) Leave it** as a wide contact frame and accept 0.928 m.
+
+**1.3 The audit now walks everything.** `native_size_audit` enumerated only the roster's `frames`
+table, which is **empty for Feedback** — his animations live in `BaseFighter.tscn` — so it checked
+29 animations and missed 25 he can draw, and it never looked at a drawing's density at all. It now:
+
+* walks the scene's own `SpriteFrames` for a `uses_scene_frames` fighter, and lets `art_table` win
+  where `apply_match_2d_art()` replaces a scene frame (Feedback's `crouch` 572 px and `jump` 502 px
+  crisp crops are exactly that case — the 1536 px scene frames are never drawn);
+* still checks every drawing's authored longest side against `Match2DArt.NATIVE`;
+* **new:** fails when a drawing's pixels-per-metre is neither its pack's standing basis nor an entry
+  in `PX_PER_M_EXCEPTIONS` with a measured value (0.5 px/m tolerance). The reaction and ground
+  sheets go in unchanged — skank 229.74, hit-stun/airborne 259.34, ground 170.68, Feedback's
+  2026-11-18 set 332.04 and his pitcher family 780.80 / 280.80 / 779.51 px/m.
+
+**29 animations / 51 drawings -> 54 animations / 87 drawings.** A negative run (a bogus 100 px/m
+exception for `feedback.idle`) fails as it must: `NATIVESIZE PX/M feedback.idle draws at 316.47
+px/m, expected exception 100.00`.
+
+### Checks after Stage 1 (`7bafed6`, headless, idle machine)
+
+`live_match_check` **932 / 0** (a first run under load reported 2 transient fails; the idle re-run
+and the baseline re-run are both 0), `sprite_stage_check` **598 / 0**,
+`headless_roster_check` all pass, `facing_audit` **472 / 0**, `animation_feel_audit` **444 / 0**,
+`native_size_audit` **54 / 87 / 0**. No changed assertion: the new audit only adds coverage, and no
+gameplay file was edited. Deployed: Pages `.pck` **92,675,152 B** (04:06 UTC), loaded signed out.
+
+### Handover
+
+Stages 2, 3 and 4 of the brief are **not started** — they must follow a completed Stage 1, and
+Stage 2's defringe has to know whether the super's art is re-exported (A) or stays as it is (C)
+before it processes those drawings. The owner's ruling on 1.2 above unblocks them.

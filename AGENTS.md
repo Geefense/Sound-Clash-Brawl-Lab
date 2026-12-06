@@ -12706,15 +12706,27 @@ real strike from each side on both fighters — **480 / 0** (was 472).
 `tools/stage4_report.gd` -> `qa/stage4_report.json`, 96 drawings. **No quality setting changed.**
 
 * **Canvas/HiDPI.** Viewport 1280x720, stretch `canvas_items`, aspect `keep`, scale `fractional`,
-  no window override — a fixed 1280x720 render that the browser resamples. On the deployed page at
-  a 1280x720 window the canvas backing store is **540x623** and its CSS size **432x498** at
-  `devicePixelRatio 1.25`: the page hands the game less than half the window, so everything is
-  drawn small and blown up. `&qa_scale=1` now publishes `window.SC_SCALE.canvas` and a stretch line
-  so the owner's Chromebook values can be photographed. Smallest fix (proposed, not applied):
-  make the page size the canvas to the full window at dpr (or force a 1280x720 backing store and
-  letterbox it), which costs no VRAM and removes the browser's resample.
+  no window override — a **fixed 1280x720 render** that the browser scales to the canvas. Measured
+  on the deployed page, signed out, with `&qa_scale=1` (`window.SC_SCALE.canvas`, the readout now
+  publishes it):
+
+  | window | canvas backing | CSS size | dpr | game viewport |
+  |---|---|---|---|---|
+  | 1280x720 | 1280x720 | 1279x719 | 1.00 | 1280x720 |
+  | 1366x768 | 1366x768 | 1365x767 | 1.00 | 1280x720 |
+  | 1920x1080 | 1920x1080 | 1919x1079 | 1.00 | 1280x720 |
+
+  So the canvas follows the window (backing = CSS x dpr) while the game keeps rendering 1280x720:
+  at 1366x768 it is upscaled 1.07x and at 1920x1080 1.5x, by the browser, with no mip chain to
+  help. A HiDPI screen makes that worse in the right way — the backing store grows with dpr, but
+  the render stays 1280x720, so the upscale factor grows too. An earlier 540x623 / 432x498 reading
+  at dpr 1.25 was taken before the tab had been resized, which is why the readout now publishes the
+  live numbers rather than a boot-time snapshot. Smallest fix (proposed, not applied): render at
+  the canvas' backing size (a `viewport`-mode stretch driven by `DisplayServer.window_get_size()`
+  times dpr), which costs no VRAM and removes the browser's resample.
 * **Sharpness.** At dolly 6.450 m, 1 m = 207.5 screen px. Feedback idle is authored 316.47 px/m
-  (**ratio 0.656**, minified 1.52:1, 6.00 MB decoded RGBA8), L!ckshot idle 328.84 (0.631, 0.56 MB),
+  (**ratio 0.656**, minified 1.52:1, 6.00 MB decoded RGBA8; on a 1920x1080 window the browser then
+  blows the whole 1280x720 frame up 1.5x on top of that), L!ckshot idle 328.84 (0.631, 0.56 MB),
   the Clap impact 196.65 (1.055, slightly magnified). `mipmaps/generate=false` on every sprite, so
   the minified idle is sampled with linear filtering only — this is the softness, and it is the
   browser resample above multiplied by 1.5x minification.

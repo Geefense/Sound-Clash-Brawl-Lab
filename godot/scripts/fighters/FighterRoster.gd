@@ -26,6 +26,59 @@ const KID_HEIGHT_FRACTION := 0.82       # owner direction: ~82 % of an adult fig
 ## Order shown on the title screen.
 const ORDER: Array[StringName] = [&"feedback", &"lickshot", &"young_selecta"]
 
+# =========================================================================
+# PART XXIX C (2026-12-06) — preview-only move-review experiment, DEFAULT OFF
+# =========================================================================
+## With no `&p29_move=1` in the URL (and no test override) every number in this file is
+## exactly what ships. The seam exists so `tools/move_exchange.gd` can run both states in
+## one process without editing the table between runs.
+static var p29_move_override: Variant = null    # null = read the URL, true/false = forced
+
+
+## `&p29_move=1`, or the forced test value above.
+static func p29_move_enabled() -> bool:
+	if p29_move_override != null:
+		return bool(p29_move_override)
+	return _p29_flag(&"p29_move")
+
+
+## The preview's flags are query parameters, exactly like every other QA gate in the project.
+## Web builds read `window.location.search`; a headless run may pass `"?p29_move=1"` as an
+## argument instead. Only the exact value `1` counts, so a near miss cannot arm an experiment.
+static func _p29_flag(name: StringName, query_override: String = "") -> bool:
+	var query := query_override
+	if query == "" and OS.has_feature("web"):
+		var raw = JavaScriptBridge.eval("window.location.search", true)
+		if raw != null:
+			query = String(raw)
+	if query == "":
+		for arg in OS.get_cmdline_args():
+			var text := String(arg)
+			if text.begins_with("?"):
+				query = text
+				break
+	if query.begins_with("?"):
+		query = query.substr(1)
+	for pair in query.split("&", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() == 2 and parts[0] == String(name) and parts[1] == "1":
+			return true
+	return false
+
+
+## PART XXIX C: the one gap this pass closes. L!ckshot's roster has no `jab` entry in
+## `attack_anims`, so his jab keeps `BaseFighter`'s default animation names — `open_slap`,
+## which is FEEDBACK's drawing. His own SpriteFrames has no `open_slap`, so `_play_state_anim`
+## falls through to its idle/walk/jump/block fallback and the whole 3 + 3 + 7 tick jab plays his
+## standing idle, while `no_strike_tell` also suppresses the generic strike smear for `jab`.
+## The drawn jab pose (`assets/sprites/lickshot/…/jab`) exists and was never reachable.
+## `&p29_move=1` gives that entry its own three names. Animation names only: startup / active /
+## recovery, damage, hitbox, knockback and the projectile are untouched, which the exchange
+## shows by returning identical contact numbers with and without it.
+const P29_JAB_ANIMS := {
+	&"anim_startup": &"jab", &"anim_active": &"jab", &"anim_recovery": &"jab",
+}
+
 const FIGHTERS := {
 	&"feedback": {
 		"name": "FEEDBACK",
@@ -501,7 +554,20 @@ static func has_fighter(key: StringName) -> bool:
 
 
 static func profile(key: StringName) -> Dictionary:
-	return FIGHTERS.get(key, FIGHTERS[&"feedback"])
+	var base: Dictionary = FIGHTERS.get(key, FIGHTERS[&"feedback"])
+	if not p29_move_enabled():
+		return base
+	# Only the fighter whose jab entry is missing its own art (L!ckshot) is touched. Feedback
+	# has no `strong` override and Likkle Moore no `tump` one, so both are excluded by name.
+	var anims: Dictionary = base.get("attack_anims", {})
+	if not anims.has(&"strong") or anims.has(&"jab"):
+		return base
+	# A deep copy, so the shipped constant table can never be written to.
+	var copy: Dictionary = base.duplicate(true)
+	var merged: Dictionary = copy["attack_anims"]
+	merged[&"jab"] = P29_JAB_ANIMS.duplicate(true)
+	copy["attack_anims"] = merged
+	return copy
 
 
 ## Owner styling rule (AGENTS.md §9 item 32): any fighter whose name contains the letter I

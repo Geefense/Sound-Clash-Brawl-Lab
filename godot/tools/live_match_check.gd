@@ -3323,11 +3323,14 @@ func _check_night_painted() -> void:
 	_check(script.should_lock_night_painted("?fighter=2d&shot=night_painted") \
 			and script.should_lock_night_painted("?shot=night_painted"),
 		"`&shot=night_painted` is the gate, in any position")
-	_check(not script.should_lock_night_painted("") \
-			and not script.should_lock_night_painted("?shot=night") \
-			and not script.should_lock_night_painted("?not_shot=night_painted")
-			and not script.should_lock_night_painted("?shot=night_painted2"),
-		"a near miss leaves the shipped stage cycling")
+	# PART XXVII (2026-12-06): the owner approved ONE stage. The lock is no longer a URL option —
+	# the plain link, a near miss and any old parameter all resolve to the same painted Night.
+	_check(script.should_lock_night_painted("") \
+			and script.should_lock_night_painted("?shot=night") \
+			and script.should_lock_night_painted("?not_shot=night_painted")
+			and script.should_lock_night_painted("?shot=night_painted2")
+			and script.should_lock_night_painted("?stage=old"),
+		"the painted Night is the only stage: the plain link and every near miss lock to it")
 	var arena = await _spawn(&"feedback", &"lickshot")
 	var arena3d = arena.get("arena3d")
 	arena.set("_night_painted", true)
@@ -3344,10 +3347,10 @@ func _check_night_painted() -> void:
 		"the plate carries the owner's wide painting (painted stacks and DJ booth included)",
 		String(arena3d.night_painted_texture_path()).get_file())
 	_check(bool(arena.call("should_use_wide_plate", "?stage=wide"))
-		and not bool(arena.call("should_use_wide_plate", "?stage=old"))
+		and bool(arena.call("should_use_wide_plate", "?stage=old"))
 		and bool(arena.call("should_use_wide_plate", "?"))
 		and bool(arena.call("should_lock_night_painted", "?stage=old")),
-		"&stage=wide is the default, &stage=old is the only value that swaps the plate back",
+		"the wide upload is the only plate: &stage=old no longer reaches the booth95 painting",
 		"wide/old/absent routing")
 	var stood_down := 0
 	var still_up := ""
@@ -3431,8 +3434,13 @@ func _check_night_painted() -> void:
 	await _free(arena)
 	var plain = await _spawn(&"feedback", &"lickshot")
 	var plain3d = plain.get("arena3d")
-	_check(not bool(plain3d.night_painted_visible()),
-		"without the shot the shipped stage is untouched (no plate, no stood-down set)")
+	_check(bool(plain3d.night_painted_visible())
+			and String(plain3d.night_painted_texture_path()).ends_with("stage_night_wide.png"),
+		"a plain boot (no parameters at all) loads the approved Night Stage Wide",
+		String(plain3d.night_painted_texture_path()).get_file())
+	_check(int(plain.call("time_of_day_phase")) == 2
+			and String(plain.call("time_of_day_name")) == "Late-Night Sound Clash",
+		"the plain boot's lighting is the painted Night, not the midday beach")
 	await _free(plain)
 
 

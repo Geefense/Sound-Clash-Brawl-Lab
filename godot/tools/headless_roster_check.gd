@@ -1709,6 +1709,14 @@ func _run() -> void:
 	# ---- Facing, props, crowd acting and the time-of-day pass (2026-11-17) ----------
 	# `p1` above belongs to the previous arena instance, which the scene change freed.
 	var arena2 := arena
+	# PART XXVII (2026-12-06): the shipped match now pins the approved Night Stage Wide, so
+	# `set_time_of_day` coerces every request to the painted Night. These checks measure the
+	# three lighting RIGS, not the shipped stage, so they release the pin first; the pinned
+	# behaviour is asserted in `live_match_check` (`_check_night_painted`).
+	arena2.set("_night_painted", false)
+	var arena3d_unpinned = arena2.get("arena3d")
+	if arena3d_unpinned != null:
+		arena3d_unpinned.set_night_painted(false)
 	var p1b: BaseFighter = arena2.get_node("P1")
 	_check(arena2.get_node_or_null("Foreground") == null,
 		"stray bottom-left corner card and its wash are gone")

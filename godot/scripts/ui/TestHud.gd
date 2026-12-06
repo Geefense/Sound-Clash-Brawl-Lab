@@ -66,7 +66,7 @@ const SUBTITLE_FADE := 0.45
 ## `_draw()` and the headless rect-overlap audit can never disagree about where a label goes.
 const KEY_LABELS := [
 	"J jab", "K box", "L tump", "I upper box", "U grab/tech", "T taunt", "C crouch",
-	"G dummy guard", "Y AI mode", "B bird", "N time of day", "V subtitles", "F4 stepped",
+	"G dummy guard", "Y AI mode", "B bird", "V subtitles", "F4 stepped",
 	"F6 look", "F7 quality", "R reset", "M mute/beats",
 ]
 const KEY_FONT_SIZE := 12

@@ -1,0 +1,142 @@
+{
+  "camera_clamp_m": [
+    -4.071,
+    4.071
+  ],
+  "camera_pair_left": {
+    "camera_at_clamp": false,
+    "camera_clamp_m": -4.071,
+    "camera_distance_m": 6.46,
+    "camera_x_m": -3.816,
+    "mid_x_m": -3.835,
+    "p1_x": 135.1,
+    "p2_x": 71.1
+  },
+  "camera_pair_right": {
+    "camera_at_clamp": false,
+    "camera_clamp_m": 4.071,
+    "camera_distance_m": 6.614,
+    "camera_x_m": 3.815,
+    "mid_x_m": 3.835,
+    "p1_x": 1144.9,
+    "p2_x": 1208.9
+  },
+  "fighter_half_width_px": 30.0,
+  "limits_m": [
+    -4.071,
+    4.071
+  ],
+  "limits_px": [
+    70.0,
+    1210.0
+  ],
+  "notes": [
+    "The walls are static bodies in TestArena.tscn; the walk code does not clamp.",
+    "stop_x is where the centre of a 60 px-wide fighter rests against the 40 px wall.",
+    "camera_x_m is the live Camera3D X; the clamp is Arena3D.CAMERA_MIN_X / CAMERA_MAX_X."
+  ],
+  "walk_left": {
+    "at_limit": true,
+    "camera_at_limit": false,
+    "camera_distance_m": 9.146,
+    "camera_fov": 30.0,
+    "camera_x_m": 0.067,
+    "crown_row": 329.4,
+    "direction": "left",
+    "limit_px": 70.0,
+    "other_x": 1208.9,
+    "sole_row": 552.2,
+    "start_x": 640.0,
+    "state_frame": 158,
+    "stop_state": "WALK",
+    "stop_tick": 159,
+    "stop_x": 70.0,
+    "stop_x_m": -4.071,
+    "velocity_x": 0.0,
+    "walk_samples": [
+      [
+        1,
+        636.3
+      ],
+      [
+        10,
+        603.3
+      ],
+      [
+        20,
+        566.7
+      ],
+      [
+        40,
+        493.3
+      ],
+      [
+        60,
+        420.0
+      ]
+    ]
+  },
+  "walk_right": {
+    "at_limit": true,
+    "camera_at_limit": false,
+    "camera_distance_m": 9.145,
+    "camera_fov": 30.0,
+    "camera_x_m": -0.068,
+    "crown_row": 329.4,
+    "direction": "right",
+    "limit_px": 1210.0,
+    "other_x": 71.1,
+    "sole_row": 552.2,
+    "start_x": 640.0,
+    "state_frame": 158,
+    "stop_state": "WALK",
+    "stop_tick": 159,
+    "stop_x": 1210.0,
+    "stop_x_m": 4.071,
+    "velocity_x": 0.0,
+    "walk_samples": [
+      [
+        1,
+        643.7
+      ],
+      [
+        10,
+        676.7
+      ],
+      [
+        20,
+        713.3
+      ],
+      [
+        40,
+        786.7
+      ],
+      [
+        60,
+        860.0
+      ]
+    ]
+  },
+  "walls": [
+    {
+      "left": 0.0,
+      "name": "WallLeft",
+      "right": 40.0,
+      "shape": [
+        40.0,
+        720.0
+      ],
+      "x": 20.0
+    },
+    {
+      "left": 1240.0,
+      "name": "WallRight",
+      "right": 1280.0,
+      "shape": [
+        40.0,
+        720.0
+      ],
+      "x": 1260.0
+    }
+  ]
+}

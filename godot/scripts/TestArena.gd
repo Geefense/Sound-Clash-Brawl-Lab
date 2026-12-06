@@ -482,6 +482,11 @@ var _qa_anim2_names: Array[StringName] = []
 ## the URL asks for the other one.
 var _qa_side := 1
 var _qa_rects := false
+## PART XXVII (2026-12-06) — `&qa_lim=1`: the real left and right movement limits drawn on the
+## sand, plus `window.SC_LIM` with the same numbers. Off is the shipped build.
+var _qa_lim := false
+## `&qa_park=left|mid|right|<px>`: where L!ckshot stands for a capture (AI drops to DUMMY).
+var _qa_park := 0.0
 ## PART XXVI (2026-12-06) — `&airswing=1`: the preview air mic swing and its per-tick trace
 ## node. Off is the shipped build: no node, no armed volume, no extra per-tick work. `&aw_start`,
 ## `&aw_active` and `&aw_rect=w,h,x,y` are its test knobs.
@@ -508,6 +513,8 @@ var anim_hold: MatchAnimHold = null
 var anim_hold2: MatchAnimHold = null
 var scale_readout: MatchScaleReadout = null
 var rect_overlay: MatchRectOverlay = null
+## `&qa_lim=1`: the two movement-limit walls and the `window.SC_LIM` readout.
+var bounds_overlay: MatchBoundsOverlay = null
 ## Boot timing, reported by the `&perf=1` boot line: how long LOADING was up, how much of that
 ## was the warm pass, and how many drawings / decoded bytes the 2D match holds.
 var _loading_started_ms := 0.0
@@ -669,6 +676,8 @@ func _ready() -> void:
 	_jump_apex = parse_positive_float(query, "jumpapex")
 	# `&airswing=1` also draws the QA rectangles, so the swing box is visible in a capture.
 	_qa_rects = should_draw_rects(query) or _air_swing
+	_qa_lim = should_show_limits(query)
+	_qa_park = parse_park_x(query)
 	_qa_tune = should_show_tune(query)
 	_tune_spec = parse_tune_spec(query)
 	_lidle = query_value(query, "lidle")
@@ -706,6 +715,9 @@ func _ready() -> void:
 	sparring.set_preset(MatchSetup.ai_preset)
 	sparring.set_mode(MatchSetup.ai_mode)
 	sparring.manual_guard = _dummy_guard
+	# `&qa_park=…` drops the AI to DUMMY and stands L!ckshot on the requested X (a no-op
+	# otherwise). The round reset re-applies it through `_on_round_started`.
+	_apply_qa_park()
 	hud.set("subtitles_enabled", MatchSetup.subtitles)
 
 	p1.camera_shake_requested.connect(_on_shake)
@@ -1025,8 +1037,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_muted(not _muted)
 		KEY_B:
 			_spawn_bird()
-		KEY_N:
-			cycle_time_of_day()
 		KEY_V:
 			hud.toggle_subtitles()
 		KEY_F3:
@@ -2040,6 +2050,7 @@ func _on_tag_played(_key: StringName, _priority: int) -> void:
 
 
 func _on_round_started(round_index: int) -> void:
+	_apply_qa_park()
 	_tag_hitch(&"round_start")
 	_clear_projectiles()
 	# Every round start runs through here — Match 1, Match 2, Match 3 and each rematch, which
@@ -2428,6 +2439,8 @@ func run_warmup() -> void:
 		start_air_swing()
 	if _qa_rects:
 		start_rect_overlay()
+	if _qa_lim:
+		start_bounds_overlay()
 	# `&qa_tune=1` / `&tune=…` — after the renderer is up, so the panel is drawn on a live frame.
 	if _qa_tune or _tune_spec != "":
 		start_tune()
@@ -2508,18 +2521,49 @@ func night_painted_banner(round_index: int) -> String:
 	return "ROUND %d — NIGHT CLASH" % (round_index + 1)
 
 
-## `&shot=night_painted` — the painted Night stage, locked for the whole match. Only the exact
-## value counts, so a near miss leaves the shipped stage cycling between rounds.
-static func should_lock_night_painted(search_query: String) -> bool:
-	# PART XXIII B1: `&stage=wide` / `&stage=old` are the plate switch, so either one is also a
-	# request for the painted Night stage itself — the same lock `&shot=night_painted` sets.
-	var stage := query_value(search_query, "stage")
-	return query_value(search_query, "shot") == "night_painted" or stage == "wide" or stage == "old"
+## PART XXVII (2026-12-06): the owner approved ONE stage — the uploaded Night Stage Wide — and it
+## is now the only stage the preview ever draws. `&shot=night_painted` and `&stage=wide` remain
+## valid URLs (the audits and old links use them), but nothing can turn the lock off, and there
+## is no midday or sunset round left to rotate into.
+static func should_lock_night_painted(_search_query: String) -> bool:
+	return true
 
 
-## PART XXIII B1: the wide upload is the default; only the exact value `old` swaps back.
-static func should_use_wide_plate(search_query: String) -> bool:
-	return query_value(search_query, "stage") != "old"
+## PART XXVII: `stage_night_wide.png` is the only plate bound in the preview. `&stage=old` no
+## longer swaps the 2026-12-04 booth95 painting in; the file stays on disk, unused.
+static func should_use_wide_plate(_search_query: String) -> bool:
+	return true
+
+
+## PART XXVII: `&qa_lim=1` — the movement-limit walls and `window.SC_LIM`. Exact value only.
+static func should_show_limits(search_query: String) -> bool:
+	return query_value(search_query, "qa_lim") == "1"
+
+
+## PART XXVII: `&qa_park=left|mid|right|<px>` — where L!ckshot stands for a capture. `0` is
+## off, so a shipped link keeps the round positions and the setup screen's AI mode.
+static func parse_park_x(search_query: String) -> float:
+	var raw := query_value(search_query, "qa_park")
+	if raw == "left":
+		return BaseFighter.STAGE_LEFT
+	if raw == "right":
+		return BaseFighter.STAGE_RIGHT
+	if raw == "mid":
+		return 860.0
+	return parse_positive_float(search_query, "qa_park")
+
+
+## Stands L!ckshot on the requested X with the AI in DUMMY, so a capture keeps its starting gap.
+## Called at boot and after every round reset; a no-op without `&qa_park`.
+func _apply_qa_park() -> void:
+	if _qa_park <= 0.0 or p2 == null or p1 == null:
+		return
+	MatchSetup.ai_mode = 0            # SparringController.Mode.DUMMY: stand, never attack
+	if sparring != null:
+		sparring.set_mode(0)
+	p2.global_position.x = clampf(_qa_park, BaseFighter.STAGE_LEFT, BaseFighter.STAGE_RIGHT)
+	p2.face_toward(p1.global_position.x)
+	p1.face_toward(p2.global_position.x)
 
 
 ## The browser's `window.location.search`, or "" outside a Web build.
@@ -2759,6 +2803,15 @@ func start_rect_overlay() -> void:
 	rect_overlay = MatchRectOverlay.new()
 	add_child(rect_overlay)
 	rect_overlay.setup(self)
+
+
+## `&qa_lim=1`: the two movement-limit walls and the `window.SC_LIM` readout.
+func start_bounds_overlay() -> void:
+	if bounds_overlay != null:
+		return
+	bounds_overlay = MatchBoundsOverlay.new()
+	add_child(bounds_overlay)
+	bounds_overlay.setup(self)
 
 
 ## `&lidle=<file>` — draw L!ckshot's idle from an idle candidate instead of the wired

@@ -1469,19 +1469,22 @@ func night_painted_texture_path() -> String:
 	return _night_painted_texture.resource_path if _night_painted_texture != null else ""
 
 
-## PART XXIII B1: which painting the night plate binds — "wide" (the 2026-12-06 upload,
-## default) or "old" (the 2026-12-04 booth95 painting).
+## PART XXVII (2026-12-06): the owner's WIDE Night upload is the ONLY plate the preview binds.
+## The 2026-12-04 booth95 painting stays on disk, untouched and unused; `&stage=old` no longer
+## reaches it, so the artwork that ships is the approved one and no round can show another.
 func night_plate_path() -> String:
-	return NIGHT_WIDE_PATH if night_plate_wide else NIGHT_PAINTED_PATH
+	return NIGHT_WIDE_PATH
 
 
 func night_plate_ground_row() -> float:
-	return NIGHT_WIDE_GROUND_ROW if night_plate_wide else NIGHT_PAINTED_GROUND_ROW
+	return NIGHT_WIDE_GROUND_ROW
 
 
-## Switch plates. Frees the built quad and its texture so `_ensure` re-loads the other file;
-## if the painted stage is already on, the new plate is fitted immediately.
+## Switch plates. PART XXVII: only the WIDE plate exists in the preview now, so asking for the
+## old one is refused rather than swapped in — the built quad and its texture are never freed.
 func set_night_plate_wide(wide: bool) -> bool:
+	if not wide:
+		return false
 	if wide == night_plate_wide:
 		return true
 	night_plate_wide = wide

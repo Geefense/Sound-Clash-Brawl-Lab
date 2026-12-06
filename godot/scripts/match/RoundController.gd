@@ -21,10 +21,12 @@ signal match_ended(winner: int)
 
 enum Phase { IDLE, ANNOUNCE, FIGHTING, ROUND_OVER, MATCH_OVER }
 
+## PART XXVII (2026-12-06): one approved stage. The afternoon → sunset → night rotation is gone,
+## so every round opens on the Night the owner's plate was painted for and the banner says so.
 const ROUND_BANNERS := [
-	"ROUND 1 — AFTERNOON CLASH",
-	"ROUND 2 — SUNSET HEAT",
-	"FINAL ROUND — LATE-NIGHT DUBPLATE",
+	"ROUND 1 — NIGHT CLASH",
+	"ROUND 2 — NIGHT CLASH",
+	"FINAL ROUND — LATE-NIGHT CLASH",
 ]
 const KO_BANNER := "K.O.!"
 const TIME_BANNER := "TIME!"
@@ -78,9 +80,11 @@ func _begin_round() -> void:
 	round_index = clampi(round_index, 0, ROUND_BANNERS.size() - 1)
 	clock = round_seconds
 	var phase_index: int = mini(round_index, 2)
-	# Round 1 snaps straight to afternoon; later rounds cross-fade for 3 s.
+	# PART XXVII: no per-round lighting change. Every round asks for the Night phase (2) with no
+	# cross-fade, so the approved plate is lit by the rig it was painted for from round 1 to the
+	# final bell. `phase_index` still names the banner slot.
 	if arena != null and arena.has_method("set_time_of_day"):
-		arena.set_time_of_day(phase_index, 0.0 if round_index == 0 else 3.0)
+		arena.set_time_of_day(2, 0.0)
 	_reset_fighters()
 	_lock(true)
 	_show_banner(ROUND_BANNERS[phase_index], announce_seconds + 0.6)

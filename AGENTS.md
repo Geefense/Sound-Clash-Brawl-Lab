@@ -12633,3 +12633,118 @@ gameplay file was edited. Deployed: Pages `.pck` **92,675,152 B** (04:06 UTC), l
 Stages 2, 3 and 4 of the brief are **not started** — they must follow a completed Stage 1, and
 Stage 2's defringe has to know whether the super's art is re-exported (A) or stays as it is (C)
 before it processes those drawings. The owner's ruling on 1.2 above unblocks them.
+
+## PART XXV — The four-stage sprite pass: the Clap impact at full height, the white rim gone, the facing photographed, and what the canvas really is (2026-12-06, `preview/sprite-test`)
+
+Base tip `7bafed6`; stages committed and deployed one at a time, each push checked in a real
+browser signed out at 1280x720 before it was reported.
+
+### 1B — `sonic_clap_impact` at L!ckshot's own body height (`a6475fa`)
+
+`sonic_clap_windup` is 457x512 with a 510 px figure (1.551 m at the pack's 328.84 px/m);
+`sonic_clap_impact` is 512x307 with a 305 px figure, capped so the shockwave fits. It is now drawn
+at the same 1.551 m through a **measured authored-density exception**: `Match2DArt.DRAWING_FIGURE`
+carries `305.0 px / 1.551 m` and the one helper `drawing_px_per_metre()` (196.65) feeds the
+runtime, `native_size_audit` and `anim_scale_table`, so no second copy of the number can drift.
+Sole at Y = 0 (`SOLE` 306/307), pivot and mirroring untouched, no re-import, no VRAM increase.
+`native_size_audit` re-derives the target from the windup itself and FAILS if the drawing's
+measured body stops matching (0.5 px), printing
+`body 305 px, 196.65 px/m, 1.551 m (target frame sonic_clap_windup draws 1.551 m)`.
+Magnification against the windup: **1.67x**. Signed-out proof: `window.SC_SCALE` p2
+`sonic_clap_impact` reported `canvas_m 1.56117`, `figure_m 1.5459`, `drawn_sole_m -4.8e-10`
+(it was 0.9336 m before). Side-by-side crops at the match camera (3x nearest):
+`qa/super_scale_crop.png`, from `tools/super_scale_crops.gd`.
+
+### 2 — The anti-aliased rim, removed in copies (`24fad70`)
+
+The billboard's 0.22 alpha scissor draws any edge pixel above it fully opaque, so a white pixel in
+the rim becomes a hard white outline. `tools/fringe_audit.gd` measures that on **all 99** drawings
+either fighter can draw with integer maths over `get_data()` bytes and `get_used_rect()`: edge
+pixels are alpha 0.02-0.98 within 3 px of transparency, and a fringe pixel has min channel >= 0.85
+and is brighter than the 5 px opaque median. **57 drawings were dirty, 11,546 rim pixels** (worst:
+Feedback's `01_double-palm-shove` 1661, `02_lean-back-groove` 1135, `06_hand-reach` 1129,
+`04_clarks-kick` 1000; L!ckshot's skank/hit-stun/airborne/ground sheets 8-12 % of every edge pixel).
+
+`tools/defringe_copies.gd` writes `<name>_df.png` beside each original (originals untouched, no
+deletion, no move), decontaminating each rim pixel to the local median **body** colour instead of
+bleeding the nearest opaque neighbour (the old `fix_alpha_edges()` approach left 1-18 px behind and
+skipped the 242-248 alpha band). Every copy verifies **fringe 0, interior diff 0** (alpha >= 0.98
+and > 3 px from transparency, so the jacket stripes, cream soles and hat band cannot move),
+identical alpha, and idempotence; nothing eroded by more than 1 px. Report: `qa/defringe_report.json`,
+counts: `qa/fringe_counts.json`. The four tables (`FighterRoster`, `Match2DArt` preloads,
+`BaseFighter.tscn`, `MoveShowcase`) point at the copies — every changed line is a pure rename — and
+the 57 superseded originals are **excluded from both export presets** (an export exclusion, not a
+deletion). pck `92,675,584 -> 93,000,172 B` (+324,588, +0.35 %); `pack_smoke` OK on both presets
+(Web 566 files, Web Preview 588 files, 0 failures). Signed out, `window.SC_SCALE` reports
+`res://assets/sprites/lickshot/idle_celebration_stance_df.png`.
+
+`tools/night_grade_port.gd` ports `bake_night_fighter_grade.py` to GDScript and passes the gate
+(max channel diff **1/255**, 0 px over 2/255) — it exists so a defringed frame *can* be re-baked;
+nothing needed re-baking, so no baked frame was touched. `tools/scissor_crops.gd` compares 0.22 /
+0.35 / 0.50 at the match camera: raising it only thins the rim (303 / 622 px lost on the two test
+files) while the copies remove it, so **0.22 stays**.
+
+### 3 — The facing, photographed (`67f643e`)
+
+`tools/reaction_facing_sheet.gd` renders `qa/reaction_facing_sheet.png`: all **21** reaction
+drawings both fighters can show, each tile labelled with fighter, state, the side it was painted
+toward, an arrow under the figure, the file, and an amber frame plus `?` for anything unreadable
+(the label font is a built-in 3x5 bitmap because the cloud runner has no GPU). It reads the same
+`AUTHORED_FACING` table the flip rule reads, so a name without a drawing is reported MISSING.
+**2 UNSURE: both `tumble` drawings** — an inverted mid-air spin has no horizontal head end, so the
+side cannot be read off the pose; they are flagged for the owner, and nothing about them changed.
+The rest were read off their own silhouettes (hat brim and leading arm standing, head end for a
+body on the sand) and agree with the table.
+
+New hooks: `&qa_anim=hit|ko|recoil|dizzy|launch|tumble|knock` holds one reaction drawing through an
+inert `BaseFighter.qa_pin_anim` (empty in every normal run, no state/health/timer touched), and
+`&qa_side=left|right` parks the opponent on either side. `facing_audit` grew a K.O. entered from a
+real strike from each side on both fighters — **480 / 0** (was 472).
+
+### 4 — What the canvas actually is (report first; `b501a3c`)
+
+`tools/stage4_report.gd` -> `qa/stage4_report.json`, 96 drawings. **No quality setting changed.**
+
+* **Canvas/HiDPI.** Viewport 1280x720, stretch `canvas_items`, aspect `keep`, scale `fractional`,
+  no window override — a fixed 1280x720 render that the browser resamples. On the deployed page at
+  a 1280x720 window the canvas backing store is **540x623** and its CSS size **432x498** at
+  `devicePixelRatio 1.25`: the page hands the game less than half the window, so everything is
+  drawn small and blown up. `&qa_scale=1` now publishes `window.SC_SCALE.canvas` and a stretch line
+  so the owner's Chromebook values can be photographed. Smallest fix (proposed, not applied):
+  make the page size the canvas to the full window at dpr (or force a 1280x720 backing store and
+  letterbox it), which costs no VRAM and removes the browser's resample.
+* **Sharpness.** At dolly 6.450 m, 1 m = 207.5 screen px. Feedback idle is authored 316.47 px/m
+  (**ratio 0.656**, minified 1.52:1, 6.00 MB decoded RGBA8), L!ckshot idle 328.84 (0.631, 0.56 MB),
+  the Clap impact 196.65 (1.055, slightly magnified). `mipmaps/generate=false` on every sprite, so
+  the minified idle is sampled with linear filtering only — this is the softness, and it is the
+  browser resample above multiplied by 1.5x minification.
+* **Compression.** All 96 drawings import `compress/mode=0` (lossless), `detect_3d/compress_to=1`,
+  `fix_alpha_border=true`. **None is VRAM-compressed**; the detect_3d flag is the one that could
+  start doing it silently, so it is recorded rather than touched.
+* **Colour** (sRGB-encoded 8-bit, opaque pixels only). Pack means: Feedback sat 0.470 / lum 0.286,
+  L!ckshot 0.699 / 0.329. The 45 frames over 15 % off their pack's idle split by provenance, not by
+  state: Feedback's Night-graded/baked drawings (skank, block, guard entry/recovery, sparta,
+  lightah, idle) read 0.35-0.43 saturation at 0.32-0.34 luminance while his raw drawings read
+  0.51-0.66 at 0.24-0.27 — the bake lifts luminance about **+30 %** and drops saturation about
+  **-10 %**, which is the washed-out look. Proposed (not applied): re-bake with a gamma-matched
+  curve, or grade the raw frames with the ported `night_grade_port.gd`.
+* **Audio.** Four streams, 6.61 MB (beat_01/02/03 mp3, click_132bpm.wav). A match plays one `Music`
+  stream; the nine FX cues were already resolved by `SoundClashAudio.prewarm_streams()` at boot.
+  The gap was the beat: it started one frame **before** the LOADING overlay, so its first mix landed
+  on the frame the loader appeared in (the ~120 ms first-play entry). It now starts inside
+  `run_warmup()` at -80 dB and is restored after two mixes — silent, behind the overlay, after the
+  click that satisfies the browser autoplay rule. The cloud VM has no GPU and no audio device, so
+  what it can show about this is the code path and the absence of a first-play entry; the frame
+  numbers have to come from the owner's Chromebook.
+* **Warm pass** already covers the look/phase loop, the three backdrops, the effect meshes, the 2D
+  sheets and the strike FX; the material variants (alpha scissor, billboard flag, tuner ghost, HUD)
+  compile inside that pass, and it stays throttled as it was.
+
+### Suites at the end of the pass
+
+`live_match_check` **932 / 0**, `sprite_stage_check` **598 / 0**, `headless_roster_check` all pass,
+`facing_audit` **480 / 0**, `animation_feel_audit` **444 / 0**, `native_size_audit` **54 / 87 / 0**,
+`qa_anim_hold_check` **15 / 0**, pack smoke **0 failures on both presets**. Grounded K/J/L identical
+to the Stage 0 baseline. No hitbox, hurtbox, attack rect, damage, hitstun, hitstop, spacing, key
+binding, BOX tick, jump number, camera, plate, lighting, Patois, tuner clamp or reaction scale moved;
+the only gameplay-file edits are `qa_pin_anim` (inert) and the re-pinned hashes, which say so.

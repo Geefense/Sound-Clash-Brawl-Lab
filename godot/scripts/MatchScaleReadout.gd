@@ -152,16 +152,30 @@ func _line(side: String, row: Dictionary) -> String:
 func _read_canvas() -> void:
 	if not OS.has_feature("web"):
 		return
-	var js := "(function(){var c=document.querySelector('canvas');if(!c)return '{}';" \
-		+ "var r=c.getBoundingClientRect();return JSON.stringify({backing:[c.width,c.height]," \
-		+ "css:[Math.round(r.width),Math.round(r.height)],dpr:window.devicePixelRatio});})()"
+	# Numbers, one eval each: a JSON string round-trip came back unusable from the deployed build,
+	# and three small scalar reads are both cheaper and harder to break.
+	var w := _js_number("(function(){var c=document.querySelector('canvas');return c?c.width:0;})()")
+	var h := _js_number("(function(){var c=document.querySelector('canvas');return c?c.height:0;})()")
+	var cw := _js_number("(function(){var c=document.querySelector('canvas');return " \
+		+ "c?Math.round(c.getBoundingClientRect().width):0;})()")
+	var ch := _js_number("(function(){var c=document.querySelector('canvas');return " \
+		+ "c?Math.round(c.getBoundingClientRect().height):0;})()")
+	var dpr := _js_number("window.devicePixelRatio||1")
+	if w <= 0.0:
+		return
+	_canvas = {"backing": [int(w), int(h)], "css": [int(cw), int(ch)], "dpr": dpr}
+	_payload["canvas"] = _canvas
+	_payload["stretch"] = _stretch
+
+
+## A JS eval result as a number, whether the bridge hands back a float, an int or a string.
+func _js_number(js: String) -> float:
 	var raw: Variant = JavaScriptBridge.eval(js, true)
-	if raw is String:
-		var parsed: Variant = JSON.parse_string(raw)
-		if parsed is Dictionary and parsed.has("backing"):
-			_canvas = parsed
-			_payload["canvas"] = _canvas
-			_payload["stretch"] = _stretch
+	if raw is float or raw is int:
+		return float(raw)
+	if raw is String or raw is StringName:
+		return float(String(raw))
+	return 0.0
 
 
 ## Crown row (first row with a pixel at the billboard's scissor threshold) as a fraction of the

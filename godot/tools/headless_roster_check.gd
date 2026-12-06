@@ -953,7 +953,10 @@ func _run() -> void:
 		"9 / 4.4 fps · 205 / 220 px/s")
 	# Retired placeholders: the single-frame taunt/recoil poses are no longer referenced, while
 	# every approved frame from the 2026-11-17/18 sets stays wired.
-	var lick_frames_text := str(FighterRoster.FIGHTERS[&"lickshot"]["frames"])
+	# PART XXV P2: the match now draws the defringed copies (`<name>_df.png`) of the drawings
+	# that carried a white rim; the frames are the same approved drawings, so the file names are
+	# normalised back before the wiring check and nothing about the assertion changes.
+	var lick_frames_text := str(FighterRoster.FIGHTERS[&"lickshot"]["frames"]).replace("_df.png", ".png")
 	_check(not lick_frames_text.contains("skank_point")
 			and not lick_frames_text.contains("hitstun_recoil")
 			and not lick_frames_text.contains("launched_recoil"),

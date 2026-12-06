@@ -2959,7 +2959,9 @@ func _check_restored_art(arena, art) -> void:
 	var frames := p1.sprite.sprite_frames
 	for i in frames.get_frame_count(&"walk"):
 		var tex := frames.get_frame_texture(&"walk", i)
-		wired.append(tex.resource_path.get_file() if tex != null else "null")
+		# PART XXV P2: the match draws the defringed copy of a drawing that carried a white rim,
+		# so `<name>_df.png` is the SAME approved key; the stem is compared, not the file name.
+		wired.append((tex.resource_path.get_file() if tex != null else "null").replace("_df.png", ".png"))
 	_check(wired == approved,
 		"Feedback walks on his approved four-key cycle, not the study frames", "%s" % [wired])
 	var reachable := true
@@ -3538,7 +3540,7 @@ func _check_box_chain() -> void:
 		var sample: Dictionary = old.get(tick, {})
 		var anim: String = String(sample.get("anim", ""))
 		var path := String(sample.get("path", ""))
-		if anim != String(wanted[tick][0]) or not path.ends_with(String(wanted[tick][1])):
+		if anim != String(wanted[tick][0]) or not path.replace("_df.png", ".png").ends_with(String(wanted[tick][1])):
 			same = false
 		old_detail += "%d %s/%s " % [tick, anim, path.get_file()]
 	_check(same, "flag off restores the shipped chain on ticks 1, 9 and 13", old_detail.strip_edges())

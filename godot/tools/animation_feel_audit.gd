@@ -115,7 +115,13 @@ const COMBAT_FILES := {
 		# PART XXIII C2 (2026-12-06): re-pinned for the three per-fighter jump constants only
 		# (Feedback 0.75 m / 44 ticks / 220 px/s, L!ckshot 0.75 / 44 / 205). No move, damage,
 		# window, sprite frame or timing value in this file changed.
-		"4d72ab155c86a492b69e15aed20e6caa23088eb8a7cd5e379b38eb89bed5f823",
+		# PART XXV P2 (2026-12-06): re-pinned for the defringe pass only. Thirty `frames` entries
+		# now name the defringed copy of the SAME drawing (`<name>.png` -> `<name>_df.png`).
+		# `git diff -U0` on this file, with the leading +/- and `_df` stripped from every line,
+		# leaves identical removed/added pairs and nothing else: every changed line is a pure
+		# rename, so no move, damage, window, timing, offset or scale value changed. The guard
+		# still fails on any further edit.
+		"8f9e6207a2454d72da1f3912c97e4bbec2af79163dc5beb334b565aa92d95913",
 }
 ## The owner's Patois collection (`TestArena.PATWA_COLLECTION`, 47 entries) plus the per-trigger
 ## callout pools and their English glosses. This is the dictionary PART D must not touch:

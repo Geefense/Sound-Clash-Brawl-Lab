@@ -100,7 +100,10 @@ func _row(f: BaseFighter, side: String) -> Dictionary:
 	out["drawing"] = String(tex.resource_path)
 	out["decoded"] = "%dx%d" % [tex.get_width(), tex.get_height()]
 	out["native"] = Match2DArt.native_max_for(f.fighter_key, anim)
-	out["px_per_m"] = Match2DArt.px_per_metre(f.fighter_key, anim)
+	# PART XXV P1: the density IN FORCE, not the pack's standing basis — a drawing on a measured
+	# `DRAWING_FIGURE` exception (the Sonic Clap impact at 196.65) must not be reported at the
+	# 328.84 every other drawing of his uses, or the readout contradicts the quad beside it.
+	out["px_per_m"] = Match2DArt.drawing_px_per_metre(f.fighter_key, anim)
 	out["quad"] = [art.quad.scale.x, art.quad.scale.y]
 	var canvas_m := float(art.quad.scale.y)
 	var h := float(maxi(tex.get_height(), 1))

@@ -1,0 +1,695 @@
+{
+	"res://assets/sprites/feedback/aligned-crisp/07_crouch_full.png": {
+		"body": 68669.0,
+		"canvas": "572x411",
+		"edge": 4678.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/aligned-crisp/10_fire_airborne_full.png": {
+		"body": 64444.0,
+		"canvas": "502x496",
+		"edge": 5421.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/aligned/01_idle.png": {
+		"body": 5265,
+		"canvas": "512x341",
+		"edge": 543,
+		"fringe": 1,
+		"pct": 0.184162062615101
+	},
+	"res://assets/sprites/feedback/aligned/02_knockout.png": {
+		"body": 7211.0,
+		"canvas": "512x341",
+		"edge": 845.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/aligned/03_c_recoil.png": {
+		"body": 8628.0,
+		"canvas": "512x341",
+		"edge": 894.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/aligned/04_inverted_c.png": {
+		"body": 8360,
+		"canvas": "512x341",
+		"edge": 908,
+		"fringe": 2,
+		"pct": 0.220264317180617
+	},
+	"res://assets/sprites/feedback/aligned/05_dizzy_bogle.png": {
+		"body": 6538.0,
+		"canvas": "512x341",
+		"edge": 685.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/aligned/06_rear_salute.png": {
+		"body": 6866,
+		"canvas": "512x341",
+		"edge": 706,
+		"fringe": 2,
+		"pct": 0.28328611898017
+	},
+	"res://assets/sprites/feedback/aligned/07_crouch.png": {
+		"body": 7613.0,
+		"canvas": "512x341",
+		"edge": 572.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/aligned/09_point.png": {
+		"body": 6889.0,
+		"canvas": "512x341",
+		"edge": 701.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/aligned/10_fire_airborne.png": {
+		"body": 7131.0,
+		"canvas": "512x341",
+		"edge": 670.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/aligned/11_fire_grounded.png": {
+		"body": 7295.0,
+		"canvas": "512x341",
+		"edge": 726.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/aligned/12_backhand_windup.png": {
+		"body": 7619.0,
+		"canvas": "512x341",
+		"edge": 909.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/aligned/14_followthrough.png": {
+		"body": 7627,
+		"canvas": "512x341",
+		"edge": 895,
+		"fringe": 2,
+		"pct": 0.223463687150838
+	},
+	"res://assets/sprites/feedback/aligned/16_gut_punch.png": {
+		"body": 6795.0,
+		"canvas": "512x341",
+		"edge": 677.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/aligned/17_seated_landing.png": {
+		"body": 9695.0,
+		"canvas": "512x341",
+		"edge": 814.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/box-footoff-ground-2026-11-15/Feedback_Baseball_Pitch_BOX_Foot_Off_Ground.png": {
+		"body": 32989.0,
+		"canvas": "341x512",
+		"edge": 2019.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/lightah/03.png": {
+		"body": 51000,
+		"canvas": "512x512",
+		"edge": 13810,
+		"fringe": 1,
+		"pct": 0.00724112961622013
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/lightah/04.png": {
+		"body": 50350,
+		"canvas": "512x512",
+		"edge": 14305,
+		"fringe": 1,
+		"pct": 0.00699056274030059
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/01.png": {
+		"body": 61528,
+		"canvas": "512x512",
+		"edge": 10595,
+		"fringe": 5,
+		"pct": 0.047192071731949
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/02.png": {
+		"body": 59930,
+		"canvas": "512x512",
+		"edge": 10381,
+		"fringe": 3,
+		"pct": 0.0288989500048165
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/03.png": {
+		"body": 58715.0,
+		"canvas": "512x512",
+		"edge": 9781.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/04.png": {
+		"body": 60707.0,
+		"canvas": "512x512",
+		"edge": 10509.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/05.png": {
+		"body": 59635,
+		"canvas": "512x512",
+		"edge": 10785,
+		"fringe": 3,
+		"pct": 0.0278164116828929
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/06.png": {
+		"body": 61842.0,
+		"canvas": "512x512",
+		"edge": 11014.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/skank/01.png": {
+		"body": 58769,
+		"canvas": "512x512",
+		"edge": 8479,
+		"fringe": 5,
+		"pct": 0.0589692180681684
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/skank/02.png": {
+		"body": 61186.0,
+		"canvas": "512x512",
+		"edge": 9423.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/skank/03.png": {
+		"body": 53116,
+		"canvas": "512x512",
+		"edge": 8563,
+		"fringe": 18,
+		"pct": 0.210206703258204
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/skank/04.png": {
+		"body": 59893,
+		"canvas": "512x512",
+		"edge": 8775,
+		"fringe": 5,
+		"pct": 0.056980056980057
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/skank/05.png": {
+		"body": 58857,
+		"canvas": "512x512",
+		"edge": 9423,
+		"fringe": 18,
+		"pct": 0.191021967526266
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/01.png": {
+		"body": 57128.0,
+		"canvas": "512x512",
+		"edge": 10156.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/02.png": {
+		"body": 53667.0,
+		"canvas": "512x512",
+		"edge": 10307.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/03.png": {
+		"body": 48341.0,
+		"canvas": "512x512",
+		"edge": 9819.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/04.png": {
+		"body": 51588.0,
+		"canvas": "512x512",
+		"edge": 10639.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/05.png": {
+		"body": 47807,
+		"canvas": "512x512",
+		"edge": 9703,
+		"fringe": 2,
+		"pct": 0.0206121817994435
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/06.png": {
+		"body": 56760.0,
+		"canvas": "512x512",
+		"edge": 10319.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-18/01_double-palm-shove.png": {
+		"body": 80112,
+		"canvas": "512x511",
+		"edge": 5777,
+		"fringe": 1661,
+		"pct": 28.7519473775316
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-18/02_lean-back-groove.png": {
+		"body": 81094,
+		"canvas": "432x512",
+		"edge": 5621,
+		"fringe": 1135,
+		"pct": 20.1921366304928
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-18/03_open-palm-slap.png": {
+		"body": 73011,
+		"canvas": "491x512",
+		"edge": 4867,
+		"fringe": 11,
+		"pct": 0.226011916991987
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-18/04_clarks-kick.png": {
+		"body": 65507,
+		"canvas": "447x512",
+		"edge": 4882,
+		"fringe": 1000,
+		"pct": 20.4834084391643
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-18/05_sky-fist.png": {
+		"body": 65035,
+		"canvas": "370x512",
+		"edge": 4685,
+		"fringe": 27,
+		"pct": 0.576307363927428
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-18/06_hand-reach.png": {
+		"body": 64168,
+		"canvas": "512x454",
+		"edge": 4725,
+		"fringe": 1129,
+		"pct": 23.8941798941799
+	},
+	"res://assets/sprites/feedback/walk-four-keys/poses/01_contact_a.png": {
+		"body": 33296,
+		"canvas": "379x512",
+		"edge": 3143,
+		"fringe": 5,
+		"pct": 0.159083678014636
+	},
+	"res://assets/sprites/feedback/walk-four-keys/poses/02_pass_a.png": {
+		"body": 31610,
+		"canvas": "379x512",
+		"edge": 2709,
+		"fringe": 1,
+		"pct": 0.0369139904023625
+	},
+	"res://assets/sprites/feedback/walk-four-keys/poses/03_contact_b.png": {
+		"body": 34319,
+		"canvas": "379x512",
+		"edge": 3102,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/feedback/walk-four-keys/poses/04_pass_b.png": {
+		"body": 31367,
+		"canvas": "379x512",
+		"edge": 2494,
+		"fringe": 1,
+		"pct": 0.0400962309542903
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift.png": {
+		"body": 296164,
+		"canvas": "1024x1536",
+		"edge": 18519,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean100.png": {
+		"body": 296164,
+		"canvas": "1024x1536",
+		"edge": 18519,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean50.png": {
+		"body": 296164,
+		"canvas": "1024x1536",
+		"edge": 18519,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/box_02_stride_out.png": {
+		"body": 320639,
+		"canvas": "1024x1536",
+		"edge": 17073,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/box_03_plant.png": {
+		"body": 327148,
+		"canvas": "1024x1536",
+		"edge": 20151,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/box_03b_precontact.png": {
+		"body": 69628,
+		"canvas": "1264x848",
+		"edge": 3010,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png": {
+		"body": 103954,
+		"canvas": "1536x1024",
+		"edge": 7676,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/box_05_followthrough.png": {
+		"body": 68646,
+		"canvas": "1536x1024",
+		"edge": 7661,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/idle_01.png": {
+		"body": 47535,
+		"canvas": "1536x1024",
+		"edge": 4498,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/move_hit_dizzy.png": {
+		"body": 14712,
+		"canvas": "768x512",
+		"edge": 1622,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/move_hit_gut_punch.png": {
+		"body": 15316,
+		"canvas": "768x512",
+		"edge": 1571,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/move_hit_knockout.png": {
+		"body": 16327,
+		"canvas": "768x512",
+		"edge": 1933,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/night_grade/move_hit_recoil.png": {
+		"body": 19459,
+		"canvas": "768x512",
+		"edge": 2103,
+		"fringe": 0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/legacy_feedback/walk_01_contact_a.png": {
+		"body": 49410,
+		"canvas": "460x620",
+		"edge": 3543,
+		"fringe": 9,
+		"pct": 0.254022015241321
+	},
+	"res://assets/sprites/legacy_feedback/walk_02_pass_a.png": {
+		"body": 46807,
+		"canvas": "460x620",
+		"edge": 3153,
+		"fringe": 4,
+		"pct": 0.12686330478909
+	},
+	"res://assets/sprites/legacy_feedback/walk_03_contact_b.png": {
+		"body": 50916,
+		"canvas": "460x620",
+		"edge": 3507,
+		"fringe": 1,
+		"pct": 0.0285143997718848
+	},
+	"res://assets/sprites/legacy_feedback/walk_04_pass_b.png": {
+		"body": 46474,
+		"canvas": "460x620",
+		"edge": 2757,
+		"fringe": 8,
+		"pct": 0.290170475154153
+	},
+	"res://assets/sprites/lickshot/airborne/01.png": {
+		"body": 29486.0,
+		"canvas": "401x299",
+		"edge": 3021.0,
+		"fringe": 2.0,
+		"pct": 0.066203243958954
+	},
+	"res://assets/sprites/lickshot/airborne/02.png": {
+		"body": 35013.0,
+		"canvas": "401x299",
+		"edge": 3926.0,
+		"fringe": 351.0,
+		"pct": 8.94039735099338
+	},
+	"res://assets/sprites/lickshot/airborne/03.png": {
+		"body": 28346.0,
+		"canvas": "401x299",
+		"edge": 3507.0,
+		"fringe": 294.0,
+		"pct": 8.38323353293413
+	},
+	"res://assets/sprites/lickshot/airborne/04.png": {
+		"body": 27368.0,
+		"canvas": "401x299",
+		"edge": 3260.0,
+		"fringe": 328.0,
+		"pct": 10.0613496932515
+	},
+	"res://assets/sprites/lickshot/airborne/05.png": {
+		"body": 27984.0,
+		"canvas": "401x299",
+		"edge": 2766.0,
+		"fringe": 269.0,
+		"pct": 9.72523499638467
+	},
+	"res://assets/sprites/lickshot/airborne/06.png": {
+		"body": 28501.0,
+		"canvas": "401x299",
+		"edge": 3176.0,
+		"fringe": 281.0,
+		"pct": 8.84760705289673
+	},
+	"res://assets/sprites/lickshot/celebration.png": {
+		"body": 55780.0,
+		"canvas": "266x512",
+		"edge": 3584.0,
+		"fringe": 1.0,
+		"pct": 0.0279017857142857
+	},
+	"res://assets/sprites/lickshot/ground/01.png": {
+		"body": 19621.0,
+		"canvas": "339x166",
+		"edge": 1702.0,
+		"fringe": 142.0,
+		"pct": 8.34312573443008
+	},
+	"res://assets/sprites/lickshot/ground/02.png": {
+		"body": 19246.0,
+		"canvas": "339x166",
+		"edge": 1701.0,
+		"fringe": 144.0,
+		"pct": 8.46560846560847
+	},
+	"res://assets/sprites/lickshot/ground/03.png": {
+		"body": 14733.0,
+		"canvas": "339x166",
+		"edge": 1461.0,
+		"fringe": 115.0,
+		"pct": 7.87132101300479
+	},
+	"res://assets/sprites/lickshot/ground/04.png": {
+		"body": 13536.0,
+		"canvas": "339x166",
+		"edge": 1457.0,
+		"fringe": 112.0,
+		"pct": 7.68702814001373
+	},
+	"res://assets/sprites/lickshot/guard_stance.png": {
+		"body": 59609.0,
+		"canvas": "319x512",
+		"edge": 2997.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/lickshot/high_kick.png": {
+		"body": 57436.0,
+		"canvas": "429x512",
+		"edge": 5631.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/lickshot/hit_dizzy.png": {
+		"body": 73562.0,
+		"canvas": "390x511",
+		"edge": 3375.0,
+		"fringe": 394.0,
+		"pct": 11.6740740740741
+	},
+	"res://assets/sprites/lickshot/hitstun/01.png": {
+		"body": 35174.0,
+		"canvas": "283x411",
+		"edge": 3667.0,
+		"fringe": 330.0,
+		"pct": 8.99918189255522
+	},
+	"res://assets/sprites/lickshot/hitstun/02.png": {
+		"body": 37655.0,
+		"canvas": "283x411",
+		"edge": 4037.0,
+		"fringe": 378.0,
+		"pct": 9.36338865494179
+	},
+	"res://assets/sprites/lickshot/hitstun/03.png": {
+		"body": 38857.0,
+		"canvas": "283x411",
+		"edge": 3835.0,
+		"fringe": 322.0,
+		"pct": 8.39634941329857
+	},
+	"res://assets/sprites/lickshot/hitstun_recoil.png": {
+		"body": 62691.0,
+		"canvas": "303x512",
+		"edge": 3829.0,
+		"fringe": 1.0,
+		"pct": 0.0261164794985636
+	},
+	"res://assets/sprites/lickshot/idle.png": {
+		"body": 62264.0,
+		"canvas": "307x512",
+		"edge": 5354.0,
+		"fringe": 1.0,
+		"pct": 0.018677624206201
+	},
+	"res://assets/sprites/lickshot/idle_celebration_stance.png": {
+		"body": 55470.0,
+		"canvas": "279x523",
+		"edge": 3786.0,
+		"fringe": 1.0,
+		"pct": 0.0264131008980454
+	},
+	"res://assets/sprites/lickshot/jab.png": {
+		"body": 68434.0,
+		"canvas": "445x512",
+		"edge": 3140.0,
+		"fringe": 7.0,
+		"pct": 0.222929936305732
+	},
+	"res://assets/sprites/lickshot/skank/01.png": {
+		"body": 31569.0,
+		"canvas": "342x365",
+		"edge": 3438.0,
+		"fringe": 350.0,
+		"pct": 10.1803374054683
+	},
+	"res://assets/sprites/lickshot/skank/02.png": {
+		"body": 34273.0,
+		"canvas": "342x365",
+		"edge": 3233.0,
+		"fringe": 368.0,
+		"pct": 11.3826167646149
+	},
+	"res://assets/sprites/lickshot/skank/03.png": {
+		"body": 38126.0,
+		"canvas": "342x365",
+		"edge": 4129.0,
+		"fringe": 398.0,
+		"pct": 9.63913780576411
+	},
+	"res://assets/sprites/lickshot/skank/04.png": {
+		"body": 32602.0,
+		"canvas": "342x365",
+		"edge": 3349.0,
+		"fringe": 371.0,
+		"pct": 11.0779337115557
+	},
+	"res://assets/sprites/lickshot/skank/05.png": {
+		"body": 34651.0,
+		"canvas": "342x365",
+		"edge": 3366.0,
+		"fringe": 378.0,
+		"pct": 11.2299465240642
+	},
+	"res://assets/sprites/lickshot/skank/06.png": {
+		"body": 35110.0,
+		"canvas": "342x365",
+		"edge": 3266.0,
+		"fringe": 396.0,
+		"pct": 12.1249234537661
+	},
+	"res://assets/sprites/lickshot/skank/07.png": {
+		"body": 33327.0,
+		"canvas": "342x365",
+		"edge": 2926.0,
+		"fringe": 340.0,
+		"pct": 11.61995898838
+	},
+	"res://assets/sprites/lickshot/skank/08.png": {
+		"body": 32461.0,
+		"canvas": "342x365",
+		"edge": 3385.0,
+		"fringe": 407.0,
+		"pct": 12.0236336779911
+	},
+	"res://assets/sprites/lickshot/sonic_clap_impact.png": {
+		"body": 51792.0,
+		"canvas": "512x307",
+		"edge": 4479.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/lickshot/sonic_clap_windup.png": {
+		"body": 86152.0,
+		"canvas": "457x512",
+		"edge": 4984.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/lickshot/upper_box.png": {
+		"body": 66034.0,
+		"canvas": "438x512",
+		"edge": 3531.0,
+		"fringe": 1.0,
+		"pct": 0.0283205890682526
+	},
+	"res://assets/sprites/lickshot/walk/01.png": {
+		"body": 77681.0,
+		"canvas": "454x512",
+		"edge": 4001.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/lickshot/walk/02.png": {
+		"body": 67871.0,
+		"canvas": "454x512",
+		"edge": 3274.0,
+		"fringe": 0.0,
+		"pct": 0.0
+	},
+	"res://assets/sprites/lickshot/walk/03.png": {
+		"body": 66418.0,
+		"canvas": "454x512",
+		"edge": 3681.0,
+		"fringe": 1.0,
+		"pct": 0.0271665308340125
+	},
+	"res://assets/sprites/lickshot/walk/04.png": {
+		"body": 55217.0,
+		"canvas": "454x512",
+		"edge": 3045.0,
+		"fringe": 3.0,
+		"pct": 0.0985221674876847
+	}
+}

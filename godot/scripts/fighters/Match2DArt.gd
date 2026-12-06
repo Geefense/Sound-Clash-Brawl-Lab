@@ -48,10 +48,10 @@ const FEEDBACK_KO := preload("res://assets/sprites/legacy_feedback/night_grade/m
 const FEEDBACK_CROUCH_FULL := preload("res://assets/sprites/feedback/aligned-crisp/07_crouch_full.png")
 const FEEDBACK_JUMP_FULL := preload("res://assets/sprites/feedback/aligned-crisp/10_fire_airborne_full.png")
 
-const FEEDBACK_WALK_01 := preload("res://assets/sprites/legacy_feedback/walk_01_contact_a.png")
-const FEEDBACK_WALK_02 := preload("res://assets/sprites/legacy_feedback/walk_02_pass_a.png")
-const FEEDBACK_WALK_03 := preload("res://assets/sprites/legacy_feedback/walk_03_contact_b.png")
-const FEEDBACK_WALK_04 := preload("res://assets/sprites/legacy_feedback/walk_04_pass_b.png")
+const FEEDBACK_WALK_01 := preload("res://assets/sprites/legacy_feedback/walk_01_contact_a_df.png")
+const FEEDBACK_WALK_02 := preload("res://assets/sprites/legacy_feedback/walk_02_pass_a_df.png")
+const FEEDBACK_WALK_03 := preload("res://assets/sprites/legacy_feedback/walk_03_contact_b_df.png")
+const FEEDBACK_WALK_04 := preload("res://assets/sprites/legacy_feedback/walk_04_pass_b_df.png")
 
 ## Animation → the drawing, its pack offset (`h/2 − sole row`, y down) and its pack scale.
 ## The drawing's AUTHORED longest side is NOT here: it lives in `NATIVE`, one table for every
@@ -80,46 +80,46 @@ const FEEDBACK_ART := {
 ## alpha-cropped with an 8 px margin and scaled onto his 512 px / 1.557 m standing basis. The old
 ## `idle.png` drawing is untouched and still backs `jump` and `crouch`, which have no art of
 ## their own, so both paths stay preloaded.
-const LS_IDLE := preload("res://assets/sprites/lickshot/idle.png")
-const LS_IDLE_STANCE := preload("res://assets/sprites/lickshot/idle_celebration_stance.png")
+const LS_IDLE := preload("res://assets/sprites/lickshot/idle_df.png")
+const LS_IDLE_STANCE := preload("res://assets/sprites/lickshot/idle_celebration_stance_df.png")
 const LS_WALK_01 := preload("res://assets/sprites/lickshot/walk/01.png")
 const LS_WALK_02 := preload("res://assets/sprites/lickshot/walk/02.png")
-const LS_WALK_03 := preload("res://assets/sprites/lickshot/walk/03.png")
-const LS_WALK_04 := preload("res://assets/sprites/lickshot/walk/04.png")
+const LS_WALK_03 := preload("res://assets/sprites/lickshot/walk/03_df.png")
+const LS_WALK_04 := preload("res://assets/sprites/lickshot/walk/04_df.png")
 const LS_GUARD := preload("res://assets/sprites/lickshot/guard_stance.png")
-const LS_SKANK_01 := preload("res://assets/sprites/lickshot/skank/01.png")
-const LS_SKANK_02 := preload("res://assets/sprites/lickshot/skank/02.png")
-const LS_SKANK_03 := preload("res://assets/sprites/lickshot/skank/03.png")
-const LS_SKANK_04 := preload("res://assets/sprites/lickshot/skank/04.png")
-const LS_SKANK_05 := preload("res://assets/sprites/lickshot/skank/05.png")
-const LS_SKANK_06 := preload("res://assets/sprites/lickshot/skank/06.png")
-const LS_SKANK_07 := preload("res://assets/sprites/lickshot/skank/07.png")
-const LS_SKANK_08 := preload("res://assets/sprites/lickshot/skank/08.png")
-const LS_JAB := preload("res://assets/sprites/lickshot/jab.png")
-const LS_UPPER_BOX := preload("res://assets/sprites/lickshot/upper_box.png")
-const LS_HITSTUN_01 := preload("res://assets/sprites/lickshot/hitstun/01.png")
-const LS_HITSTUN_02 := preload("res://assets/sprites/lickshot/hitstun/02.png")
-const LS_HITSTUN_03 := preload("res://assets/sprites/lickshot/hitstun/03.png")
-const LS_AIR_01 := preload("res://assets/sprites/lickshot/airborne/01.png")
-const LS_AIR_02 := preload("res://assets/sprites/lickshot/airborne/02.png")
-const LS_AIR_03 := preload("res://assets/sprites/lickshot/airborne/03.png")
-const LS_AIR_04 := preload("res://assets/sprites/lickshot/airborne/04.png")
-const LS_AIR_05 := preload("res://assets/sprites/lickshot/airborne/05.png")
-const LS_AIR_06 := preload("res://assets/sprites/lickshot/airborne/06.png")
-const LS_GROUND_01 := preload("res://assets/sprites/lickshot/ground/01.png")
-const LS_GROUND_02 := preload("res://assets/sprites/lickshot/ground/02.png")
-const LS_GROUND_03 := preload("res://assets/sprites/lickshot/ground/03.png")
-const LS_GROUND_04 := preload("res://assets/sprites/lickshot/ground/04.png")
+const LS_SKANK_01 := preload("res://assets/sprites/lickshot/skank/01_df.png")
+const LS_SKANK_02 := preload("res://assets/sprites/lickshot/skank/02_df.png")
+const LS_SKANK_03 := preload("res://assets/sprites/lickshot/skank/03_df.png")
+const LS_SKANK_04 := preload("res://assets/sprites/lickshot/skank/04_df.png")
+const LS_SKANK_05 := preload("res://assets/sprites/lickshot/skank/05_df.png")
+const LS_SKANK_06 := preload("res://assets/sprites/lickshot/skank/06_df.png")
+const LS_SKANK_07 := preload("res://assets/sprites/lickshot/skank/07_df.png")
+const LS_SKANK_08 := preload("res://assets/sprites/lickshot/skank/08_df.png")
+const LS_JAB := preload("res://assets/sprites/lickshot/jab_df.png")
+const LS_UPPER_BOX := preload("res://assets/sprites/lickshot/upper_box_df.png")
+const LS_HITSTUN_01 := preload("res://assets/sprites/lickshot/hitstun/01_df.png")
+const LS_HITSTUN_02 := preload("res://assets/sprites/lickshot/hitstun/02_df.png")
+const LS_HITSTUN_03 := preload("res://assets/sprites/lickshot/hitstun/03_df.png")
+const LS_AIR_01 := preload("res://assets/sprites/lickshot/airborne/01_df.png")
+const LS_AIR_02 := preload("res://assets/sprites/lickshot/airborne/02_df.png")
+const LS_AIR_03 := preload("res://assets/sprites/lickshot/airborne/03_df.png")
+const LS_AIR_04 := preload("res://assets/sprites/lickshot/airborne/04_df.png")
+const LS_AIR_05 := preload("res://assets/sprites/lickshot/airborne/05_df.png")
+const LS_AIR_06 := preload("res://assets/sprites/lickshot/airborne/06_df.png")
+const LS_GROUND_01 := preload("res://assets/sprites/lickshot/ground/01_df.png")
+const LS_GROUND_02 := preload("res://assets/sprites/lickshot/ground/02_df.png")
+const LS_GROUND_03 := preload("res://assets/sprites/lickshot/ground/03_df.png")
+const LS_GROUND_04 := preload("res://assets/sprites/lickshot/ground/04_df.png")
 const LS_HIGH_KICK := preload("res://assets/sprites/lickshot/high_kick.png")
 const LS_SONIC_WINDUP := preload("res://assets/sprites/lickshot/sonic_clap_windup.png")
 const LS_SONIC_IMPACT := preload("res://assets/sprites/lickshot/sonic_clap_impact.png")
-const LS_CELEBRATION := preload("res://assets/sprites/lickshot/celebration.png")
+const LS_CELEBRATION := preload("res://assets/sprites/lickshot/celebration_df.png")
 ## PART XVIII P3 — L!ckshot's staged hit reactions. `hitstun_recoil.png` was in the repository
 ## but wired into nothing, and `hit_dizzy.png` did not exist at all: it is the owner's
 ## `09_head-back-recoil` drawing, keyed off its white background and seated at 511 px so it is
 ## the same 1.542 m adult as every other frame of his sheet.
-const LS_HIT_RECOIL := preload("res://assets/sprites/lickshot/hitstun_recoil.png")
-const LS_HIT_DIZZY := preload("res://assets/sprites/lickshot/hit_dizzy.png")
+const LS_HIT_RECOIL := preload("res://assets/sprites/lickshot/hitstun_recoil_df.png")
+const LS_HIT_DIZZY := preload("res://assets/sprites/lickshot/hit_dizzy_df.png")
 
 ## PART XVIII P3 — the reactions `BaseFighter._match_2d_reaction()` asks for. Before this the
 ## install only ever ran for Feedback, so L!ckshot's heavy hits and guard-crush falls fell back
@@ -207,46 +207,46 @@ static func art_table(key: StringName) -> Dictionary:
 
 
 const LICKSHOT_TEXTURES := {
-	"res://assets/sprites/lickshot/idle.png": LS_IDLE,
+	"res://assets/sprites/lickshot/idle_df.png": LS_IDLE,
 	# PART XX P5: the owner's `11_arms-open_celebration` stance, keyed, cropped and scaled onto his
 	# standing basis, is the idle the roster now names. The original upload stays where it is.
-	"res://assets/sprites/lickshot/idle_celebration_stance.png": LS_IDLE_STANCE,
+	"res://assets/sprites/lickshot/idle_celebration_stance_df.png": LS_IDLE_STANCE,
 	"res://assets/sprites/lickshot/walk/01.png": LS_WALK_01,
 	"res://assets/sprites/lickshot/walk/02.png": LS_WALK_02,
-	"res://assets/sprites/lickshot/walk/03.png": LS_WALK_03,
-	"res://assets/sprites/lickshot/walk/04.png": LS_WALK_04,
+	"res://assets/sprites/lickshot/walk/03_df.png": LS_WALK_03,
+	"res://assets/sprites/lickshot/walk/04_df.png": LS_WALK_04,
 	"res://assets/sprites/lickshot/guard_stance.png": LS_GUARD,
-	"res://assets/sprites/lickshot/skank/01.png": LS_SKANK_01,
-	"res://assets/sprites/lickshot/skank/02.png": LS_SKANK_02,
-	"res://assets/sprites/lickshot/skank/03.png": LS_SKANK_03,
-	"res://assets/sprites/lickshot/skank/04.png": LS_SKANK_04,
-	"res://assets/sprites/lickshot/skank/05.png": LS_SKANK_05,
-	"res://assets/sprites/lickshot/skank/06.png": LS_SKANK_06,
-	"res://assets/sprites/lickshot/skank/07.png": LS_SKANK_07,
-	"res://assets/sprites/lickshot/skank/08.png": LS_SKANK_08,
-	"res://assets/sprites/lickshot/jab.png": LS_JAB,
-	"res://assets/sprites/lickshot/upper_box.png": LS_UPPER_BOX,
-	"res://assets/sprites/lickshot/hitstun/01.png": LS_HITSTUN_01,
-	"res://assets/sprites/lickshot/hitstun/02.png": LS_HITSTUN_02,
-	"res://assets/sprites/lickshot/hitstun/03.png": LS_HITSTUN_03,
-	"res://assets/sprites/lickshot/airborne/01.png": LS_AIR_01,
-	"res://assets/sprites/lickshot/airborne/02.png": LS_AIR_02,
-	"res://assets/sprites/lickshot/airborne/03.png": LS_AIR_03,
-	"res://assets/sprites/lickshot/airborne/04.png": LS_AIR_04,
-	"res://assets/sprites/lickshot/airborne/05.png": LS_AIR_05,
-	"res://assets/sprites/lickshot/airborne/06.png": LS_AIR_06,
-	"res://assets/sprites/lickshot/ground/01.png": LS_GROUND_01,
-	"res://assets/sprites/lickshot/ground/02.png": LS_GROUND_02,
-	"res://assets/sprites/lickshot/ground/03.png": LS_GROUND_03,
-	"res://assets/sprites/lickshot/ground/04.png": LS_GROUND_04,
+	"res://assets/sprites/lickshot/skank/01_df.png": LS_SKANK_01,
+	"res://assets/sprites/lickshot/skank/02_df.png": LS_SKANK_02,
+	"res://assets/sprites/lickshot/skank/03_df.png": LS_SKANK_03,
+	"res://assets/sprites/lickshot/skank/04_df.png": LS_SKANK_04,
+	"res://assets/sprites/lickshot/skank/05_df.png": LS_SKANK_05,
+	"res://assets/sprites/lickshot/skank/06_df.png": LS_SKANK_06,
+	"res://assets/sprites/lickshot/skank/07_df.png": LS_SKANK_07,
+	"res://assets/sprites/lickshot/skank/08_df.png": LS_SKANK_08,
+	"res://assets/sprites/lickshot/jab_df.png": LS_JAB,
+	"res://assets/sprites/lickshot/upper_box_df.png": LS_UPPER_BOX,
+	"res://assets/sprites/lickshot/hitstun/01_df.png": LS_HITSTUN_01,
+	"res://assets/sprites/lickshot/hitstun/02_df.png": LS_HITSTUN_02,
+	"res://assets/sprites/lickshot/hitstun/03_df.png": LS_HITSTUN_03,
+	"res://assets/sprites/lickshot/airborne/01_df.png": LS_AIR_01,
+	"res://assets/sprites/lickshot/airborne/02_df.png": LS_AIR_02,
+	"res://assets/sprites/lickshot/airborne/03_df.png": LS_AIR_03,
+	"res://assets/sprites/lickshot/airborne/04_df.png": LS_AIR_04,
+	"res://assets/sprites/lickshot/airborne/05_df.png": LS_AIR_05,
+	"res://assets/sprites/lickshot/airborne/06_df.png": LS_AIR_06,
+	"res://assets/sprites/lickshot/ground/01_df.png": LS_GROUND_01,
+	"res://assets/sprites/lickshot/ground/02_df.png": LS_GROUND_02,
+	"res://assets/sprites/lickshot/ground/03_df.png": LS_GROUND_03,
+	"res://assets/sprites/lickshot/ground/04_df.png": LS_GROUND_04,
 	"res://assets/sprites/lickshot/high_kick.png": LS_HIGH_KICK,
 	"res://assets/sprites/lickshot/sonic_clap_windup.png": LS_SONIC_WINDUP,
 	"res://assets/sprites/lickshot/sonic_clap_impact.png": LS_SONIC_IMPACT,
-	"res://assets/sprites/lickshot/celebration.png": LS_CELEBRATION,
+	"res://assets/sprites/lickshot/celebration_df.png": LS_CELEBRATION,
 	# PART XVIII P3: the staged reactions are preloads too, and this map is what the suite's
 	# "every L!ckshot frame is statically preloaded" check reads.
-	"res://assets/sprites/lickshot/hitstun_recoil.png": LS_HIT_RECOIL,
-	"res://assets/sprites/lickshot/hit_dizzy.png": LS_HIT_DIZZY,
+	"res://assets/sprites/lickshot/hitstun_recoil_df.png": LS_HIT_RECOIL,
+	"res://assets/sprites/lickshot/hit_dizzy_df.png": LS_HIT_DIZZY,
 }
 
 ## Measured alpha-bottom rows as a fraction of the canvas height. Only grounded drawings are

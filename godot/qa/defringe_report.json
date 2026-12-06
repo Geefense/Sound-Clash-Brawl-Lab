@@ -1,0 +1,572 @@
+{
+	"res://assets/sprites/feedback/aligned/01_idle.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/aligned/01_idle_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 1.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 4498.0
+	},
+	"res://assets/sprites/feedback/aligned/04_inverted_c.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/aligned/04_inverted_c_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 2.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 7153.0
+	},
+	"res://assets/sprites/feedback/aligned/06_rear_salute.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/aligned/06_rear_salute_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 2.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 6423.0
+	},
+	"res://assets/sprites/feedback/aligned/14_followthrough.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/aligned/14_followthrough_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 2.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 7661.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/lightah/03.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-15/lightah/03_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 1.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 10402.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/lightah/04.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-15/lightah/04_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 1.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 10585.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/01.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/01_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 5.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 9414.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/02.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/02_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 3.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 9302.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/05.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/05_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 3.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 9526.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/skank/01.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-15/skank/01_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 5.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 7329.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/skank/03.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-15/skank/03_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 18.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 7373.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/skank/04.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-15/skank/04_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 5.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 7633.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/skank/05.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-15/skank/05_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 18.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 8461.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/05.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-15/sparta-kick/05_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 2.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 7875.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-18/01_double-palm-shove.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-18/01_double-palm-shove_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 1661.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 5777.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-18/02_lean-back-groove.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-18/02_lean-back-groove_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 1135.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 5621.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-18/03_open-palm-slap.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-18/03_open-palm-slap_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 11.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 4867.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-18/04_clarks-kick.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-18/04_clarks-kick_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 1000.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 4882.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-18/05_sky-fist.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-18/05_sky-fist_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 27.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 4685.0
+	},
+	"res://assets/sprites/feedback/selected-frames-2026-11-18/06_hand-reach.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/selected-frames-2026-11-18/06_hand-reach_df.png",
+		"fringe_after": 0.0,
+		"fringe_before": 1129.0,
+		"idempotent": true,
+		"interior_diff": 0.0,
+		"ok": true,
+		"written": 4725.0
+	},
+	"res://assets/sprites/feedback/walk-four-keys/poses/01_contact_a.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/walk-four-keys/poses/01_contact_a_df.png",
+		"fringe_after": 0,
+		"fringe_before": 5,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3543
+	},
+	"res://assets/sprites/feedback/walk-four-keys/poses/02_pass_a.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/walk-four-keys/poses/02_pass_a_df.png",
+		"fringe_after": 0,
+		"fringe_before": 1,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3153
+	},
+	"res://assets/sprites/feedback/walk-four-keys/poses/04_pass_b.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/feedback/walk-four-keys/poses/04_pass_b_df.png",
+		"fringe_after": 0,
+		"fringe_before": 1,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 2757
+	},
+	"res://assets/sprites/legacy_feedback/walk_01_contact_a.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/legacy_feedback/walk_01_contact_a_df.png",
+		"fringe_after": 0,
+		"fringe_before": 9,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3543
+	},
+	"res://assets/sprites/legacy_feedback/walk_02_pass_a.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/legacy_feedback/walk_02_pass_a_df.png",
+		"fringe_after": 0,
+		"fringe_before": 4,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3153
+	},
+	"res://assets/sprites/legacy_feedback/walk_03_contact_b.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/legacy_feedback/walk_03_contact_b_df.png",
+		"fringe_after": 0,
+		"fringe_before": 1,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3507
+	},
+	"res://assets/sprites/legacy_feedback/walk_04_pass_b.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/legacy_feedback/walk_04_pass_b_df.png",
+		"fringe_after": 0,
+		"fringe_before": 8,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 2757
+	},
+	"res://assets/sprites/lickshot/airborne/01.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/airborne/01_df.png",
+		"fringe_after": 0,
+		"fringe_before": 2,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3021
+	},
+	"res://assets/sprites/lickshot/airborne/02.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/airborne/02_df.png",
+		"fringe_after": 0,
+		"fringe_before": 351,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3926
+	},
+	"res://assets/sprites/lickshot/airborne/03.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/airborne/03_df.png",
+		"fringe_after": 0,
+		"fringe_before": 294,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3507
+	},
+	"res://assets/sprites/lickshot/airborne/04.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/airborne/04_df.png",
+		"fringe_after": 0,
+		"fringe_before": 328,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3260
+	},
+	"res://assets/sprites/lickshot/airborne/05.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/airborne/05_df.png",
+		"fringe_after": 0,
+		"fringe_before": 269,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 2766
+	},
+	"res://assets/sprites/lickshot/airborne/06.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/airborne/06_df.png",
+		"fringe_after": 0,
+		"fringe_before": 281,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3176
+	},
+	"res://assets/sprites/lickshot/celebration.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/celebration_df.png",
+		"fringe_after": 0,
+		"fringe_before": 1,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3584
+	},
+	"res://assets/sprites/lickshot/ground/01.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/ground/01_df.png",
+		"fringe_after": 0,
+		"fringe_before": 142,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 1702
+	},
+	"res://assets/sprites/lickshot/ground/02.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/ground/02_df.png",
+		"fringe_after": 0,
+		"fringe_before": 144,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 1701
+	},
+	"res://assets/sprites/lickshot/ground/03.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/ground/03_df.png",
+		"fringe_after": 0,
+		"fringe_before": 115,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 1461
+	},
+	"res://assets/sprites/lickshot/ground/04.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/ground/04_df.png",
+		"fringe_after": 0,
+		"fringe_before": 112,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 1457
+	},
+	"res://assets/sprites/lickshot/hit_dizzy.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/hit_dizzy_df.png",
+		"fringe_after": 0,
+		"fringe_before": 394,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3375
+	},
+	"res://assets/sprites/lickshot/hitstun/01.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/hitstun/01_df.png",
+		"fringe_after": 0,
+		"fringe_before": 330,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3667
+	},
+	"res://assets/sprites/lickshot/hitstun/02.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/hitstun/02_df.png",
+		"fringe_after": 0,
+		"fringe_before": 378,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 4037
+	},
+	"res://assets/sprites/lickshot/hitstun/03.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/hitstun/03_df.png",
+		"fringe_after": 0,
+		"fringe_before": 322,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3835
+	},
+	"res://assets/sprites/lickshot/hitstun_recoil.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/hitstun_recoil_df.png",
+		"fringe_after": 0,
+		"fringe_before": 1,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3829
+	},
+	"res://assets/sprites/lickshot/idle.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/idle_df.png",
+		"fringe_after": 0,
+		"fringe_before": 1,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 5290
+	},
+	"res://assets/sprites/lickshot/idle_celebration_stance.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/idle_celebration_stance_df.png",
+		"fringe_after": 0,
+		"fringe_before": 1,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3786
+	},
+	"res://assets/sprites/lickshot/jab.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/jab_df.png",
+		"fringe_after": 0,
+		"fringe_before": 7,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3140
+	},
+	"res://assets/sprites/lickshot/skank/01.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/skank/01_df.png",
+		"fringe_after": 0,
+		"fringe_before": 350,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3438
+	},
+	"res://assets/sprites/lickshot/skank/02.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/skank/02_df.png",
+		"fringe_after": 0,
+		"fringe_before": 368,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3233
+	},
+	"res://assets/sprites/lickshot/skank/03.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/skank/03_df.png",
+		"fringe_after": 0,
+		"fringe_before": 398,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 4129
+	},
+	"res://assets/sprites/lickshot/skank/04.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/skank/04_df.png",
+		"fringe_after": 0,
+		"fringe_before": 371,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3349
+	},
+	"res://assets/sprites/lickshot/skank/05.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/skank/05_df.png",
+		"fringe_after": 0,
+		"fringe_before": 378,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3366
+	},
+	"res://assets/sprites/lickshot/skank/06.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/skank/06_df.png",
+		"fringe_after": 0,
+		"fringe_before": 396,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3266
+	},
+	"res://assets/sprites/lickshot/skank/07.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/skank/07_df.png",
+		"fringe_after": 0,
+		"fringe_before": 340,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 2926
+	},
+	"res://assets/sprites/lickshot/skank/08.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/skank/08_df.png",
+		"fringe_after": 0,
+		"fringe_before": 407,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3385
+	},
+	"res://assets/sprites/lickshot/upper_box.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/upper_box_df.png",
+		"fringe_after": 0,
+		"fringe_before": 1,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3531
+	},
+	"res://assets/sprites/lickshot/walk/03.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/walk/03_df.png",
+		"fringe_after": 0,
+		"fringe_before": 1,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3681
+	},
+	"res://assets/sprites/lickshot/walk/04.png": {
+		"alpha_identical": true,
+		"copy": "res://assets/sprites/lickshot/walk/04_df.png",
+		"fringe_after": 0,
+		"fringe_before": 3,
+		"idempotent": true,
+		"interior_diff": 0,
+		"ok": true,
+		"written": 3045
+	}
+}

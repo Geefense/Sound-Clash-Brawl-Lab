@@ -102,10 +102,10 @@ const RANGES := {
 
 const TEX := {
 	"idle_01.png": preload("res://assets/sprites/legacy_feedback/idle_01.png"),
-	"walk_01_contact_a.png": preload("res://assets/sprites/legacy_feedback/walk_01_contact_a.png"),
-	"walk_02_pass_a.png": preload("res://assets/sprites/legacy_feedback/walk_02_pass_a.png"),
-	"walk_03_contact_b.png": preload("res://assets/sprites/legacy_feedback/walk_03_contact_b.png"),
-	"walk_04_pass_b.png": preload("res://assets/sprites/legacy_feedback/walk_04_pass_b.png"),
+	"walk_01_contact_a.png": preload("res://assets/sprites/legacy_feedback/walk_01_contact_a_df.png"),
+	"walk_02_pass_a.png": preload("res://assets/sprites/legacy_feedback/walk_02_pass_a_df.png"),
+	"walk_03_contact_b.png": preload("res://assets/sprites/legacy_feedback/walk_03_contact_b_df.png"),
+	"walk_04_pass_b.png": preload("res://assets/sprites/legacy_feedback/walk_04_pass_b_df.png"),
 	"move_guard_block.png": preload("res://assets/sprites/legacy_feedback/move_guard_block.png"),
 	"move_guard_crouch.png": preload("res://assets/sprites/legacy_feedback/move_guard_crouch.png"),
 	"move_hit_gut_punch.png": preload("res://assets/sprites/legacy_feedback/move_hit_gut_punch.png"),

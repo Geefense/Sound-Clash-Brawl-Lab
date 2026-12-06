@@ -133,58 +133,58 @@ const FIGHTERS := {
 			# alpha-cropped with an 8 px margin and scaled onto his 512 px / 1.557 m standing basis,
 			# so the body is the same size as every other frame and the drawing's height falls where
 			# it falls. `idle.png` still backs `jump` and `crouch` and is untouched.
-			&"idle": ["res://assets/sprites/lickshot/idle_celebration_stance.png"],
+			&"idle": ["res://assets/sprites/lickshot/idle_celebration_stance_df.png"],
 			&"walk": [
 				"res://assets/sprites/lickshot/walk/01.png",
 				"res://assets/sprites/lickshot/walk/02.png",
-				"res://assets/sprites/lickshot/walk/03.png",
-				"res://assets/sprites/lickshot/walk/04.png",
+				"res://assets/sprites/lickshot/walk/03_df.png",
+				"res://assets/sprites/lickshot/walk/04_df.png",
 			],
-			&"jump": ["res://assets/sprites/lickshot/idle.png"],
-			&"crouch": ["res://assets/sprites/lickshot/idle.png"],
+			&"jump": ["res://assets/sprites/lickshot/idle_df.png"],
+			&"crouch": ["res://assets/sprites/lickshot/idle_df.png"],
 			# One drawn guard pose covers entry, the held brace and the release.
 			&"block": ["res://assets/sprites/lickshot/guard_stance.png"],
 			&"guard_entry": ["res://assets/sprites/lickshot/guard_stance.png"],
 			&"guard_recovery": ["res://assets/sprites/lickshot/guard_stance.png"],
 			# T = the full 8-pose lean-back / skank groove, one pose per beat of the taunt.
 			&"skank": [
-				"res://assets/sprites/lickshot/skank/01.png",
-				"res://assets/sprites/lickshot/skank/02.png",
-				"res://assets/sprites/lickshot/skank/03.png",
-				"res://assets/sprites/lickshot/skank/04.png",
-				"res://assets/sprites/lickshot/skank/05.png",
-				"res://assets/sprites/lickshot/skank/06.png",
-				"res://assets/sprites/lickshot/skank/07.png",
-				"res://assets/sprites/lickshot/skank/08.png",
+				"res://assets/sprites/lickshot/skank/01_df.png",
+				"res://assets/sprites/lickshot/skank/02_df.png",
+				"res://assets/sprites/lickshot/skank/03_df.png",
+				"res://assets/sprites/lickshot/skank/04_df.png",
+				"res://assets/sprites/lickshot/skank/05_df.png",
+				"res://assets/sprites/lickshot/skank/06_df.png",
+				"res://assets/sprites/lickshot/skank/07_df.png",
+				"res://assets/sprites/lickshot/skank/08_df.png",
 			],
-			&"jab": ["res://assets/sprites/lickshot/jab.png"],
-			&"upper_box": ["res://assets/sprites/lickshot/upper_box.png"],
+			&"jab": ["res://assets/sprites/lickshot/jab_df.png"],
+			&"upper_box": ["res://assets/sprites/lickshot/upper_box_df.png"],
 			# Standing recoil snap (top row of the 3 x 4 sheet).
 			&"hitstun": [
-				"res://assets/sprites/lickshot/hitstun/01.png",
-				"res://assets/sprites/lickshot/hitstun/02.png",
-				"res://assets/sprites/lickshot/hitstun/03.png",
+				"res://assets/sprites/lickshot/hitstun/01_df.png",
+				"res://assets/sprites/lickshot/hitstun/02_df.png",
+				"res://assets/sprites/lickshot/hitstun/03_df.png",
 			],
 			# C-recoil launch, then the sheet's airborne poses.
 			&"launched": [
-				"res://assets/sprites/lickshot/airborne/01.png",
-				"res://assets/sprites/lickshot/airborne/02.png",
-				"res://assets/sprites/lickshot/airborne/03.png",
+				"res://assets/sprites/lickshot/airborne/01_df.png",
+				"res://assets/sprites/lickshot/airborne/02_df.png",
+				"res://assets/sprites/lickshot/airborne/03_df.png",
 			],
 			&"tumble": [
-				"res://assets/sprites/lickshot/airborne/03.png",
-				"res://assets/sprites/lickshot/airborne/04.png",
-				"res://assets/sprites/lickshot/airborne/05.png",
-				"res://assets/sprites/lickshot/airborne/06.png",
+				"res://assets/sprites/lickshot/airborne/03_df.png",
+				"res://assets/sprites/lickshot/airborne/04_df.png",
+				"res://assets/sprites/lickshot/airborne/05_df.png",
+				"res://assets/sprites/lickshot/airborne/06_df.png",
 			],
 			# Bottom row of the sheet: seated into sprawled, then the face-down frames.
 			&"knockdown": [
-				"res://assets/sprites/lickshot/ground/01.png",
-				"res://assets/sprites/lickshot/ground/02.png",
+				"res://assets/sprites/lickshot/ground/01_df.png",
+				"res://assets/sprites/lickshot/ground/02_df.png",
 			],
 			&"ko": [
-				"res://assets/sprites/lickshot/ground/03.png",
-				"res://assets/sprites/lickshot/ground/04.png",
+				"res://assets/sprites/lickshot/ground/03_df.png",
+				"res://assets/sprites/lickshot/ground/04_df.png",
 			],
 			# K = BOX is the Sonic Clap: arms spread wide, then the oversized hands meet with a
 			# golden shockwave. L = TUMP is the extended high left kick.
@@ -193,7 +193,7 @@ const FIGHTERS := {
 			&"sonic_clap_impact": ["res://assets/sprites/lickshot/sonic_clap_impact.png"],
 			# Collar grab (U) and the round-win / Hype Surge celebration share the wide-open
 			# arms pose with the mic in the cargo pocket.
-			&"celebration": ["res://assets/sprites/lickshot/celebration.png"],
+			&"celebration": ["res://assets/sprites/lickshot/celebration_df.png"],
 		},
 		"anim_offset": {
 			# offset = frame centre − (stance centre x, sole row), with the sole lifted to y 592:

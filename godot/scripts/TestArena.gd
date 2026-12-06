@@ -500,6 +500,16 @@ var _qa_auto := ""
 ## `&qa_wait=1`: `&qa_auto` holds until the page sets `window.SC_GO = 1` and resets the round
 ## then, so a browser capture starts on cue. Inert without `&qa_auto`.
 var _qa_wait := false
+## PART XXIX (2026-12-06) — `&landing_cap=1`: a tick may never push a body more than
+## `LANDING_RESOLVE_SPEED` (the capped landing resolve's own speed) through the push separation.
+## OFF is the shipped build: with no flag the half-split writes the same two numbers it always
+## has, tick for tick. Experiment only — it changes where a landing shove ends up, never the
+## jump arc, the pass height, `BODY_GAP`, the camera or a move.
+var _landing_cap := false
+## Landing probe recorder (`tools/landing_probe.gd`). Empty and untouched in play: only a QA tool
+## turns it on, and nothing shipped sets it.
+var landing_debug_on := false
+var landing_debug: Array = []
 ## PART XXVI (2026-12-06) — `&airswing=1`: the preview air mic swing and its per-tick trace
 ## node. Off is the shipped build: no node, no armed volume, no extra per-tick work. `&aw_start`,
 ## `&aw_active` and `&aw_rect=w,h,x,y` are its test knobs.
@@ -697,6 +707,7 @@ func _ready() -> void:
 	_qa_trace = should_trace_staging(query)
 	_qa_auto = parse_auto_drive(query)
 	_qa_wait = should_wait_for_go(query) and _qa_auto != ""
+	_landing_cap = should_cap_landing(query)
 	_qa_tune = should_show_tune(query)
 	_tune_spec = parse_tune_spec(query)
 	_lidle = query_value(query, "lidle")
@@ -1132,6 +1143,20 @@ func _separate_fighters() -> void:
 			x2 = minf(x1 + BODY_GAP, BaseFighter.STAGE_RIGHT)
 		elif x2 >= BaseFighter.STAGE_RIGHT - 0.5:
 			x1 = maxf(x2 - BODY_GAP, BaseFighter.STAGE_LEFT)
+	# PART XXIX (2026-12-06) — `&landing_cap=1`: the half-split above can hand a body a whole
+	# frame's worth of correction at once (17.9 px in one tick on a landing). Capping each body's
+	# travel at `LANDING_RESOLVE_SPEED` spreads the same correction over the next few ticks and
+	# never changes where it ends up. Without the flag this block does not run.
+	if _landing_cap:
+		var cap := LANDING_RESOLVE_SPEED * get_physics_process_delta_time()
+		x1 = move_toward(pos1.x, x1, cap)
+		x2 = move_toward(pos2.x, x2, cap)
+	_record_landing_debug("split", pos1.x, pos2.x, x1, x2, {
+		"gap_in": snappedf(absf(distance), 0.001),
+		"half": snappedf(half, 0.001),
+		"dir": dir,
+		"capped": _landing_cap,
+	})
 	if is_equal_approx(x1, pos1.x) and is_equal_approx(x2, pos2.x):
 		return
 	pos1.x = x1
@@ -1182,11 +1207,25 @@ func _resolve_landing_overlap() -> bool:
 	var side := 1.0 if lander.global_position.x >= other.global_position.x else -1.0
 	var target := clampf(other.global_position.x + side * BODY_GAP,
 		BaseFighter.STAGE_LEFT, BaseFighter.STAGE_RIGHT)
+	var lander_x_before := lander.global_position.x
+	var other_x_before := other.global_position.x
 	lander.global_position.x = move_toward(lander.global_position.x, target, cap)
+	var other_target := 0.0
 	if absf(lander.global_position.x - other.global_position.x) < BODY_GAP - 0.5:
-		var other_target := clampf(lander.global_position.x - side * BODY_GAP,
+		other_target = clampf(lander.global_position.x - side * BODY_GAP,
 			BaseFighter.STAGE_LEFT, BaseFighter.STAGE_RIGHT)
 		other.global_position.x = move_toward(other.global_position.x, other_target, cap)
+	# PART XXIX: name the side choice, because it is the lander's position on the first IDLE tick
+	# — not his approach direction and not his momentum.
+	_record_landing_debug("resolve", lander_x_before, other_x_before,
+		lander.global_position.x, other.global_position.x, {
+			"lander": "p1" if lander == p1 else "p2",
+			"side": side,
+			"target": snappedf(target, 0.001),
+			"other_target": snappedf(other_target, 0.001),
+			"lander_before": snappedf(lander_x_before, 0.001),
+			"other_before": snappedf(other_x_before, 0.001),
+		})
 	return true
 
 
@@ -2586,6 +2625,47 @@ static func parse_auto_drive(search_query: String) -> String:
 ## and starts driving, so a browser capture is not racing a 30 s replay.
 static func should_wait_for_go(search_query: String) -> bool:
 	return query_value(search_query, "qa_wait") == "1"
+
+
+## PART XXIX: `&landing_cap=1` — cap a single tick's push separation at `LANDING_RESOLVE_SPEED`.
+## Exact value only, so a stray parameter cannot slow the shipped shove down.
+static func should_cap_landing(search_query: String) -> bool:
+	return query_value(search_query, "landing_cap") == "1"
+
+
+## PART XXIX: QA tools set this directly; the URL flag above is the browser's way in.
+func qa_set_landing_cap(on: bool) -> void:
+	_landing_cap = on
+
+
+## PART XXIX: on/off and the debug rows, for a probe that wants to know what it asked for.
+func qa_landing_cap_state() -> bool:
+	return _landing_cap
+
+
+## PART XXIX: one row per push the arena actually applied, so a probe can name the branch that
+## moved a body instead of inferring it from positions. `x1p`/`x2p` are where the bodies stood
+## after their own `move_and_slide()`, `x1n`/`x2n` where the separation left them.
+func _record_landing_debug(branch: String, x1p: float, x2p: float, x1n: float, x2n: float,
+		extra: Dictionary = {}) -> void:
+	if not landing_debug_on:
+		return
+	var row := {
+		"frame": Engine.get_physics_frames(),
+		"branch": branch,
+		"x1p": snappedf(x1p, 0.001),
+		"x2p": snappedf(x2p, 0.001),
+		"x1n": snappedf(x1n, 0.001),
+		"x2n": snappedf(x2n, 0.001),
+		"gap_p": snappedf(absf(x2p - x1p), 0.001),
+		"gap_n": snappedf(absf(x2n - x1n), 0.001),
+		"move1": snappedf(x1n - x1p, 0.001),
+		"move2": snappedf(x2n - x2p, 0.001),
+	}
+	for key in extra:
+		row[key] = extra[key]
+	if landing_debug.size() < 20000:
+		landing_debug.append(row)
 
 
 ## PART XXVII: `&qa_park=left|mid|right|<px>` — where L!ckshot stands for a capture. `0` is

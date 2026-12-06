@@ -1,0 +1,803 @@
+{
+  "build": "PART XXIX A2 painted-plate parallax prototype",
+  "checks": [
+    {
+      "check": "default off: strength is 0.0",
+      "detail": "strength 0.000",
+      "ok": true
+    },
+    {
+      "check": "default off: shipped StandardMaterial3D",
+      "detail": "StandardMaterial3D",
+      "ok": true
+    },
+    {
+      "check": "default off: quad is not overscanned",
+      "detail": "fill ratio 1.000000",
+      "ok": true
+    },
+    {
+      "check": "shader declares `plate`",
+      "detail": "[\"plate\", \"camera_x\", \"shift_uv\", \"row_horizon\", \"row_ground\", \"tier_mid\", \"feather_rows\"]",
+      "ok": true
+    },
+    {
+      "check": "shader declares `camera_x`",
+      "detail": "[\"plate\", \"camera_x\", \"shift_uv\", \"row_horizon\", \"row_ground\", \"tier_mid\", \"feather_rows\"]",
+      "ok": true
+    },
+    {
+      "check": "shader declares `shift_uv`",
+      "detail": "[\"plate\", \"camera_x\", \"shift_uv\", \"row_horizon\", \"row_ground\", \"tier_mid\", \"feather_rows\"]",
+      "ok": true
+    },
+    {
+      "check": "shader declares `row_horizon`",
+      "detail": "[\"plate\", \"camera_x\", \"shift_uv\", \"row_horizon\", \"row_ground\", \"tier_mid\", \"feather_rows\"]",
+      "ok": true
+    },
+    {
+      "check": "shader declares `row_ground`",
+      "detail": "[\"plate\", \"camera_x\", \"shift_uv\", \"row_horizon\", \"row_ground\", \"tier_mid\", \"feather_rows\"]",
+      "ok": true
+    },
+    {
+      "check": "shader declares `tier_mid`",
+      "detail": "[\"plate\", \"camera_x\", \"shift_uv\", \"row_horizon\", \"row_ground\", \"tier_mid\", \"feather_rows\"]",
+      "ok": true
+    },
+    {
+      "check": "shader declares `feather_rows`",
+      "detail": "[\"plate\", \"camera_x\", \"shift_uv\", \"row_horizon\", \"row_ground\", \"tier_mid\", \"feather_rows\"]",
+      "ok": true
+    },
+    {
+      "check": "2.0 px/m: ShaderMaterial bound",
+      "detail": "ShaderMaterial",
+      "ok": true
+    },
+    {
+      "check": "2.0 px/m: uniforms actually carry the plate and the strength",
+      "detail": "shift_uv 0.001198, plate bound",
+      "ok": true
+    },
+    {
+      "check": "2.0 px/m: overscan covers the widest tier at every camera X",
+      "detail": "smallest margin-shift 2.04 px",
+      "ok": true
+    },
+    {
+      "check": "2.0 px/m: sampled UV stays inside the painting",
+      "detail": "headroom 0.00115 uv (1.91 px)",
+      "ok": true
+    },
+    {
+      "check": "2.0 px/m: plate still fills the frame (no letterbox)",
+      "detail": "fill ratio 1.012186",
+      "ok": true
+    },
+    {
+      "check": "2.0 px/m: painted ground line pinned",
+      "detail": "drift -0.000000 m",
+      "ok": true
+    },
+    {
+      "check": "4.0 px/m: ShaderMaterial bound",
+      "detail": "ShaderMaterial",
+      "ok": true
+    },
+    {
+      "check": "4.0 px/m: uniforms actually carry the plate and the strength",
+      "detail": "shift_uv 0.002395, plate bound",
+      "ok": true
+    },
+    {
+      "check": "4.0 px/m: overscan covers the widest tier at every camera X",
+      "detail": "smallest margin-shift 4.07 px",
+      "ok": true
+    },
+    {
+      "check": "4.0 px/m: sampled UV stays inside the painting",
+      "detail": "headroom 0.00215 uv (3.59 px)",
+      "ok": true
+    },
+    {
+      "check": "4.0 px/m: plate still fills the frame (no letterbox)",
+      "detail": "fill ratio 1.024371",
+      "ok": true
+    },
+    {
+      "check": "4.0 px/m: painted ground line pinned",
+      "detail": "drift -0.000000 m",
+      "ok": true
+    },
+    {
+      "check": "6.0 px/m: ShaderMaterial bound",
+      "detail": "ShaderMaterial",
+      "ok": true
+    },
+    {
+      "check": "6.0 px/m: uniforms actually carry the plate and the strength",
+      "detail": "shift_uv 0.003593, plate bound",
+      "ok": true
+    },
+    {
+      "check": "6.0 px/m: overscan covers the widest tier at every camera X",
+      "detail": "smallest margin-shift 6.11 px",
+      "ok": true
+    },
+    {
+      "check": "6.0 px/m: sampled UV stays inside the painting",
+      "detail": "headroom 0.00301 uv (5.03 px)",
+      "ok": true
+    },
+    {
+      "check": "6.0 px/m: plate still fills the frame (no letterbox)",
+      "detail": "fill ratio 1.036557",
+      "ok": true
+    },
+    {
+      "check": "6.0 px/m: painted ground line pinned",
+      "detail": "drift -0.000000 m",
+      "ok": true
+    },
+    {
+      "check": "off again: quad scale restored",
+      "detail": "10.6912 vs 10.6912",
+      "ok": true
+    },
+    {
+      "check": "off again: material restored to StandardMaterial3D",
+      "detail": "StandardMaterial3D",
+      "ok": true
+    }
+  ],
+  "default_off": {
+    "frame_fill_ratio": 1.0,
+    "ground_row_of_plane": 0.6854,
+    "ground_row_world_y": -0.6521,
+    "material": "StandardMaterial3D",
+    "quad_scale": [
+      18.9737,
+      10.6912
+    ],
+    "quad_y": 1.33,
+    "strength": 0.0
+  },
+  "failures": [],
+  "flag": "&parallax=<px> (default off; 1 = 2.0 px per metre)",
+  "passed": true,
+  "plate": "res://assets/stages/stage_night_wide.png",
+  "prototype": [
+    {
+      "edge_headroom_uv": 0.001145,
+      "frame_fill_ratio": 1.012186,
+      "ground_row_drift_vs_shipped": 0.0,
+      "ground_row_world_y": -0.6521,
+      "material": "ShaderMaterial",
+      "overscan_scale": 1.01219,
+      "px_per_m": 2.0,
+      "quad_scale": [
+        19.2049,
+        10.8215
+      ],
+      "samples": [
+        {
+          "camera_x": -4.07,
+          "edge_headroom_uv": 0.001145,
+          "margin_px": 10.18,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 4.07,
+              "shift_uv": 0.002437,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 8.14,
+              "shift_uv": 0.004874,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 8.14
+        },
+        {
+          "camera_x": -2.0,
+          "edge_headroom_uv": 0.003624,
+          "margin_px": 10.18,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 2.0,
+              "shift_uv": 0.001198,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 4.0,
+              "shift_uv": 0.002395,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 4.0
+        },
+        {
+          "camera_x": 0.0,
+          "edge_headroom_uv": 0.006019,
+          "margin_px": 10.18,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 0.0
+        },
+        {
+          "camera_x": 2.0,
+          "edge_headroom_uv": 0.003624,
+          "margin_px": 10.18,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 2.0,
+              "shift_uv": 0.001198,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 4.0,
+              "shift_uv": 0.002395,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 4.0
+        },
+        {
+          "camera_x": 4.07,
+          "edge_headroom_uv": 0.001145,
+          "margin_px": 10.18,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 4.07,
+              "shift_uv": 0.002437,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 8.14,
+              "shift_uv": 0.004874,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 8.14
+        }
+      ],
+      "smallest_margin_minus_shift_px": 2.04,
+      "widest_shift_px_at_wall": 8.14
+    },
+    {
+      "edge_headroom_uv": 0.002147,
+      "frame_fill_ratio": 1.024371,
+      "ground_row_drift_vs_shipped": 0.0,
+      "ground_row_world_y": -0.6521,
+      "material": "ShaderMaterial",
+      "overscan_scale": 1.02437,
+      "px_per_m": 4.0,
+      "quad_scale": [
+        19.4361,
+        10.9517
+      ],
+      "samples": [
+        {
+          "camera_x": -4.07,
+          "edge_headroom_uv": 0.002147,
+          "margin_px": 20.35,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 8.14,
+              "shift_uv": 0.004874,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 16.28,
+              "shift_uv": 0.009749,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 16.28
+        },
+        {
+          "camera_x": -2.0,
+          "edge_headroom_uv": 0.007105,
+          "margin_px": 20.35,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 4.0,
+              "shift_uv": 0.002395,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 8.0,
+              "shift_uv": 0.00479,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 8.0
+        },
+        {
+          "camera_x": 0.0,
+          "edge_headroom_uv": 0.011896,
+          "margin_px": 20.35,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 0.0
+        },
+        {
+          "camera_x": 2.0,
+          "edge_headroom_uv": 0.007105,
+          "margin_px": 20.35,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 4.0,
+              "shift_uv": 0.002395,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 8.0,
+              "shift_uv": 0.00479,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 8.0
+        },
+        {
+          "camera_x": 4.07,
+          "edge_headroom_uv": 0.002147,
+          "margin_px": 20.35,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 8.14,
+              "shift_uv": 0.004874,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 16.28,
+              "shift_uv": 0.009749,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 16.28
+        }
+      ],
+      "smallest_margin_minus_shift_px": 4.07,
+      "widest_shift_px_at_wall": 16.28
+    },
+    {
+      "edge_headroom_uv": 0.003011,
+      "frame_fill_ratio": 1.036557,
+      "ground_row_drift_vs_shipped": 0.0,
+      "ground_row_world_y": -0.6521,
+      "material": "ShaderMaterial",
+      "overscan_scale": 1.03656,
+      "px_per_m": 6.0,
+      "quad_scale": [
+        19.6673,
+        11.082
+      ],
+      "samples": [
+        {
+          "camera_x": -4.07,
+          "edge_headroom_uv": 0.003011,
+          "margin_px": 30.53,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 12.21,
+              "shift_uv": 0.007311,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 24.42,
+              "shift_uv": 0.014623,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 24.42
+        },
+        {
+          "camera_x": -2.0,
+          "edge_headroom_uv": 0.010448,
+          "margin_px": 30.53,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 6.0,
+              "shift_uv": 0.003593,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 12.0,
+              "shift_uv": 0.007186,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 12.0
+        },
+        {
+          "camera_x": 0.0,
+          "edge_headroom_uv": 0.017634,
+          "margin_px": 30.53,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 0.0
+        },
+        {
+          "camera_x": 2.0,
+          "edge_headroom_uv": 0.010448,
+          "margin_px": 30.53,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 6.0,
+              "shift_uv": 0.003593,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 12.0,
+              "shift_uv": 0.007186,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 12.0
+        },
+        {
+          "camera_x": 4.07,
+          "edge_headroom_uv": 0.003011,
+          "margin_px": 30.53,
+          "tiers": [
+            {
+              "name": "far: sky, palms, water",
+              "rows": [
+                0.0,
+                0.576
+              ],
+              "shift_px_at_camera_x": 0.0,
+              "shift_uv": 0.0,
+              "weight": 0.0
+            },
+            {
+              "name": "mid: sea strip, cabinets, booth",
+              "rows": [
+                0.576,
+                0.6854
+              ],
+              "shift_px_at_camera_x": 12.21,
+              "shift_uv": 0.007311,
+              "weight": 0.5
+            },
+            {
+              "name": "near: sand",
+              "rows": [
+                0.6854,
+                1.0
+              ],
+              "shift_px_at_camera_x": 24.42,
+              "shift_uv": 0.014623,
+              "weight": 1.0
+            }
+          ],
+          "widest_shift_px": 24.42
+        }
+      ],
+      "smallest_margin_minus_shift_px": 6.11,
+      "widest_shift_px_at_wall": 24.42
+    }
+  ],
+  "shader_uniforms": [
+    "plate",
+    "camera_x",
+    "shift_uv",
+    "row_horizon",
+    "row_ground",
+    "tier_mid",
+    "feather_rows"
+  ]
+}

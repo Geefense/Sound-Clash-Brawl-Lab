@@ -96,6 +96,7 @@ const BURST_SCRIPT := preload("res://scripts/stages/MusicNoteBurst.gd")
 const CONTACT_SHADOW := preload("res://assets/shaders/contact_shadow.gdshader")
 const SKY_SHADER := preload("res://assets/shaders/sky_gradient.gdshader")
 const SUN_SHADER := preload("res://assets/shaders/sun_disc.gdshader")
+const PARALLAX_SHADER := preload("res://assets/shaders/night_plate_parallax.gdshader")
 
 ## PART M: the three illustrated beach backdrops, swapped with the time-of-day preset. They
 ## are mounted on the ONE big quad that used to carry the gradient (`SkyBackdrop`), so the
@@ -403,6 +404,20 @@ var _night_painted_plate: MeshInstance3D = null
 var _night_painted_mat: StandardMaterial3D = null
 var _night_painted_texture: Texture2D = null
 var _night_painted_rows := Vector2.ZERO
+## PART XXIX A2 (2026-12-06): the painted-plate parallax PROTOTYPE. Painted px of horizontal
+## shift per metre of camera travel at tier weight 1; 0.0 is the shipped, flat paste. Set from
+## `&parallax=<px>` (default OFF) or by `set_parallax_strength()` for the headless check.
+const PARALLAX_DEFAULT_PX_PER_M := 2.0
+const PARALLAX_MAX_PX_PER_M := 6.0
+## The sea-and-cabinet strip moves this share of the near tier.
+const PARALLAX_TIER_MID := 0.5
+## The camera's real travel: `Camera3D` clamps at ±4.07 m around the stage centre.
+const PARALLAX_CAMERA_TRAVEL_M := 4.07
+## Overscan safety on the widest band shift, so a sampling edge can never reach the border.
+const PARALLAX_SAFETY := 1.25
+var parallax_px_per_m: float = 0.0
+var _parallax_flag_read := false
+var _night_painted_shader_mat: ShaderMaterial = null
 var _phase_index: int = 0
 var _phase_now: Dictionary = {}
 var _phase_from: Dictionary = {}
@@ -1492,6 +1507,7 @@ func set_night_plate_wide(wide: bool) -> bool:
 		_night_painted_plate.queue_free()
 		_night_painted_plate = null
 		_night_painted_mat = null
+		_night_painted_shader_mat = null
 		_night_painted_texture = null
 	if night_painted_on:
 		_ensure_night_painted_plate()
@@ -1521,6 +1537,158 @@ func night_painted_plate_aabb() -> AABB:
 	return _night_painted_plate.global_transform * _night_painted_plate.get_aabb()
 
 
+# =========================================================================
+# PART XXIX A2 (2026-12-06): `&parallax=<px>` — painted-plate parallax PROTOTYPE (default OFF)
+# =========================================================================
+## The owner's WIDE painting is one flat image, so a camera pan cannot parallax by itself. This
+## prototype keeps the art byte-identical and shifts three horizontal tiers of it against each
+## other by the followed camera's travel (`night_plate_parallax.gdshader`). The tier rows are the
+## painting's own composition, measured: the waterline at 0.576 and the row the cabinets stand on
+## at 0.6854. With no flag, `parallax_px_per_m` stays 0.0, no ShaderMaterial is built, the quad is
+## not overscanned and the shipped look is untouched.
+
+## URL flag, read once. `&parallax=1` uses the default strength; `&parallax=<px>` sets it, clamped
+## to `PARALLAX_MAX_PX_PER_M`; anything else, or no flag at all, leaves the prototype off.
+static func query_value(search_query: String, name: String) -> String:
+	var query := search_query.strip_edges()
+	if query.begins_with("?"):
+		query = query.substr(1)
+	if query == "":
+		return ""
+	for pair in query.split("&", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() == 2 and parts[0].uri_decode() == name:
+			return parts[1].uri_decode()
+	return ""
+
+
+static func parallax_px_from_query(search_query: String) -> float:
+	var raw := query_value(search_query, "parallax").strip_edges()
+	if raw == "" or raw == "0":
+		return 0.0
+	if raw == "1":
+		return PARALLAX_DEFAULT_PX_PER_M
+	return clampf(raw.to_float(), 0.0, PARALLAX_MAX_PX_PER_M)
+
+
+## The browser's `window.location.search`, or "" outside a Web build.
+func web_search_query() -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var raw = JavaScriptBridge.eval("window.location.search", true)
+	if raw == null:
+		return ""
+	return String(raw)
+
+
+func _read_parallax_flag() -> void:
+	if _parallax_flag_read:
+		return
+	_parallax_flag_read = true
+	parallax_px_per_m = parallax_px_from_query(web_search_query())
+
+
+## The prototype strength in painted px per metre of camera travel; 0.0 is the shipped look.
+func parallax_strength() -> float:
+	return parallax_px_per_m
+
+
+## Turn the prototype on or off at runtime (the headless check drives it this way instead of a
+## URL). Rebuilds the plate so the material actually changes; returns the strength now in force.
+func set_parallax_strength(px_per_m: float) -> float:
+	_parallax_flag_read = true
+	parallax_px_per_m = clampf(px_per_m, 0.0, PARALLAX_MAX_PX_PER_M)
+	if _night_painted_plate != null:
+		_night_painted_plate.queue_free()
+		_night_painted_plate = null
+		_night_painted_mat = null
+		_night_painted_shader_mat = null
+		_night_painted_texture = null
+		if night_painted_on:
+			_ensure_night_painted_plate()
+			if _night_painted_plate != null:
+				_night_painted_plate.visible = true
+				_place_night_painted_plate()
+	return parallax_px_per_m
+
+
+func _parallax_art_width() -> float:
+	if _night_painted_texture != null:
+		return maxf(float(_night_painted_texture.get_width()), 1.0)
+	return 1670.0
+
+
+## Painting px of spare border on each side of the frame with the prototype on.
+func _parallax_margin_px() -> float:
+	if parallax_px_per_m <= 0.0:
+		return 0.0
+	return parallax_px_per_m * PARALLAX_CAMERA_TRAVEL_M * PARALLAX_SAFETY
+
+
+## Quad scale factor that gives each side `_parallax_margin_px()` of spare painting. Exactly 1.0
+## with the prototype off, so the shipped plate is never resampled or cropped.
+func _parallax_overscan() -> float:
+	if parallax_px_per_m <= 0.0:
+		return 1.0
+	return 1.0 + 2.0 * _parallax_margin_px() / _parallax_art_width()
+
+
+## The plate's material: the shipped unshaded StandardMaterial3D, or the prototype's shader when a
+## strength is set. Nothing else ever swaps the painting's material.
+func _build_parallax_material() -> Material:
+	_night_painted_shader_mat = null
+	if parallax_px_per_m <= 0.0 or _night_painted_texture == null:
+		return _night_painted_mat
+	_night_painted_shader_mat = ShaderMaterial.new()
+	_night_painted_shader_mat.shader = PARALLAX_SHADER
+	_night_painted_shader_mat.set_shader_parameter("plate", _night_painted_texture)
+	_night_painted_shader_mat.set_shader_parameter("row_horizon", NIGHT_WIDE_SHORE_ROW)
+	_night_painted_shader_mat.set_shader_parameter("row_ground", night_plate_ground_row())
+	_night_painted_shader_mat.set_shader_parameter("tier_mid", PARALLAX_TIER_MID)
+	_night_painted_shader_mat.set_shader_parameter("camera_x", _camera_x)
+	_night_painted_shader_mat.set_shader_parameter("shift_uv",
+		parallax_px_per_m / _parallax_art_width())
+	return _night_painted_shader_mat
+
+
+## The three tiers and what each one does to the painting at a given camera X. Pure arithmetic, so
+## the headless check and the composited before/after can both be built without a GPU.
+func parallax_layout(camera_x: float = 0.0) -> Dictionary:
+	var art_w := _parallax_art_width()
+	var travel := clampf(absf(camera_x), 0.0, PARALLAX_CAMERA_TRAVEL_M)
+	var weights := [0.0, PARALLAX_TIER_MID, 1.0]
+	var names := ["far: sky, palms, water", "mid: sea strip, cabinets, booth", "near: sand"]
+	var row_pairs := [[0.0, NIGHT_WIDE_SHORE_ROW],
+		[NIGHT_WIDE_SHORE_ROW, NIGHT_WIDE_GROUND_ROW],
+		[NIGHT_WIDE_GROUND_ROW, 1.0]]
+	var tiers: Array = []
+	var widest := 0.0
+	for index in weights.size():
+		var weight: float = weights[index]
+		var shift_px := parallax_px_per_m * travel * weight
+		widest = maxf(widest, shift_px)
+		tiers.append({
+			"name": names[index],
+			"rows": row_pairs[index],
+			"weight": weight,
+			"shift_px_at_camera_x": snappedf(shift_px, 0.01),
+			"shift_uv": snappedf(shift_px / art_w, 0.000001),
+		})
+	var margin := _parallax_margin_px()
+	return {
+		"enabled": parallax_px_per_m > 0.0,
+		"px_per_m": parallax_px_per_m,
+		"camera_x": snappedf(camera_x, 0.001),
+		"camera_travel_m": PARALLAX_CAMERA_TRAVEL_M,
+		"art_width_px": art_w,
+		"tiers": tiers,
+		"widest_shift_px": snappedf(widest, 0.01),
+		"overscan_margin_px": snappedf(margin, 0.01),
+		"overscan_scale": snappedf(_parallax_overscan(), 0.00001),
+		"edge_ok": widest <= margin + 0.001,
+	}
+
+
 func _painted_stand_down() -> Array[Node]:
 	var out: Array[Node] = []
 	if _sand_floor != null:
@@ -1544,6 +1712,9 @@ func _painted_stand_down() -> Array[Node]:
 func _ensure_night_painted_plate() -> void:
 	if _night_painted_plate != null:
 		return
+	# PART XXIX A2: read the prototype flag before the material is chosen. With no flag this is
+	# a no-op read and nothing below changes.
+	_read_parallax_flag()
 	_night_painted_texture = load(night_plate_path()) as Texture2D
 	if _night_painted_texture == null:
 		return
@@ -1560,7 +1731,7 @@ func _ensure_night_painted_plate() -> void:
 	_night_painted_plate = MeshInstance3D.new()
 	_night_painted_plate.name = "NightPaintedPlate"
 	_night_painted_plate.mesh = quad
-	_night_painted_plate.material_override = _night_painted_mat
+	_night_painted_plate.material_override = _build_parallax_material()
 	_night_painted_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_night_painted_plate.extra_cull_margin = 4.0
 	_night_painted_plate.visible = false
@@ -1580,13 +1751,19 @@ func _place_night_painted_plate() -> void:
 	var frame_h := 2.0 * half_fov * depth
 	var art := Vector2(float(_night_painted_texture.get_width()),
 		float(_night_painted_texture.get_height()))
-	var plate_w := frame_h * art.x / maxf(art.y, 1.0)
+	# PART XXIX A2: with the parallax prototype live the quad is overscanned by exactly the widest
+	# band shift (plus safety) so no tier can sample past the painting's border; the painted ground
+	# line is then pinned to the row the shipped plate puts it on, so the seam under the fighters'
+	# feet never moves. With the prototype off `overscan` is 1.0 and every number is the shipped one.
+	var overscan := _parallax_overscan()
+	var plate_h := frame_h * overscan
+	var plate_w := plate_h * art.x / maxf(art.y, 1.0)
 	# The painting IS the frame: its top edge on the frame's top edge, its bottom edge on the
 	# frame's bottom edge, so the whole approved composition (both stacks, the rack, the sand and
 	# the shore) is visible with no crop and no seam. Its painted ground line therefore lands on
 	# screen row 0.713 and the fighters — whose feet project lower — stand on the painted sand in
 	# FRONT of the painted set, which is what a midground set looks like.
-	var centre_y := CAMERA_HEIGHT
+	var centre_y := CAMERA_HEIGHT + (overscan - 1.0) * (night_plate_ground_row() - 0.5) * frame_h
 	# Where the fighting plane's own ground line (y 0 at z 0) projects for this level lens.
 	var feet_row := 0.5 + CAMERA_HEIGHT / (2.0 * half_fov * dist)
 	var yaw := camera.rotation.y
@@ -1595,8 +1772,12 @@ func _place_night_painted_plate() -> void:
 	centre.y = centre_y
 	_night_painted_plate.position = centre
 	_night_painted_plate.rotation = Vector3(0.0, yaw, 0.0)
-	_night_painted_plate.scale = Vector3(plate_w, frame_h, 1.0)
+	_night_painted_plate.scale = Vector3(plate_w, plate_h, 1.0)
 	_night_painted_rows = Vector2(feet_row, night_plate_ground_row())
+	if _night_painted_shader_mat != null:
+		_night_painted_shader_mat.set_shader_parameter("camera_x", _camera_x)
+		_night_painted_shader_mat.set_shader_parameter("shift_uv",
+			parallax_px_per_m / maxf(art.x, 1.0))
 
 
 ## The preset's authored sky colour, which the environment and the gradient fallback use.

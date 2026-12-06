@@ -12956,3 +12956,16 @@ Grounded K/J/L parity holds: J lands at 160 px, K is measured at 190.31 (whiffs,
 Not verified: the 3D yard's rendered pixels in headless (no GPU — the JSON rows and camera
 projections are real, the images are not); a second human-driven capture of a deep cross-up; and
 the owner's feel call on the recommended 260 px/s and on the 94 px landing gap.
+
+### Verified signed out on `817b8b5`
+
+Loaded `https://geefense.github.io/Sound-Clash-Brawl-Preview/?v=817b8b5&airswing=1&aw_start=34&aw_active=600&qa_rects=1&qa_scale=1`
+in a fresh browser (service worker unregistered, caches cleared), started the match from the title
+screen and character select with the keyboard alone, walked into range and jumped forward. The
+deployed build published `window.SC_AW`: **48 rows**, takeoff side −1, **one swing**, the swing
+landing on **air tick 36**, landing tick 47, and the 96×46 box at +34/−118 px from the feet drawn
+green in the QA overlay; `window.SC_SCALE` reported `canvas_items/keep 1280x720`. `&aw_active` is
+clamped to 1-30 ticks (`&aw_active=600` was used only to hold the box past the landing for the
+capture). `qa/airswing_deployed_817b8b5.png` is that frame. The deployed pck is **93,010,248 B**
+(last-modified 11:53:27Z), byte-identical in size to the local Web Preview export. Reachability:
+`7bafed6`, `720abab`, `9d5c31b` and `817b8b5` all resolve on `preview/sprite-test`.

@@ -497,6 +497,9 @@ var _qa_slow := 1.0
 ## their parameter, so a shipped link runs no extra node and writes no JS global.
 var _qa_trace := false
 var _qa_auto := ""
+## `&qa_wait=1`: `&qa_auto` holds until the page sets `window.SC_GO = 1` and resets the round
+## then, so a browser capture starts on cue. Inert without `&qa_auto`.
+var _qa_wait := false
 ## PART XXVI (2026-12-06) — `&airswing=1`: the preview air mic swing and its per-tick trace
 ## node. Off is the shipped build: no node, no armed volume, no extra per-tick work. `&aw_start`,
 ## `&aw_active` and `&aw_rect=w,h,x,y` are its test knobs.
@@ -693,6 +696,7 @@ func _ready() -> void:
 	_qa_slow = parse_qa_slow(query)
 	_qa_trace = should_trace_staging(query)
 	_qa_auto = parse_auto_drive(query)
+	_qa_wait = should_wait_for_go(query) and _qa_auto != ""
 	_qa_tune = should_show_tune(query)
 	_tune_spec = parse_tune_spec(query)
 	_lidle = query_value(query, "lidle")
@@ -2578,6 +2582,12 @@ static func parse_auto_drive(search_query: String) -> String:
 	return raw if raw == "right" or raw == "left" else ""
 
 
+## PART XXVIII: `&qa_wait=1` — `&qa_auto` waits for `window.SC_GO` before it resets the round
+## and starts driving, so a browser capture is not racing a 30 s replay.
+static func should_wait_for_go(search_query: String) -> bool:
+	return query_value(search_query, "qa_wait") == "1"
+
+
 ## PART XXVII: `&qa_park=left|mid|right|<px>` — where L!ckshot stands for a capture. `0` is
 ## off, so a shipped link keeps the round positions and the setup screen's AI mode.
 ## PART XXVII: `&qa_slow=0.15` — wall-clock slow motion for a frame strip. 1.0 is real time and
@@ -2900,10 +2910,11 @@ func start_staging_trace() -> void:
 		return
 	staging_trace = MatchStagingTrace.new()
 	add_child(staging_trace)
-	staging_trace.setup(self, _qa_auto)
+	staging_trace.setup(self, _qa_auto, _qa_wait)
 	# Rewind to the shipped face-off (420 / 860) and re-run the announce, so the recorded run
-	# never starts from wherever the boot happened to leave the two bodies.
-	if rounds != null:
+	# never starts from wherever the boot happened to leave the two bodies. With `&qa_wait=1`
+	# the recorder does this itself when `window.SC_GO` arrives.
+	if rounds != null and not _qa_wait:
 		rounds.start_match()
 	staging_trace.started = true
 

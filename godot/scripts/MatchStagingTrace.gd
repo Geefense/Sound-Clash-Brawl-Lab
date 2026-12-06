@@ -51,6 +51,11 @@ var lines: Node = null
 
 ## "" = record only; "right" / "left" = replay the playtest toward that wall.
 var mode := ""
+## `&qa_wait=1`: hold the run (and the round reset) until the page sets `window.SC_GO = 1`, so a
+## browser capture can start the run on cue instead of racing a 30 s replay.
+var wait_for_go := false
+var _go := false
+var rounds: Node = null
 ## +1 = the right wall, -1 = the left wall. Set by `mode`.
 var side := 1
 
@@ -74,10 +79,11 @@ var _jump_cooldown := 0
 var _held_action: StringName = &""
 
 
-func setup(arena_node: Node, drive: String = "") -> void:
+func setup(arena_node: Node, drive: String = "", wait := false) -> void:
 	name = "MatchStagingTrace"
 	arena = arena_node
 	mode = drive
+	wait_for_go = wait
 	side = -1 if mode == "left" else 1
 	p1 = arena_node.p1
 	p2 = arena_node.p2
@@ -98,7 +104,7 @@ func setup(arena_node: Node, drive: String = "") -> void:
 	_prev_x2 = p2.global_position.x if p2 != null else 0.0
 	_prev_state = p1.state if p1 != null else -1
 	# After the RoundController has reset both bodies, so the mirrored start is not overwritten.
-	var rounds: Node = arena_node.get("rounds")
+	rounds = arena_node.get("rounds")
 	if rounds != null and rounds.has_signal("round_started"):
 		rounds.round_started.connect(_on_round_started)
 	_publish_info()
@@ -120,10 +126,24 @@ func _on_round_started(_round_index: int) -> void:
 func _physics_process(_delta: float) -> void:
 	if not started or p1 == null or p2 == null:
 		return
+	# `&qa_wait=1`: nothing is recorded and no round is reset until the page says go, so the
+	# capture starts on a live frame instead of wherever the boot left the two bodies.
+	if wait_for_go and not _go:
+		if not _go_pressed():
+			return
+		_go = true
+		if rounds != null and rounds.has_method("start_match"):
+			rounds.start_match()
 	_drive_auto()
 	if not done:
 		_capture_intent()
 		call_deferred("_record")
+
+
+func _go_pressed() -> bool:
+	if not OS.has_feature("web"):
+		return true
+	return bool(JavaScriptBridge.eval("!!window.SC_GO", true))
 
 
 # =========================================================================

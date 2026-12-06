@@ -487,6 +487,10 @@ var _qa_rects := false
 var _qa_lim := false
 ## `&qa_park=left|mid|right|<px>`: where L!ckshot stands for a capture (AI drops to DUMMY).
 var _qa_park := 0.0
+## `&qa_slow=<factor>`: a capture aid only. Slows the WALL CLOCK (Engine.time_scale) so a
+## browser that draws a frame every ~1.4 s can photograph a 0.77 s jump. Physics ticks, the
+## jump arc, collision and every timer are unchanged; 1.0 (default) is real time.
+var _qa_slow := 1.0
 ## PART XXVI (2026-12-06) — `&airswing=1`: the preview air mic swing and its per-tick trace
 ## node. Off is the shipped build: no node, no armed volume, no extra per-tick work. `&aw_start`,
 ## `&aw_active` and `&aw_rect=w,h,x,y` are its test knobs.
@@ -678,6 +682,7 @@ func _ready() -> void:
 	_qa_rects = should_draw_rects(query) or _air_swing
 	_qa_lim = should_show_limits(query)
 	_qa_park = parse_park_x(query)
+	_qa_slow = parse_qa_slow(query)
 	_qa_tune = should_show_tune(query)
 	_tune_spec = parse_tune_spec(query)
 	_lidle = query_value(query, "lidle")
@@ -718,6 +723,10 @@ func _ready() -> void:
 	# `&qa_park=…` drops the AI to DUMMY and stands L!ckshot on the requested X (a no-op
 	# otherwise). The round reset re-applies it through `_on_round_started`.
 	_apply_qa_park()
+	# `&qa_slow=…` is a capture aid: it slows the wall clock only, never a physics tick.
+	if _qa_slow < 1.0:
+		Engine.time_scale = _qa_slow
+		print("[qa] wall clock at %.2f× for the capture; ticks and timers unchanged" % _qa_slow)
 	hud.set("subtitles_enabled", MatchSetup.subtitles)
 
 	p1.camera_shake_requested.connect(_on_shake)
@@ -2542,6 +2551,15 @@ static func should_show_limits(search_query: String) -> bool:
 
 ## PART XXVII: `&qa_park=left|mid|right|<px>` — where L!ckshot stands for a capture. `0` is
 ## off, so a shipped link keeps the round positions and the setup screen's AI mode.
+## PART XXVII: `&qa_slow=0.15` — wall-clock slow motion for a frame strip. 1.0 is real time and
+## anything outside 0.05-1.0 is refused, so a stray value cannot freeze or speed up a match.
+static func parse_qa_slow(search_query: String) -> float:
+	var raw := parse_positive_float(search_query, "qa_slow")
+	if raw <= 0.0:
+		return 1.0
+	return clampf(raw, 0.05, 1.0)
+
+
 static func parse_park_x(search_query: String) -> float:
 	var raw := query_value(search_query, "qa_park")
 	if raw == "left":

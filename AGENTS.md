@@ -12449,3 +12449,55 @@ lines in the roster — `frames["idle"]` now names `idle_celebration_stance.png`
 moved `-281.9` -> `-279.4` for the taller crop — so its hash is now `0a86193c…`. No move, damage, window,
 hitstun, hitstop, spacing, key binding or timing value changed; the guard still fails on any further edit to
 either file, which is the point of it.
+
+## PART XXIII — Wide Night plate, jump-ready camera and jump-over movement (2026-12-06)
+
+Branch `preview/sprite-test`. Stage B `f736b77`, Stage C `78b8dab`; both pushed fast-forward
+(from the owner's `1f97f36` upload commit) and deployed to the GitHub Pages preview. **Stage D
+(deterministic `&qa_seq=jump` hooks, the two-aspect capture set and the full suite report) was
+NOT done** — see the handover note at the end.
+
+### Stage B — plate and camera
+* The owner's `Stage_Night_Wide.png` (1670x941, 1,903,030 B, uploaded at the repo root) is copied
+  **byte-identically** to `godot/assets/stages/stage_night_wide.png`; the root file is untouched.
+  Measured from the pixels: cabinet bases row **0.6854**, waterline **0.576**. `&stage=wide`
+  (default, and `&shot=night_painted`) binds it; `&stage=old` restores
+  `stage_night_painted_booth95.png`; `stage_night_alone.png` is untouched.
+* Lens: **6.45 m** dolly, camera y **1.33 m**, fov **30**, no pitch (`CAMERA_DISTANCE`,
+  `CAMERA_HEIGHT` in `Arena3D.gd`). Measured at 1280x720: soles **637 px**, crown **315.8 px**,
+  figure **321.2 px = 44.6 %**; a 0.75 m jump's crown at **172.7 px**, i.e. **24.7 px** below the
+  lowest top-HUD pixel (round pips, row 148) and **13 px** above the bottom key bar (row 650).
+* The brief's "52–55 % at 5.2–5.6 m" and its own 24 px rule are arithmetically incompatible: a
+  2.229 m apex needs 490 px of the 500 px between the HUD (148) and the key bar (650), which caps
+  the standing figure at ~46 %. 44.6 % is that cap, not a preference. Reported to the owner.
+* Jump lock (`JUMP_LOCK_MAX_SECONDS` 3 s): from any takeoff until every body is grounded, plus
+  KO/round reset, the dolly, height, fov and punch v-offset are frozen; the clip guard may only
+  widen. Verified corner-to-corner with one body at apex.
+
+### Stage C — jump movement
+* Per-fighter `jump_apex_height` **0.75 m**, `jump_air_ticks` **44** (unchanged), `jump_forward_speed`
+  **220 px/s** (Feedback) / **205** (L!ckshot). `gravity` and `jump_velocity` are derived
+  (`_apply_jump_arc()`: g = 8h/T² = 1562 px/s², v0 = 4h/T = 572.7 px/s). Measured 0.785 m over 47
+  ticks (Euler overshoot).
+* `jump_pass_height` **0.30 m**: above it a pushbox neither pushes nor is pushed. Landing overlaps
+  untangle toward the far side at **260 px/s** and never leave the stage bounds.
+* Facing: JUMP removed from `TURNABLE_STATES`; the turn happens once, on the landing frame.
+* No new art. Rise/apex/fall keep the single `jump` drawing; the landing reuses `idle`; there is
+  no takeoff/apex/landing drawing (listed, not invented). The shadow stays on the sand and shrinks.
+* CPU: it never jumps (`SparringController` has no jump path), so no AI behaviour changed. The
+  grounded K/J/L reach checks at 160 / 190.31 / 250.94 px are unchanged and pass.
+
+### Checks (all run on `78b8dab`, headless, idle machine)
+`live_match_check` **932 / 0 FAIL** (new `_check_jump_headroom`, `_check_jump_over`),
+`sprite_stage_check` **598 / 0**, `headless_roster_check` all pass,
+`facing_audit` **472 / 0**, `animation_feel_audit` **444 / 0** (hashes re-pinned for this pass),
+`native_size_audit` **51 / 0**, pack smoke **566 files / 0 failures**.
+Re-pinned assertions are listed in §B4 of the report and in both commit messages: the plate path
+and `&stage` routing, the fist-silhouette threshold (absolute → ratio), the roster framing band
+(66–74 % → 42–48 %), `sprite_stage_check.MATCH_CAM_Z` (4.10 → 6.45) and `JUMP_RISE_M`
+(1.336 → 0.75), and the two combat-file hashes.
+
+### Handover
+Stage D is the outstanding work: `&qa_seq=jump` with `&qa_start=mid|corner` and `&qa_gap=<px>`,
+the signed-out capture set at 1280x720 and one other aspect on the wide plate, the Web Preview
+export's pack smoke (only the `Web` preset was smoked for B and C), and the public link list.

@@ -491,6 +491,13 @@ var _qa_park := 0.0
 ## browser that draws a frame every ~1.4 s can photograph a 0.77 s jump. Physics ticks, the
 ## jump arc, collision and every timer are unchanged; 1.0 (default) is real time.
 var _qa_slow := 1.0
+## PART XXXII (2026-12-07) — `&qa_freeze=hit1`: a capture aid only. Stops the wall clock on the
+## FIRST frame either fighter is in hitstop, so a screenshot holds the drawing the hit actually
+## froze — the palm on a K hit, for all six hitstop ticks — and the `&qa_scale=1` readout beside
+## it names that drawing and its attack tick. Inert without the parameter: the flag is false and
+## nothing else in the match reads it.
+var _qa_freeze_hit := false
+var _qa_freeze_done := false
 ## PART XXVIII (2026-12-06) — `&qa_trace=1` records the owner's hold-forward-and-jump playtest
 ## tick by tick into `window.SC_ROWS` / `SC_JUMPS` / `SC_INFO`; `&qa_auto=right|left` replays
 ## the same held-forward + jump input through the same InputMap actions. Both are inert without
@@ -704,6 +711,7 @@ func _ready() -> void:
 	_qa_lim = should_show_limits(query)
 	_qa_park = parse_park_x(query)
 	_qa_slow = parse_qa_slow(query)
+	_qa_freeze_hit = should_freeze_on_hit(query)
 	_qa_trace = should_trace_staging(query)
 	_qa_auto = parse_auto_drive(query)
 	_qa_wait = should_wait_for_go(query) and _qa_auto != ""
@@ -866,6 +874,18 @@ func _process(delta: float) -> void:
 		_perf_sample(p1, 0)
 		_perf_sample(p2, 1)
 		PerfProbe.frame(delta * 1000.0)
+	# PART XXXII: `&qa_freeze=hit1` stops the wall clock on the first hitstop frame. The pose was
+	# already chosen inside the physics tick that landed the hit, so freezing here holds the
+	# contact drawing (K's palm) and not the frame before it. `time_scale` 0 freezes physics and
+	# animation; `_process` keeps running, so the readout keeps publishing what is on screen.
+	if _qa_freeze_hit and not _qa_freeze_done:
+		var frozen: bool = (p1 != null and int(p1.get("_hitstop_frames")) > 0) \
+				or (p2 != null and int(p2.get("_hitstop_frames")) > 0)
+		if frozen:
+			_qa_freeze_done = true
+			Engine.time_scale = 0.0
+			print("[qa] frozen on the first hitstop frame (p1 tick %d, p2 tick %d)" % [
+				p1.attack_tick() if p1 != null else -1, p2.attack_tick() if p2 != null else -1])
 	# The two QA drivers are alternatives: `&qa_seq=1` presses every action itself, so the
 	# older K-only hook must not also press.
 	if _qa_seq:
@@ -2811,6 +2831,11 @@ static func parse_qa_side(search_query: String) -> int:
 static func should_show_scale(search_query: String) -> bool:
 	return query_value(search_query, "qa_scale") == "1"
 
+
+## PART XXXII: `&qa_freeze=hit1` — the hitstop capture freeze. Only the exact value `hit1`
+## counts, so a stray parameter can never stop a shipped build's clock.
+static func should_freeze_on_hit(search_query: String) -> bool:
+	return query_value(search_query, "qa_freeze") == "hit1"
 
 ## `&qa_rects=1` — the live hurt/attack rectangles over both fighters. Only the exact value.
 static func should_draw_rects(search_query: String) -> bool:

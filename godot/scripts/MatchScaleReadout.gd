@@ -95,14 +95,18 @@ func _update() -> void:
 
 func _row(f: BaseFighter, side: String) -> Dictionary:
 	var out := {"side": side, "key": "", "art": "none", "match_2d": false, "anim": "",
-		"frame": 0, "drawing": "", "decoded": "", "native": 0.0, "px_per_m": 0.0,
-		"quad": [0.0, 0.0], "canvas_m": 0.0, "figure_m": 0.0, "sole_frac": -1.0,
-		"drawn_sole_m": -1.0}
+		"frame": 0, "attack_tick": -1, "drawing": "", "bound": "", "decoded": "",
+		"native": 0.0, "px_per_m": 0.0, "quad": [0.0, 0.0], "canvas_m": 0.0,
+		"figure_m": 0.0, "sole_frac": -1.0, "drawn_sole_m": -1.0, "lookup_misses": 0,
+		"last_missing": ""}
 	if f == null or f.sprite == null:
 		return out
 	out["key"] = String(f.fighter_key)
 	out["anim"] = String(f.sprite.animation)
 	out["frame"] = f.sprite.frame
+	# PART XXXII: the attack tick the combat FSM is on, beside the drawing the quad is actually
+	# showing, so a capture can name the frame BOX is frozen on (plant 5-8, palm 9-12, follow 13).
+	out["attack_tick"] = f.attack_tick() if f.has_method("attack_tick") else -1
 	var arena3d = arena.get("arena3d")
 	if arena3d == null:
 		return out
@@ -114,6 +118,11 @@ func _row(f: BaseFighter, side: String) -> Dictionary:
 	var tex: Texture2D = art.mat.albedo_texture
 	var anim := StringName(out["anim"])
 	out["drawing"] = String(tex.resource_path)
+	# PART XXXII: the drawing the QUAD is bound to, by file name, and how many refreshes could not
+	# resolve the pose they were asked for. A stale quad reads as `bound` not matching `anim`.
+	out["bound"] = String(tex.resource_path).get_file()
+	out["lookup_misses"] = int(art.get("_lookup_misses"))
+	out["last_missing"] = String(art.get("_last_missing"))
 	out["decoded"] = "%dx%d" % [tex.get_width(), tex.get_height()]
 	out["native"] = Match2DArt.native_max_for(f.fighter_key, anim)
 	# PART XXV P1: the density IN FORCE, not the pack's standing basis — a drawing on a measured
@@ -139,9 +148,9 @@ func _row(f: BaseFighter, side: String) -> Dictionary:
 func _line(side: String, row: Dictionary) -> String:
 	if String(row.get("art", "none")) == "none":
 		return "%s  %s  (no billboard)" % [side.to_upper(), String(row.get("key", ""))]
-	return "%s %s %s/%d %s %s native %.0f px/m %.0f quad %.2fx%.2fm fig %.3fm sole %s m" % [
+	return "%s %s %s/%d tick %d bound %s %s native %.0f px/m %.0f quad %.2fx%.2fm fig %.3fm sole %s m" % [
 		side.to_upper(), String(row["key"]), String(row["anim"]), int(row["frame"]),
-		String(row["drawing"]).get_file(), String(row["decoded"]),
+		int(row["attack_tick"]), String(row["bound"]), String(row["decoded"]),
 		float(row["native"]), float(row["px_per_m"]),
 		float(row["quad"][0]), float(row["quad"][1]), float(row["figure_m"]),
 		"%.3f" % float(row["drawn_sole_m"])]

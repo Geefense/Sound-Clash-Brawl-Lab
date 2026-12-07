@@ -29,6 +29,10 @@ var _texture: Texture2D = null
 var _anim: StringName = &""
 var _frame: int = -1
 var _flip: bool = false
+## PART XXXII: how many refreshes found no texture for the pose they were asked for, and the
+## last pose that missed. Read-only diagnostics for `&qa_scale=1`; nothing acts on them.
+var _lookup_misses: int = 0
+var _last_missing: StringName = &""
 ## Placement, in texture pixels, exactly as `Sprite3D` would read them: `centered` puts the
 ## texture centre on the node origin, then `offset` shifts it. y is UP.
 var _offset := Vector2.ZERO
@@ -84,6 +88,20 @@ func bind(target: BaseFighter, _key: StringName = &"") -> bool:
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	quad.material_override = mat
 	add_child(quad)
+	# PART XXXII (2026-12-07): the quad was refreshed by `_process` polling alone, behind a latch
+	# on (animation, frame, flip, tune). Every pose this game draws as ONE drawing — K's plant
+	# and its palm, J, guard — changes the ANIMATION name without ever emitting `frame_changed`,
+	# so the poll is the only thing that can ever notice them. If a poll does not arrive (the
+	# fighter frozen in hitstop, a capture freeze, a frame the Web build drops) the quad keeps the
+	# drawing it already had and Feedback stays on his idle painting for the whole attack, which
+	# is exactly what a signed-out `&fighter=2d` match showed. The sprite emits
+	# `animation_changed` from its own `play()`, driven by the fighter's physics tick, so the
+	# drawing now lands on the frame that chose it no matter what `_process` does. The poll stays
+	# as a backstop for a live tuner scale and for a texture that was not ready yet.
+	if not fighter.sprite.animation_changed.is_connected(_on_sprite_pose_changed):
+		fighter.sprite.animation_changed.connect(_on_sprite_pose_changed)
+	if not fighter.sprite.frame_changed.is_connected(_on_sprite_pose_changed):
+		fighter.sprite.frame_changed.connect(_on_sprite_pose_changed)
 	_refresh(true)
 	return mat.albedo_texture != null
 
@@ -143,6 +161,12 @@ func model_source_label() -> String:
 	return "2D sprite billboard (no 3D upload yet)"
 
 
+## Forced refresh from the sprite's own pose signals (see `bind()`): the one-frame drawings
+## arrive here on the tick that selected them instead of waiting for the next poll.
+func _on_sprite_pose_changed() -> void:
+	_refresh(true)
+
+
 func _process(_delta: float) -> void:
 	_refresh(false)
 
@@ -155,6 +179,12 @@ func _refresh(force: bool) -> void:
 		return
 	var anim := fighter.sprite.animation
 	var frame := fighter.sprite.frame
+	# A frame index left over from a longer animation must never be read as a missing drawing:
+	# clamp it into this animation's own range before the lookup below.
+	var frame_count := frames.get_frame_count(anim)
+	if frame_count <= 0:
+		return
+	frame = clampi(frame, 0, frame_count - 1)
 	# PART XXI P2: the mirror is `facing` composed with the drawing's own AUTHORED orientation.
 	# Both packs paint their reaction poses facing −X under a +X idle, so mirroring on `facing`
 	# alone showed a struck fighter with his back to his opponent. `mirrored_for()` is the one
@@ -174,7 +204,12 @@ func _refresh(force: bool) -> void:
 		# A frame can still be unready when the arena binds this node. Do not latch the
 		# anim/frame/flip triple until a texture exists, or the early-out above would skip this
 		# frame forever and the body would never be drawn.
+		# PART XXXII: record the miss (`&qa_scale=1` prints it) instead of failing silently, so a
+		# quad that is left holding an older drawing can be named from the page instead of
+		# guessed at.
 		_anim = &""
+		_lookup_misses += 1
+		_last_missing = StringName("%s/%d" % [String(anim), frame])
 		return
 	_anim = anim
 	_frame = frame

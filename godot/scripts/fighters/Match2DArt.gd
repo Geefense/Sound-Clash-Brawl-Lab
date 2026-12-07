@@ -302,12 +302,16 @@ const NATIVE := {
 		&"jab": 1536.0, &"jump": 502.0, &"knockdown": 1536.0, &"launched": 1536.0,
 		&"salute": 1536.0, &"tumble": 1536.0,
 		&"box_startup": 1536.0, &"box_active": 1536.0, &"box_recovery": 1536.0,
-		# K's eight pitcher drawings are authored 1024x1536, 1264x848 and 1536x1024 and
-		# import uncapped, so their authored side is their decoded side. Without these the
-		# billboard had no size for the chain at all and fell back to the legacy re-fit.
+		# K's six played pitcher drawings are authored 1024x1536 and 1536x1024 and import
+		# uncapped, so their authored side is their decoded side. Without these the billboard
+		# had no size for the chain at all and fell back to the legacy re-fit.
+		# PART W (2026-12-07): keyed by the drawing that sits at each index now — the plant is
+		# index 4 and `box_03b_precontact` (1264x848) is out of playback, so its 1264 entry is
+		# gone with it. Re-indexing the table without the art would have drawn the palm at the
+		# pre-contact canvas size while the pivot still belonged to the palm.
 		&"box_chain_0": 1536.0, &"box_chain_1": 1536.0, &"box_chain_2": 1536.0,
-		&"box_chain_3": 1536.0, &"box_chain_4": 1536.0, &"box_chain_5": 1264.0,
-		&"box_chain_6": 1536.0, &"box_chain_7": 1536.0,
+		&"box_chain_3": 1536.0, &"box_chain_4": 1536.0, &"box_chain_5": 1536.0,
+		&"box_chain_6": 1536.0,
 		&"block": 512.0, &"clarks_kick": 512.0, &"guard_entry": 512.0,
 		&"guard_recovery": 512.0, &"hand_reach": 512.0, &"lean_back": 512.0,
 		&"lightah": 512.0, &"open_slap": 512.0, &"palm_shove": 512.0, &"skank": 512.0,
@@ -350,10 +354,12 @@ const NATIVE := {
 ##   stops matching, so this entry cannot rot into a scale nobody signed off on.
 const DRAWING_FIGURE := {
 	&"feedback": {
+		# PART W (2026-12-07): the plant (1204 px figure) is index 4 and the palm / follow-through
+		# (488) are 5 and 6; the pre-contact 433 px figure left with its drawing.
 		&"box_chain_0": [1204.0, 1.542], &"box_chain_1": [1204.0, 1.542],
 		&"box_chain_2": [1204.0, 1.542], &"box_chain_3": [1204.0, 1.542],
-		&"box_chain_4": [1204.0, 1.542], &"box_chain_5": [433.0, 1.542],
-		&"box_chain_6": [488.0, 1.542], &"box_chain_7": [488.0, 1.542],
+		&"box_chain_4": [1204.0, 1.542], &"box_chain_5": [488.0, 1.542],
+		&"box_chain_6": [488.0, 1.542],
 		&"box_active": [1202.0, 1.542],
 	},
 	&"lickshot": {

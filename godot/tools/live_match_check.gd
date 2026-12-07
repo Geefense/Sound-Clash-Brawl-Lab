@@ -2813,8 +2813,11 @@ const EXPECTED_FIGURE := {
 		"hitstun": 1.409, "hit_recoil": 1.340, "hit_dizzy": 1.409, "ko": 0.910,
 		"knockdown": 1.232, "launched": 1.346, "tumble": 1.280, "salute": 1.858,
 		"box_active": 1.543, "box_startup": 1.545, "box_recovery": 1.536,
-		"box_chain_0": 1.542, "box_chain_3": 1.481, "box_chain_4": 1.514,
-		"box_chain_5": 1.542, "box_chain_6": 1.539, "box_chain_7": 1.536,
+		# PART W (2026-12-07): the same measured heights, keyed to the drawings' new indices —
+		# stride 3, plant 4, palm 5, follow-through 6. The pre-contact 1.514 left with its
+		# drawing; every value here is the one `8a0434f` measured for that same PNG.
+		"box_chain_0": 1.542, "box_chain_3": 1.481, "box_chain_4": 1.542,
+		"box_chain_5": 1.539, "box_chain_6": 1.536,
 	},
 	"lickshot": {
 		"idle": 1.557, "walk": 1.536, "crouch": 1.557, "jab": 1.557,

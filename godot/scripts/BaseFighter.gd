@@ -1910,6 +1910,19 @@ func _apply_box_chain_frame() -> void:
 		return
 	# Authored (0-based) tick: the drill's grid, so contact lands on 9, the first active tick.
 	var tick: int = clampi(attack_tick() - 1, 0, 30)
+	# PART W (2026-12-07): ACTIVE is entered with `state_frame` 0, so the tick the hitbox goes
+	# live reports attack_tick 9 and used to draw authored 8 — the last startup drawing. A hit is
+	# resolved on that same tick, and hitstop freezes the body before this function runs again,
+	# so the freeze held the pre-contact drawing and the palm only appeared after it. Clamp the
+	# ACTIVE window to its first authored contact tick: the drawing, the hitbox and the freeze
+	# now agree on the same frame. Startup, recovery, timing, hitbox and damage are untouched.
+	if state == State.ATTACK_ACTIVE:
+		tick = maxi(tick, int(_attack.get("startup", 9)))
+	elif state == State.ATTACK_RECOVERY:
+		# Same one-frame lag at the other boundary: recovery enters at attack_tick 13 with
+		# `state_frame` 0, which would draw authored 12 (the palm) for one more frame. The
+		# follow-through starts on 13 as authored, so the palm holds exactly ticks 9-12.
+		tick = maxi(tick, int(_attack.get("startup", 9)) + int(_attack.get("active", 4)))
 	var index := FighterRoster.pitcher_box_index_for_tick(tick)
 	var anim := StringName("box_chain_%d" % index)
 	var tex: Texture2D = _box_chain_frames.get_frame_texture(anim, 0)

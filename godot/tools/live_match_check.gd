@@ -2681,6 +2681,13 @@ func _check_box_chain() -> void:
 			# maps to combat 31, the exit frame the sampler cannot see (see above).
 			if tick + 1 > 30:
 				continue
+			# PART W (2026-12-07): authored 8 is the frame the hitbox goes live — ACTIVE is
+			# entered there, with `state_frame` 0 — so the chain draws the palm on it (the clamp
+			# in `_apply_box_chain_frame`), which is what a contact freeze holds. Authored 12 is
+			# the same boundary on the way out (RECOVERY enters there), so combat 13 already
+			# draws the follow-through. Both clamps are asserted on their own below.
+			if tick == 8 or tick == 12:
+				continue
 			count += 1
 			var sample: Dictionary = samples.get(tick + 1, {})
 			if sample.get("anim", "") == "box_chain_%d" % i \
@@ -2692,19 +2699,24 @@ func _check_box_chain() -> void:
 			if String(samples[want_start + 1]["anim"]) in ["box_startup", "box_active", "box_recovery"]:
 				old_anims += 1
 	_check(paths_ok,
-		"every authored tick draws its pitcher frame (0:0-0 1:1-1 2:2-2 3:3-4 4:5-6 5:7-8 6:9-12 7:13-30)",
+		"every authored tick draws its pitcher frame (0:0-0 1:1-1 2:2-2 3:3-3 4:4-4 5:5-8 6:9-12 7:13-30)",
 		ranges.strip_edges())
 	_check(old_anims == 0, "no tick of the real match's K still plays the old 12 / foot-off / 14 art")
-	# Contact on the first active tick, as the drill's table says, then held through the freeze.
-	var contact_anim: String = String(samples.get(10, {}).get("anim", ""))
-	_check(contact_anim == "box_chain_6" and String(samples.get(9, {}).get("anim", "")) == "box_chain_5",
-		"contact starts on authored tick 9 (combat 10): pre-contact on 7-8, palm on 9-12",
-		"tick 9 %s, tick 10 %s" % [String(samples.get(9, {}).get("anim", "")), contact_anim])
+	# PART W: the plant is drawn on combat 6-8, the palm on the frame the hitbox goes live
+	# (combat 9 = authored 8) and through the last active tick, the follow-through from 13.
+	var first_active: String = String(samples.get(9, {}).get("anim", ""))
+	var plant_eight: String = String(samples.get(8, {}).get("anim", ""))
+	_check(first_active == "box_chain_6" and plant_eight == "box_chain_5",
+		"the plant holds through combat 8 and the palm draws on combat 9, the first active tick",
+		"tick 8 %s, tick 9 %s" % [plant_eight, first_active])
 	var held := 0
-	for tick in range(10, 14):
+	for tick in range(9, 13):
 		if String(samples.get(tick, {}).get("anim", "")) == "box_chain_6":
 			held += 1
-	_check(held == 4, "the contact drawing holds all four active ticks", "%d" % held)
+	_check(held == 4, "the contact drawing holds all four active ticks (combat 9-12)", "%d" % held)
+	_check(String(samples.get(13, {}).get("anim", "")) == "box_chain_7",
+		"the follow-through starts on combat 13, not a frame later",
+		"tick 13 %s" % String(samples.get(13, {}).get("anim", "")))
 	# Grounding: every drawing must recover the gym's authored pivot and the same 1.542 m figure.
 	var pivot_ok := true
 	var figure_ok := true

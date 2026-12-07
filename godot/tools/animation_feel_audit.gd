@@ -68,11 +68,15 @@ const FIGHTERS := [&"feedback", &"lickshot", &"young_selecta"]
 ## a const state-name table the `&perf=1` attribution reads, and the record of C1's approved
 ## idle in the roster. `git diff db9fc22 --stat` on the pair is 11 inserted lines and no
 ## deletions, so no offset, scale, frame count or timing table moved.
+## PART W (2026-12-07) re-pinned both: the diffs are the K drawing table's ORDER and start
+## ticks (`FighterRoster`) and the two state-boundary clamps in `_apply_box_chain_frame`
+## (`BaseFighter`). No startup/active/recovery tick, hitbox, damage, hitstop or knockback value
+## moved, and the frame-data table below is unchanged and still runs.
 const COMBAT_FILES := {
 	"res://scripts/BaseFighter.gd":
-		"51044654ab34dc7082014642ab48e999304fc0fb98d49c8974bd2aa3852c26e8",
+		"82b86355c4c9d1744fa2463f85bd401f539c1823f781cc70c3f9b4e2ec5c980a",
 	"res://scripts/fighters/FighterRoster.gd":
-		"b2715a1809fe442f37551146ca005fdd1105ccbfa6269a61006b07c20d730d51",
+		"86a692c747b0cc15c409ded6917a652fb831d01ecda23b1b973a4f568f659e2e",
 }
 ## The owner's 31-entry Patois collection (`TestArena.PATWA_COLLECTION`) plus the per-trigger
 ## callout pools and their English glosses. This is the dictionary PART D must not touch:

@@ -595,13 +595,17 @@ static var USE_PITCHER_BOX_CHAIN := true
 static var USE_2D_FEEDBACK := false
 
 const PITCHER_BOX_DIR := "res://assets/sprites/legacy_feedback/night_grade/"
+## PART W (2026-12-07): the eight drawings are unchanged; their ORDER is now the beat order the
+## owner asked for, so index N still owns drawing N's texture, pivot and figure. `box_03b`
+## (the pre-contact shoulder turn) steps in at tick 4, which lets the plant HOLD authored ticks
+## 5-8 instead of being interrupted on 7-8. Contact keeps 9-12 and the follow-through 13-30.
 const PITCHER_BOX_FILES: Array[String] = [
 	"box_01_knee_lift.png",
 	"box_01_knee_lift_lean50.png",
 	"box_01_knee_lift_lean100.png",
 	"box_02_stride_out.png",
-	"box_03_plant.png",
 	"box_03b_precontact.png",
+	"box_03_plant.png",
 	"box_04_contact.png",
 	"box_05_followthrough.png",
 ]
@@ -610,13 +614,15 @@ const PITCHER_BOX_PIVOTS: Array[Vector2] = [
 	Vector2(424.0, 1406.0),
 	Vector2(424.0, 1406.0),
 	Vector2(220.0, 1351.0),
-	Vector2(218.5, 1356.0),
 	Vector2(740.5, 743.0),
+	Vector2(218.5, 1356.0),
 	Vector2(901.0, 898.0),
 	Vector2(912.0, 900.0),
 ]
-const PITCHER_BOX_FIGURE_PX: Array[float] = [1204.0, 1204.0, 1204.0, 1204.0, 1204.0, 433.0, 488.0, 488.0]
-const PITCHER_BOX_STARTS: Array[int] = [0, 1, 2, 3, 5, 7, 9, 13]
+const PITCHER_BOX_FIGURE_PX: Array[float] = [1204.0, 1204.0, 1204.0, 1204.0, 433.0, 1204.0, 488.0, 488.0]
+## Authored (0-based) tick each drawing starts on: knee lift 0-2, stride 3, pre-contact 4,
+## PLANT 5-8, palm 9-12, follow-through 13-30.
+const PITCHER_BOX_STARTS: Array[int] = [0, 1, 2, 3, 4, 5, 9, 13]
 
 static var _pitcher_box_textures: Array[Texture2D] = []
 

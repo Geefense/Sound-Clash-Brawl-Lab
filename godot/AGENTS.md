@@ -13298,6 +13298,14 @@ local export the first arena frame read **60** with the ROUND 1 banner up, still
 playable frame, 58 two seconds later (`qa/p33-clock/strip_load_clock.png`). The fix does not shorten
 the ~12 s load; it stops the round being consumed by it.
 
+Verified again after the push, signed out, on the deployed build (`c6edc80`, `index.pck` 93,037,332 B,
+CI run `Deploy Sprite Preview` success), cold cache-cleared load of
+`?fighter=2d&shot=night_painted&stage=wide`: LOADING held the round from 3.0 s to 14.1 s after ENTER,
+the first frame with the arena visible read **60** with the `ROUND 1 — NIGHT CLASH` banner up, and
+**59** one second later. The shipped pack (`--main-pack` of the deployed `index.pck`) passes
+`load_clock_check` 17/0 and `billboard_quad_check` 22/0, so the palm still lands on the quad at tick 9
+and through all six frozen hitstop frames in the build that is actually being served.
+
 ### Re-verified after integration
 
 `load_clock_check` 17/0, `billboard_quad_check` 22/0 (so the palm is still on the quad at tick 9 and

@@ -37,6 +37,8 @@ var _payload: Dictionary = {"viewport": [0, 0], "p1": {}, "p2": {}}
 ## the only way to see a Chromebook's own values without a console.
 var _canvas: Dictionary = {}
 var _stretch := ""
+## The last published pose pair, so a change is published on the frame it happens.
+var _last_signature := ""
 
 
 func setup(arena_node: Node) -> void:
@@ -65,8 +67,36 @@ func setup(arena_node: Node) -> void:
 
 func _process(_delta: float) -> void:
 	_frames += 1
-	if _frames % PUBLISH_FRAMES == 0:
+	# PART XXXII (2026-12-07): a drawing that CHANGES is published on the frame it changes, not
+	# on the next 20-frame boundary. At the shipped build's ~8 fps a 20-frame wait is up to 2.5 s,
+	# which is longer than a whole 9 / 4 / 18 BOX (0.52 s): the old cadence sampled K once, at
+	# whatever pose happened to be there, and a stale quad and an idle-sprite pose could not be
+	# told apart from a sample that never landed inside the attack. The heartbeat stays for the
+	# case nothing changes. Presentation only, and only with `&qa_scale=1`.
+	var sig := _signature()
+	if sig != _last_signature or _frames % PUBLISH_FRAMES == 0:
+		_last_signature = sig
 		_update()
+
+
+## What the quad is showing right now, for both fighters: enough to tell a stale quad (the
+## sprite's animation moved, the bound drawing did not) from a fighter whose own animation never
+## left idle. Cheap: three string reads and six numbers, no texture work.
+func _signature() -> String:
+	var parts: Array[String] = []
+	for pair in [[p1, "p1"], [p2, "p2"]]:
+		var f: BaseFighter = pair[0]
+		if f == null or f.sprite == null:
+			parts.append("%s:-" % String(pair[1]))
+			continue
+		var art = arena.get("arena3d").models.get(String(pair[1])) if arena != null \
+			and arena.get("arena3d") != null else null
+		var bound := ""
+		if art != null and art.mat != null and art.mat.albedo_texture != null:
+			bound = String(art.mat.albedo_texture.resource_path).get_file()
+		parts.append("%s:%s/%d:%s" % [String(pair[1]), String(f.sprite.animation),
+			f.sprite.frame, bound])
+	return "|".join(parts)
 
 
 ## The payload as published, for the headless check.

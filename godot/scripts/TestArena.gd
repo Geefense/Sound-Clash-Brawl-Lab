@@ -835,6 +835,10 @@ func _ready() -> void:
 		rounds.round_started.connect(_on_round_started)
 	if not rounds.match_ended.is_connected(_on_match_ended):
 		rounds.match_ended.connect(_on_match_ended)
+	# PART XXXIII: round 1 is prepared here — Night lighting, both positions, the banner — but it
+	# does not tick while LOADING covers the screen. `_process` releases the hold the frame the
+	# overlay is gone, so the announce and the 60 s clock both start on a visible arena.
+	rounds.boot_hold = true
 	if rounds.enabled:
 		rounds.start_match()          # Round 1 lighting is applied by the round controller
 	else:
@@ -869,6 +873,12 @@ func _perf_sample(f: BaseFighter, slot: int) -> void:
 
 
 func _process(delta: float) -> void:
+	# PART XXXIII: release round 1 only once the LOADING overlay is gone. `warmup_done` is set by
+	# `run_warmup()` (and immediately in its headless branch, which never shows the overlay), and
+	# `_loading_layer` is cleared by `_hide_loading_overlay()`, so this is the first frame the
+	# arena is actually on screen.
+	if rounds != null and rounds.boot_hold and warmup_done and _loading_layer == null:
+		rounds.boot_hold = false
 	# `&perf=1`: one static bool read on the shipped build; the overlay's whole input otherwise.
 	if _perf:
 		_perf_sample(p1, 0)

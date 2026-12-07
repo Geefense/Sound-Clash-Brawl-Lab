@@ -53,6 +53,16 @@ var clock: float = 60.0                     # seconds left in the current round
 
 var _replay: bool = false                   # the next transition replays, it does not advance
 
+## PART XXXIII (2026-12-07): the round must not run behind the LOADING overlay. The arena used
+## to call `start_match()` in its own `_ready`, thirteen lines before `run_warmup()` put the
+## overlay up, so the 1.8 s announce elapsed unseen, the phase became FIGHTING and the 60 s clock
+## drained while the screen was still black: the first frame that showed the arena read **50 s**
+## on a cold load, i.e. 10 s of round 1 were gone before the player saw a fighter. The arena now
+## holds the controller here from `start_match()` until the overlay is gone. Nothing about the
+## round changes — same length, same announce, same tick order; it only stops counting while the
+## player cannot see or touch the fight.
+var boot_hold: bool = false
+
 var _timer: float = 0.0
 var _banner_life: float = 0.0
 var _banner_age: float = 0.0
@@ -166,7 +176,7 @@ func _next_round_or_match() -> void:
 
 
 func _process(delta: float) -> void:
-	if not enabled or phase == Phase.IDLE:
+	if not enabled or phase == Phase.IDLE or boot_hold:
 		return
 	_tick_banner(delta)
 	match phase:

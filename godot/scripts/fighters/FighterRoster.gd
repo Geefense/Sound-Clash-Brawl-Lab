@@ -681,13 +681,17 @@ static var USE_PITCHER_BOX_CHAIN := true
 static var USE_2D_FEEDBACK := false
 
 const PITCHER_BOX_DIR := "res://assets/sprites/legacy_feedback/night_grade/"
+## PART W (2026-12-07): `box_03b_precontact.png` is OUT of the playable K. The plant now holds
+## the whole load beat instead of being interrupted by that shoulder turn, so every drawing the
+## match plays is one the owner asked to see: plant on attack ticks 5-8, palm 9-12, follow-through
+## 13-30. The PNG stays on disk and the practice drill still plays it; only this table omits it.
+## Index N still owns drawing N's texture, pivot and figure.
 const PITCHER_BOX_FILES: Array[String] = [
 	"box_01_knee_lift.png",
 	"box_01_knee_lift_lean50.png",
 	"box_01_knee_lift_lean100.png",
 	"box_02_stride_out.png",
 	"box_03_plant.png",
-	"box_03b_precontact.png",
 	"box_04_contact.png",
 	"box_05_followthrough.png",
 ]
@@ -697,12 +701,13 @@ const PITCHER_BOX_PIVOTS: Array[Vector2] = [
 	Vector2(424.0, 1406.0),
 	Vector2(220.0, 1351.0),
 	Vector2(218.5, 1356.0),
-	Vector2(740.5, 743.0),
 	Vector2(901.0, 898.0),
 	Vector2(912.0, 900.0),
 ]
-const PITCHER_BOX_FIGURE_PX: Array[float] = [1204.0, 1204.0, 1204.0, 1204.0, 1204.0, 433.0, 488.0, 488.0]
-const PITCHER_BOX_STARTS: Array[int] = [0, 1, 2, 3, 5, 7, 9, 13]
+const PITCHER_BOX_FIGURE_PX: Array[float] = [1204.0, 1204.0, 1204.0, 1204.0, 1204.0, 488.0, 488.0]
+## Authored (0-based) tick each drawing starts on: knee lift 0-2, stride 3, PLANT 4-8 (drawn on
+## attack ticks 5-8), palm 9-12, follow-through 13-30.
+const PITCHER_BOX_STARTS: Array[int] = [0, 1, 2, 3, 4, 9, 13]
 
 static var _pitcher_box_textures: Array[Texture2D] = []
 

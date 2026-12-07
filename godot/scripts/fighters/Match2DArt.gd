@@ -530,13 +530,16 @@ static func texture_for(path: String) -> Texture2D:
 ## decode + upload in the middle of a round. They are preloaded here instead, and
 ## `FighterRoster.pitcher_box_texture()` reads this table before it ever falls back to `load()`.
 ## The drawings themselves, their pivots and the tick table are unchanged.
+## PART W (2026-12-07): the playable K's drawings, in `FighterRoster` order. Index N here MUST be
+## drawing N there, or `pitcher_box_texture(N)` would hand the chain the wrong PNG while the pivots
+## and figure still belong to the intended drawing. `box_03b_precontact.png` is deliberately not
+## preloaded: it is out of the match's K (the plant holds its beat) and stays for the drill.
 const PITCHER_BOX_FILES: Array[String] = [
 	"box_01_knee_lift.png",
 	"box_01_knee_lift_lean50.png",
 	"box_01_knee_lift_lean100.png",
 	"box_02_stride_out.png",
 	"box_03_plant.png",
-	"box_03b_precontact.png",
 	"box_04_contact.png",
 	"box_05_followthrough.png",
 ]
@@ -547,7 +550,6 @@ const PITCHER_BOX_TEXTURES: Array = [
 	preload("res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean100.png"),
 	preload("res://assets/sprites/legacy_feedback/night_grade/box_02_stride_out.png"),
 	preload("res://assets/sprites/legacy_feedback/night_grade/box_03_plant.png"),
-	preload("res://assets/sprites/legacy_feedback/night_grade/box_03b_precontact.png"),
 	preload("res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png"),
 	preload("res://assets/sprites/legacy_feedback/night_grade/box_05_followthrough.png"),
 ]

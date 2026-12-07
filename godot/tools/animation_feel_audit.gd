@@ -118,7 +118,11 @@ const COMBAT_FILES := {
 		# same `receive_strike` path with a TEMP copy of J's damage/hitstun. No attack entry,
 		# startup/active/recovery tick, damage, hitstun, hitstop, knockback, beat window,
 		# ANIM_OFFSET or BOX value moved.
-		"d4eedab7d093c592e035af3144c5679a793a268163649d139fb5c8a33109df80",
+				# PART W (2026-12-07): re-pinned for the K drawing table's ORDER and start ticks
+		# (`FighterRoster`) and the two state-boundary clamps in `_apply_box_chain_frame()`
+		# (`BaseFighter`). No startup/active/recovery tick, hitbox, damage, hitstun, hitstop
+		# or knockback value moved, and the frame-data table below is unchanged.
+		"e1e91331825a222edd23171b7364b7b4e58df0d97a4d42e8289d6c5f93b792f4",
 	"res://scripts/fighters/FighterRoster.gd":
 		# PART XX P5 (2026-12-05): re-pinned for two presentation lines only — `frames["idle"]` now
 		# names `idle_celebration_stance.png`, and the idle's sprite anchor moved 2.5 rows
@@ -134,7 +138,10 @@ const COMBAT_FILES := {
 		# leaves identical removed/added pairs and nothing else: every changed line is a pure
 		# rename, so no move, damage, window, timing, offset or scale value changed. The guard
 		# still fails on any further edit.
-		"8f9e6207a2454d72da1f3912c97e4bbec2af79163dc5beb334b565aa92d95913",
+				# PART W (2026-12-07): re-pinned for the same change on this side — the K table now
+		# plays seven drawings (the plant holds its beat and `box_03b_precontact` is out of
+		# playback). No move, damage, window, sprite frame or timing value changed.
+		"db9171ab27b9245e9ea9daf8df66092197dd8936f7d2249556aaeec706d4a8bf",
 }
 ## The owner's Patois collection (`TestArena.PATWA_COLLECTION`, 47 entries) plus the per-trigger
 ## callout pools and their English glosses. This is the dictionary PART D must not touch:

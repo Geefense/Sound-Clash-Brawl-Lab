@@ -308,43 +308,75 @@ func _check_timeline(stage) -> void:
 ## must equal the roster's copy the match reads — same hold starts, same file, same authored
 ## pivot and same canvas scale — so a change on one side fails here instead of leaving the
 ## match and the practice drill showing different pictures on the same tick.
+## PART W (2026-12-07): the match's K now runs the owner's plant-hold layout and clamps the two
+## state boundaries (ACTIVE on 8, RECOVERY on 12) to the drawing that is actually live, which a
+## looping preview cannot express. The drill keeps its A · 3222 timing study, so the two no longer
+## share a tick table by design. What must not drift is the ART IDENTITY: the same eight PNGs,
+## each carrying the gym's authored sole-row pivot and crown-to-sole scale. The comparison is by
+## file name, so a swapped, missing or re-ordered entry still fails here, and the match's own
+## table is pinned separately below.
 func _check_match_chain(stage) -> void:
-	print("\n-- MATCH / DRILL K CHAIN: one table, eight drawings")
+	print("\n-- MATCH / DRILL K CHAIN: seven played drawings, eight kept")
 	var rows: Array = stage.call("box_drill_drawings")
 	var count := FighterRoster.PITCHER_BOX_FILES.size()
-	_check(rows.size() == count and count == 8,
-		"the drill hands over all eight BOX drawings (%d)" % rows.size())
-	var starts_ok := true
+	# PART W follow-up (2026-12-07): the match's K no longer plays box_03b_precontact — the plant
+	# holds its beat — while the drill keeps it and the PNG stays on disk. Match 7, drill 8.
+	_check(count == 7 and rows.size() == 8,
+		"the match plays seven K drawings and the drill still hands all eight (%d / %d)"
+			% [count, rows.size()])
+	const PRECONTACT := "box_03b_precontact.png"
+	_check(FileAccess.file_exists(FighterRoster.PITCHER_BOX_DIR + PRECONTACT)
+			and not FighterRoster.PITCHER_BOX_FILES.has(PRECONTACT),
+		"box_03b_precontact.png is off the match's playback but still on disk")
+	var seen := {}
 	var files_ok := true
 	var pivots_ok := true
 	var scales_ok := true
 	var detail := ""
-	for i in mini(rows.size(), count):
+	for i in rows.size():
 		var row: Dictionary = rows[i]
-		if int(row["start"]) != FighterRoster.PITCHER_BOX_STARTS[i]:
-			starts_ok = false
-			detail += "start %d %d " % [i, int(row["start"])]
 		var tex := row["texture"] as Texture2D
-		if tex == null or not String(tex.resource_path).ends_with(FighterRoster.PITCHER_BOX_FILES[i]):
+		if tex == null:
 			files_ok = false
-			detail += "file %d %s " % [i, "" if tex == null else tex.resource_path.get_file()]
+			detail += "row %d no texture " % i
 			continue
+		var file := String(tex.resource_path).get_file()
+		if file == PRECONTACT:
+			continue
+		var roster_index := -1
+		for k in count:
+			if FighterRoster.PITCHER_BOX_FILES[k] == file:
+				roster_index = k
+				break
+		if roster_index < 0:
+			files_ok = false
+			detail += "extra %s " % file
+			continue
+		seen[file] = true
 		var w := float(tex.get_width())
 		var h := float(tex.get_height())
 		var anchor: Vector3 = row["anchor"]
 		var px: float = row["px"]
 		var pivot := Vector2(w * 0.5 - anchor.x / px, anchor.y / px + h * 0.5)
-		if not pivot.is_equal_approx(FighterRoster.PITCHER_BOX_PIVOTS[i]):
+		if not pivot.is_equal_approx(FighterRoster.PITCHER_BOX_PIVOTS[roster_index]):
 			pivots_ok = false
-			detail += "pivot %d %s " % [i, str(pivot)]
-		if absf(px - 1.542 / FighterRoster.PITCHER_BOX_FIGURE_PX[i]) > 0.00001:
+			detail += "pivot %s %s " % [file, str(pivot)]
+		if absf(px - 1.542 / FighterRoster.PITCHER_BOX_FIGURE_PX[roster_index]) > 0.00001:
 			scales_ok = false
-			detail += "px %d %.6f " % [i, px]
-	_check(starts_ok, "every drawing holds the same authored ticks in the match as in the drill")
-	_check(files_ok, "the match and the drill name the same eight PNGs (the Night-graded set)")
+			detail += "px %s %.6f " % [file, px]
+	for k in count:
+		if not seen.has(FighterRoster.PITCHER_BOX_FILES[k]):
+			files_ok = false
+			detail += "missing %s " % FighterRoster.PITCHER_BOX_FILES[k]
+	_check(files_ok, "every drawing the match plays is the drill's own copy of the same file")
 	_check(pivots_ok, "both read the gym's authored sole-row pivot per drawing")
 	_check(scales_ok, "both read the same crown-to-sole canvas scale per drawing")
-	if not (starts_ok and files_ok and pivots_ok and scales_ok):
+	_check(Array(FighterRoster.PITCHER_BOX_STARTS) == [0, 1, 2, 3, 4, 9, 13]
+			and FighterRoster.PITCHER_BOX_FILES[4] == "box_03_plant.png"
+			and FighterRoster.PITCHER_BOX_FILES[5] == "box_04_contact.png",
+			"the match's K keeps PART W's layout: plant 4-8, palm 9-12, follow-through 13+ (%s)"
+				% str(FighterRoster.PITCHER_BOX_STARTS))
+	if not (files_ok and pivots_ok and scales_ok):
 		print("      detail: %s" % detail.strip_edges())
 
 

@@ -13221,3 +13221,95 @@ Known limit: at this build's ~8 fps a 4-tick pose lasts 66 ms, shorter than one 
 the palm because the hit froze on it; K2 drew plant → follow-through and never drew the palm. The
 palm is therefore reliably visible on a HIT, where hitstop holds it, and can be skipped on a whiff at
 low frame rates. That is display cadence, not drawing selection, and no timing was changed to hide it.
+
+## PART XXXIII — three parallel diagnostics, and round 1 no longer runs behind LOADING (2026-12-07)
+
+Starting SHA `416d704` on `preview/sprite-test`. The deployed site served `index.pck` = 93,036,836
+bytes, i.e. the Web Preview build of the code at `900badf` (PART XXXII's billboard fix); `416d704` is
+its docs commit. Three agents ran in parallel, each in its own worktree, all from that SHA:
+`freebuff/p33-mv` (movement), `freebuff/p33-cr` (crouch art), `freebuff/p33-clk` (round clock).
+Integration was an octopus merge with no conflicts, reviewed here before any push. PART XXXII's BOX
+pose/hitstop fix is untouched and re-verified below.
+
+### A1 — movement and jump-over: the stage is not static, the FIGHTERS are
+
+`godot/tools/jump_over_probe.gd` boots the real `TestArena.tscn` with `fighter_2d` on, holds forward
+and re-presses jump on landing, and records one row per physics tick after the deferred push
+separation: both world X, both screen X (`Camera3D.unproject_position`), camera X, a fixed stage point
+(stage-centre column, 640 px), the wall body/face/limit, both sole heights, pushbox gap and the
+overlap the arena resolved. Four placements (mid-stage, both walls) × defender parked/retreating.
+Rows: `godot/qa/p33-move/jump_over_rows.csv`; the 732 KB raw JSON dump was deliberately not committed.
+
+Deployed constants, confirmed independently through the shipped `&qa_trace=1&qa_auto=right` recorder
+and identical headlessly: forward jump 220 px/s, v −572.73, g 1561.98, 44 air ticks, apex 0.75 m,
+`jump_pass_height` 0.30 m, body gap 64 px, stage limits 70/1210.
+
+- The pass window (sole above 0.30 m) is **ticks 5–40, 36 ticks**, which at 220 px/s is **128.3 px**
+  of clearance. The landing test is centre-past-centre, so from the 160 px face-off the first jump
+  arrives **13.3 px short of centre** and from a wall **64.0 px short**.
+- A failed crossing therefore stops at **descent tick 41**, not at a wall: the pushboxes re-engage
+  while still overlapping and separate him back in one tick (mid/parked x1 706.7 → 683.2, x2 720.0 →
+  747.2, 50.7 px resolved). It is the pass window being shorter than the distance to clear.
+- The motion cue is inverted from the report's wording: in contact, forward moves **both** bodies
+  +1.83 px/tick and the camera tracks their midpoint, so the fighters move **0.4 px/tick on screen**
+  while the fixed stage point slides 3.4 px/tick. Two statues on a moving backdrop. At a wall after a
+  failed jump, x1 sits pinned for **18 consecutive ticks** with forward held while the camera creeps to
+  its 4.07 m clamp — a real dead zone, reproduced on the deployed build (`longestStillRun = 18`).
+- The existing parallax was tested separately and **does not help**: `parallax_edges.gd` still 30/0,
+  and over the 3.81 m of camera travel this playtest produces the near tier moves ≤ 7.62 painted px,
+  0.46 % of the 1670 px art. Keep it off for this; it shifts the painting, not the read of progress.
+- No jump, collision or camera constant was changed. Screen-motion numbers come from the 60 fps
+  headless probe, not the cloud browser, which renders this page at ~1.1 s/frame.
+
+### A2 — C is a pose, not an attack, and the scale and pivot are correct
+
+C (`KEY_C`, held, `BaseFighter.gd:397`) enters `State.CROUCH` on the next tick and holds
+`07_crouch_full.png`. **There is no crouching attack**: `LEGAL[State.CROUCH]` has no
+`ATTACK_STARTUP` edge (`BaseFighter.gd:415`, `# low moves [TODO]`), and a probe that held C and
+pressed all eight attack keys saw states `["CROUCH"]`, 0 ticks with a live `attack_tick()`, and one
+drawing on the quad. So C has no startup/contact/recovery to capture; the strip records entry, held
+and release, read off the quad's material in the real 2D match.
+
+At the one locked 316.4721 px/m: idle body 242×488 px = 1.542 m tall; crouch body 505×390 px =
+**1.596 m wide × 1.232 m tall** (2.09× as wide, 0.80× as tall), sole +3 mm. Identical px/m rules out a
+scale fault; the sole row is the drawing's alpha bottom within 2 px and the crop is symmetric about
+the source centre column, which rules out a pivot fault. **What reads as oversized is the drawing** —
+a wide side-lunge at standing scale. That is an art retouch plus a design decision to give C a real
+low move, not a number to fix. Labeled strip: `qa/p33-crouch/strip.png`; tool `crouch_probe.gd`.
+
+### A3 — round 1 was starting behind the LOADING overlay (fixed)
+
+On a cold load `TestArena._ready()` called `rounds.start_match()` (line 838) thirteen lines before
+`run_warmup()` (line 852) put the overlay up, so the 1.8 s announce elapsed unseen, the phase became
+FIGHTING and the 60 s clock drained while the screen was black. Measured on the deployed build: the
+first frame that showed the arena read **50 s** — roughly 10 s of round 1 gone before a fighter was
+visible. Ordering: LOADING up ~1 s, still up at 13.1 s, arena visible 13.1–14.1 s at 50 s.
+
+Fix (`edf1d44`, two files, no constant changed): `RoundController.boot_hold` plus one extra guard in
+`_process` — while held, neither the announce timer nor the clock advances and nobody is unlocked.
+`TestArena` sets it before `start_match()` so round 1 is still prepared at boot (Night lighting,
+positions, banner) and clears it on the first frame where `warmup_done` and `_loading_layer == null`,
+i.e. the frame the overlay is gone. Headless sets `warmup_done` in its own branch and releases there
+too, so no path can deadlock. Round length, announce length, phase order, hitboxes, hitstop and the
+9 / 4 / 18 BOX timing are unchanged. `godot/tools/load_clock_check.gd` = **17 checks, 0 failed**:
+4 s of LOADING leaves 60.00 s / ANNOUNCE / locked; announce still 109 ticks; FIGHTING begins at
+exactly 60.00 s with both fighters unlocked and no overlay; 59.00 s after 1 s of play. In the patched
+local export the first arena frame read **60** with the ROUND 1 banner up, still 60 at the first
+playable frame, 58 two seconds later (`qa/p33-clock/strip_load_clock.png`). The fix does not shorten
+the ~12 s load; it stops the round being consumed by it.
+
+### Re-verified after integration
+
+`load_clock_check` 17/0, `billboard_quad_check` 22/0 (so the palm is still on the quad at tick 9 and
+through all six frozen hitstop frames), `qa_anim_hold_check` 15/0, `live_match_check` 935/0 ALL LIVE
+MATCH CHECKS PASSED. `pack_smoke` Web Preview 0 failures — 595 pack files / 286 paths / 60 scripts /
+4 scenes / 144 load() literals, the same counts as the deployed build.
+
+### Open, not fixed
+
+- The pass window is 128.3 px against a 160 px face-off. Widening `jump_pass_height`, adding air
+  momentum, or landing on back-hitbox contact would all change shipped feel; presented to the owner,
+  not applied.
+- C still has no low move (no `ATTACK_STARTUP` edge), and `07_crouch.png` is a wide lunge at standing
+  scale. Both are art/design decisions.
+- The 18-tick pinned-at-wall dead zone at the camera's 4.07 m clamp is unaddressed.

@@ -1,96 +1,89 @@
 # PART W — K's plant hold, measured in the playable Night match
 
-Branch `freebuff/p31-box-hold`, worktree `wt_box`, started from **`8a0434f`**
-(`origin/preview/sprite-test`, the commit the preview site is published from). Owner request:
-hold the plant on BOX ticks 5–8, show the palm on 9–12, start the follow-through at 13, keep all
-eight drawings, and keep 9 / 4 / 18, the hitbox, damage and hitstop untouched.
+Branch `freebuff/p31-box-hold`, worktree `wt_box`, cut from **`8a0434f`** (`origin/preview/sprite-test`,
+the commit the preview site is published from). Owner request, in two steps: hold the plant on BOX
+ticks 5–8, palm 9–12, follow-through from 13, keep 9 / 4 / 18 and every combat value; then remove
+`box_03b_precontact.png` from the playable playback while keeping the PNG and the drill's copy, so
+the plant is what is actually on screen on ticks 5–8.
 
-## 1. Where K's art actually comes from
+## 1. What the playable K draws
 
-The playable match does **not** use `BaseFighter.tscn`'s `box_startup/box_active/box_recovery`
-triple any more (those are the fallback: `12_backhand_windup`, the foot-off upload,
-`14_followthrough`). At `8a0434f` K reads `FighterRoster.PITCHER_BOX_*` through
-`BaseFighter._apply_box_chain_frame()`: eight Night-graded PNGs in
-`assets/sprites/legacy_feedback/night_grade/`, with `Match2DArt` holding the preload table.
+K reads `FighterRoster.PITCHER_BOX_*` through `BaseFighter._apply_box_chain_frame()`; the
+`BaseFighter.tscn` `box_startup/box_active/box_recovery` triple is only the fallback. The match now
+plays **seven** Night-graded drawings (the pre-contact shoulder turn is out of playback):
 
-| # | Drawing | Old start | New start |
+| # | Drawing | Authored start | Drawn on attack tick |
 |---|---|---|---|
-| 0 | `box_01_knee_lift.png` | 0 | 0 |
-| 1 | `box_01_knee_lift_lean50.png` | 1 | 1 |
-| 2 | `box_01_knee_lift_lean100.png` | 2 | 2 |
-| 3 | `box_02_stride_out.png` | 3 | 3 |
-| 4 | `box_03b_precontact.png` | 7 | **4** |
-| 5 | `box_03_plant.png` | 5 | **5 (holds to 8)** |
-| 6 | `box_04_contact.png` | 9 | 9 |
-| 7 | `box_05_followthrough.png` | 13 | 13 |
+| 0 | `box_01_knee_lift.png` | 0 | 1 |
+| 1 | `box_01_knee_lift_lean50.png` | 1 | 2 |
+| 2 | `box_01_knee_lift_lean100.png` | 2 | 3 |
+| 3 | `box_02_stride_out.png` | 3 | 4 |
+| 4 | `box_03_plant.png` | **4** | **5, 6, 7, 8** |
+| 5 | `box_04_contact.png` | 9 | **9, 10, 11, 12** |
+| 6 | `box_05_followthrough.png` | 13 | 13+ |
 
-The pre-contact drawing steps in one tick earlier so the plant owns ticks 5–8. `PITCHER_BOX_FILES`,
-`PITCHER_BOX_PIVOTS` and `PITCHER_BOX_FIGURE_PX` were re-ordered together (and mirrored in
-`Match2DArt.PITCHER_BOX_FILES` / `PITCHER_BOX_TEXTURES`), so index N still names drawing N's
-texture, pivot and scale. No PNG was edited or removed.
+`box_03b_precontact.png` stays on disk in `assets/sprites/legacy_feedback/night_grade/`, and the
+practice drill's A · 3222 timeline still plays all eight drawings. It is out of `PITCHER_BOX_FILES`,
+`PITCHER_BOX_PIVOTS`, `PITCHER_BOX_FIGURE_PX`, `PITCHER_BOX_STARTS` and `Match2DArt`'s preload
+table only. Every remaining index still owns its own texture, pivot and crown-to-sole figure.
 
-## 2. The freeze bug the baseline reproduced
+## 2. The palm-first hitstop fix (carried from `6d77ec0`)
 
-`ATTACK_ACTIVE` is entered with `state_frame` 0, so the tick the hitbox goes live reports
-`attack_tick() == 9` and `attack_tick() - 1 == 8`. The chain drew authored 8 (pre-contact) on that
-frame, the hit resolved on the same tick, and hitstop then returned before
-`_apply_box_chain_frame()` ran again — so the whole freeze held the pre-contact drawing.
+`ATTACK_ACTIVE` is entered with `state_frame` 0, so the frame the hitbox goes live reports
+`attack_tick 9` while the table index is one behind it; the hit resolves on that same tick and
+hitstop freezes the body before the visual update runs again. `_apply_box_chain_frame()` therefore
+clamps the drawing selection to the state boundary:
 
-Measured baseline (`qa/p31-box/baseline_hit.json`, strip `baseline_hit_ticks5-13.png`):
-`RESULT hit=true damage=15 hp 100→85 frozen_rows=6 first_frozen=tick 8 box_03b_precontact.png`.
+* `ATTACK_ACTIVE`: `tick = maxi(tick, startup)` → the frame the hitbox goes live draws the palm;
+* `ATTACK_RECOVERY`: `tick = maxi(tick, startup + active)` → the palm ends on combat 12 and the
+  follow-through starts on combat 13.
 
-Fix, in `BaseFighter._apply_box_chain_frame()` only — the drawing selection now lands on the state
-boundary instead of one frame behind it:
+That is the only code change in `BaseFighter.gd` (13 added lines). `startup 9 / active 4 /
+recovery 18`, hitbox `108×54 @ (96, −125)`, damage 15 / 4 blocked, hitstun 22, knockback
+(260, −60) and hitstop 6 are unchanged; `animation_feel_audit`'s frozen frame-data table still
+passes.
 
-* `ATTACK_ACTIVE`: `tick = maxi(tick, startup)` → the first active tick draws authored 9 (palm);
-* `ATTACK_RECOVERY`: `tick = maxi(tick, startup + active)` → combat 13 draws authored 13
-  (follow-through), so the palm holds exactly combat 9–12.
+## 3. Traces (probe: `tools/box_hold_probe.gd`)
 
-Timing is untouched: `startup 9 / active 4 / recovery 18`, hitbox `108×54 @ (96, −125)`,
-damage 15 / 4 blocked, hitstun 22, knockback (260, −60), hitstop 6 — all still the shipped values,
-and `animation_feel_audit`'s frozen frame-data table still passes.
+Real `TestArena.tscn`, `night_painted` locked, defender parked with no input/AI, spacing pinned by
+the probe (160 px hit / 196 px whiff), K pressed through the shipped command; hit, miss, damage
+and hitstop are the shared resolver's. Raw logs: `hit.json`, `whiff.json`; review strips
+`box_hit_ticks5-13.png`, `box_whiff_ticks5-13.png`.
 
-## 3. The two results (ticks 5–13)
+**HIT** — 15 damage, hitstop 6. `RESULT ... first_frozen=combat tick 9 (authored 8) box_04_contact.png`
 
-Probe: `tools/box_hold_probe.gd --case=hit|whiff`. It boots `TestArena.tscn`, locks
-`night_painted`, parks the defender with no input/AI, pins the spacing (160 px hit / 196 px whiff,
-the drill's own two gaps) and presses the shipped K command; every outcome is the shared combat
-resolver's. Raw logs: `hit.json`, `whiff.json`.
-
-**HIT** (`box_hit_ticks5-13.png`) — 15 damage, hitstop 6:
-
-| combat tick | 5 | 6 | 7 | 8 | 9 | 9 | 9 | 9 | 9 | 9 | 10 | 11 | 12 | 13 |
+| attack tick | 5 | 6 | 7 | 8 | 9 | 9 | 9 | 9 | 9 | 9 | 10 | 11 | 12 | 13 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| drawing | precontact | plant | plant | plant | **palm** | palm | palm | palm | palm | palm | palm | palm | palm | follow |
+| texture | plant | plant | plant | plant | **palm** | palm | palm | palm | palm | palm | palm | palm | palm | follow |
 | hitstop | 0 | 0 | 0 | 0 | 6 | 5 | 4 | 3 | 2 | 1 | 0 | 0 | 0 | 0 |
 
-The palm is the first frozen frame, and every frozen frame holds it.
+**WHIFF** — 0 damage, no hitstop, no frozen row: plant 5–8, palm 9–12, follow-through from 13.
 
-**WHIFF** (`box_whiff_ticks5-13.png`) — 0 damage, no hitstop: precontact on 5, plant 6–8, palm
-9–12, follow-through from 13, and no frame ever carries a hitstop counter.
+Baseline for comparison (`baseline_hit.json`, `baseline_hit_ticks5-13.png`, measured on pristine
+`8a0434f`): the freeze held `box_03b_precontact.png` for all six frames and the palm only appeared
+at tick 10.
 
 ## 4. Checks
 
-* `live_match_check` **795 / 0** (was 794 / 0; +2 assertions for the boundaries, −1 superseded one).
-* `animation_feel_audit` **444 / 0**, with `BaseFighter.gd` / `FighterRoster.gd` re-pinned for the
-  two clamps and the table order — the frozen frame-data table itself is unchanged.
-* `sprite_stage_check` **598 / 0**.
-* `headless_roster_check` no failures.
-* `box_hold_probe` hit + whiff: the table above.
+* `live_match_check` **796 / 0** (including a new assertion that the plant is the drawing on
+  every attack tick 5-8 and that `box_03b_precontact.png` never appears on any tick)
+* `animation_feel_audit` **444 / 0** (both combat files re-pinned for the table change; the frame
+  data itself is untouched)
+* `sprite_stage_check` **599 / 0**
+* `headless_roster_check` no failures
+* `box_hold_probe` hit + whiff: the tables above
 
-## 5. Deliberate divergence: the drill keeps A · 3222
+## 5. Deliberate divergence: the drill keeps the pre-contact drawing
 
-`sprite_stage_check` used to demand that the practice drill's tick table equal the match's. It now
-compares **art identity by file name** (same eight PNGs, same authored pivot per drawing, same
-crown-to-sole scale) and pins the match's PART W layout separately. Reason: the match now clamps
-two combat state boundaries, which a looping preview timeline cannot express, and the drill's
-`3222 / 4212 / 4311` timing study is an owner-reviewed preview control that this request did not
-ask to re-time. If the drill should show the held plant too, its variant split has to become
-`3 / 1 / 1 / 4` (knee / stride / pre-contact / plant) — a separate, visible change to the preview.
+The drill's A · 3222 timeline is an owner-reviewed preview study and still plays all eight
+drawings, pre-contact included; the match plays seven. `sprite_stage_check` now asserts exactly
+that split (7 / 8), that `box_03b_precontact.png` is still on disk, that every drawing the match
+plays is the drill's own copy of the same file with the same pivot and scale, and it pins the
+match's new start table. If the drill should drop the pre-contact beat too, its variant split
+becomes 3 / 1 / 1 / 4 (knee / stride / pre-contact / plant) — a separate, visible change.
 
 ## 6. Limits
 
-* Every image here is a **review composite of the drawing the match selected** (real PNGs, labels
-  from the probe's own log), not a rendered arena frame: this host has no GPU, Xvfb or EGL.
-* Spacing is set by the probe; the attack, hit, miss, hitstop and damage are the shipped systems'.
-* Verified headless only. Nothing was deployed; the branch is `freebuff/p31-box-hold` for review.
+* Every image is a **review composite of the drawing the match selected** (real PNGs, labels from
+  the probe's own log), not a rendered arena frame: no GPU, Xvfb or EGL on this host.
+* Verified headless only; nothing was deployed. Branch `freebuff/p31-box-hold`.

@@ -7,26 +7,26 @@
       "frame": 9,
       "hitstop": 0,
       "offset": [
-        -108.5,
-        -319.0
+        293.5,
+        -588.0
       ],
       "p2_hp": 100,
       "p2_state": "IDLE",
       "scale": [
-        0.362219512462616,
-        0.33510148525238
+        0.130266651511192,
+        0.120514072477818
       ],
       "state": "ATTACK_STARTUP",
       "state_frame": 5,
       "tex_size": [
-        1264,
-        848
+        1024,
+        1536
       ],
-      "texture": "box_03b_precontact.png",
-      "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_03b_precontact.png"
+      "texture": "box_03_plant.png",
+      "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_03_plant.png"
     },
     {
-      "anim": "box_chain_5",
+      "anim": "box_chain_4",
       "attack_tick": 6,
       "authored": 5,
       "frame": 10,
@@ -51,7 +51,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_03_plant.png"
     },
     {
-      "anim": "box_chain_5",
+      "anim": "box_chain_4",
       "attack_tick": 7,
       "authored": 6,
       "frame": 11,
@@ -76,7 +76,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_03_plant.png"
     },
     {
-      "anim": "box_chain_5",
+      "anim": "box_chain_4",
       "attack_tick": 8,
       "authored": 7,
       "frame": 12,
@@ -101,7 +101,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_03_plant.png"
     },
     {
-      "anim": "box_chain_6",
+      "anim": "box_chain_5",
       "attack_tick": 9,
       "authored": 8,
       "frame": 13,
@@ -126,7 +126,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png"
     },
     {
-      "anim": "box_chain_6",
+      "anim": "box_chain_5",
       "attack_tick": 9,
       "authored": 8,
       "frame": 14,
@@ -151,7 +151,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png"
     },
     {
-      "anim": "box_chain_6",
+      "anim": "box_chain_5",
       "attack_tick": 9,
       "authored": 8,
       "frame": 15,
@@ -176,7 +176,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png"
     },
     {
-      "anim": "box_chain_6",
+      "anim": "box_chain_5",
       "attack_tick": 9,
       "authored": 8,
       "frame": 16,
@@ -201,7 +201,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png"
     },
     {
-      "anim": "box_chain_6",
+      "anim": "box_chain_5",
       "attack_tick": 9,
       "authored": 8,
       "frame": 17,
@@ -226,7 +226,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png"
     },
     {
-      "anim": "box_chain_6",
+      "anim": "box_chain_5",
       "attack_tick": 9,
       "authored": 8,
       "frame": 18,
@@ -251,7 +251,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png"
     },
     {
-      "anim": "box_chain_6",
+      "anim": "box_chain_5",
       "attack_tick": 9,
       "authored": 8,
       "frame": 19,
@@ -276,7 +276,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png"
     },
     {
-      "anim": "box_chain_6",
+      "anim": "box_chain_5",
       "attack_tick": 10,
       "authored": 9,
       "frame": 20,
@@ -301,7 +301,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png"
     },
     {
-      "anim": "box_chain_6",
+      "anim": "box_chain_5",
       "attack_tick": 11,
       "authored": 10,
       "frame": 21,
@@ -326,7 +326,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png"
     },
     {
-      "anim": "box_chain_6",
+      "anim": "box_chain_5",
       "attack_tick": 12,
       "authored": 11,
       "frame": 22,
@@ -351,7 +351,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png"
     },
     {
-      "anim": "box_chain_7",
+      "anim": "box_chain_6",
       "attack_tick": 13,
       "authored": 12,
       "frame": 23,
@@ -376,7 +376,7 @@
       "texture_path": "res://assets/sprites/legacy_feedback/night_grade/box_05_followthrough.png"
     },
     {
-      "anim": "box_chain_7",
+      "anim": "box_chain_6",
       "attack_tick": 14,
       "authored": 13,
       "frame": 24,
@@ -420,12 +420,11 @@
       "box_01_knee_lift_lean50.png",
       "box_01_knee_lift_lean100.png",
       "box_02_stride_out.png",
-      "box_03b_precontact.png",
       "box_03_plant.png",
       "box_04_contact.png",
       "box_05_followthrough.png"
     ],
-    "first_frozen_row": "tick 8 box_04_contact.png",
+    "first_frozen_row": "combat tick 9 (authored 8) box_04_contact.png",
     "hit": true,
     "hitstop_rows": 6,
     "night_painted": true,
@@ -438,7 +437,6 @@
       2,
       3,
       4,
-      5,
       9,
       13
     ]

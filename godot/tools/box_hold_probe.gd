@@ -121,7 +121,9 @@ func _run() -> void:
 		if int(row["hitstop"]) > 0:
 			frozen_rows += 1
 			if first_frozen == "":
-				first_frozen = "tick %d %s" % [int(row["authored"]), String(row["texture"])]
+				# Combat tick first: authored ticks are one behind, and the owner reads combat ticks.
+				first_frozen = "combat tick %d (authored %d) %s" % [int(row["attack_tick"]),
+					int(row["authored"]), String(row["texture"])]
 	var hit := p2.health < hp_before
 	_summary = {
 		"case": _case,

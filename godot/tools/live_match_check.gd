@@ -2367,17 +2367,21 @@ func _check_2d_drawn_body(arena, art) -> void:
 		# shorter; the upright drawings (knee lift ×3, contact, follow-through) must be the
 		# full 1.542 m, and nothing may exceed it.
 		var tall := span.y - span.x
+		# The upright drawings are the three knee lifts, the contact and the follow-through;
+		# the stride and the plant lean, so their vertical extent is legitimately shorter.
+		var upright := index >= 0 and (index < 3 or FighterRoster.PITCHER_BOX_FILES[index]
+			in ["box_04_contact.png", "box_05_followthrough.png"])
 		if tall > 1.58 or tall < 1.42:
 			tall_bad += "%s %.3f " % [anim, tall]
-		elif index in [0, 1, 2, 6, 7] and absf(tall - 1.542) > 0.035:
+		elif upright and absf(tall - 1.542) > 0.035:
 			# Upright drawings must be the full figure. 35 mm of slack covers the alpha edge the
 			# 32-column sampler can miss on a thin hat tip; the old bubble-up was >20 %.
 			tall_bad += "%s %.3f " % [anim, tall]
 	p1.command.heavy = false
-	_check(drawn.size() == 8 and bad.strip_edges() == "",
-		"all 8 pitcher drawings draw a live texture on the sand (no vanished K frame)",
+	_check(drawn.size() == FighterRoster.PITCHER_BOX_FILES.size() and bad.strip_edges() == "",
+		"every pitcher drawing the match plays draws a live texture on the sand (no vanished K frame)",
 		"%d drawings; off-sand: '%s'" % [drawn.size(), bad.strip_edges()])
-	_check(drawn.size() == 8 and tall_bad.strip_edges() == "",
+	_check(drawn.size() == FighterRoster.PITCHER_BOX_FILES.size() and tall_bad.strip_edges() == "",
 		"every K drawing keeps the 1.542 m body (no ballooning on a wider frame)",
 		"off-height: '%s'" % tall_bad.strip_edges())
 	# A real hit lands on the same billboard: drive P2's jab and watch P1's reaction drawing.
@@ -2699,22 +2703,38 @@ func _check_box_chain() -> void:
 			if String(samples[want_start + 1]["anim"]) in ["box_startup", "box_active", "box_recovery"]:
 				old_anims += 1
 	_check(paths_ok,
-		"every authored tick draws its pitcher frame (0:0-0 1:1-1 2:2-2 3:3-3 4:4-4 5:5-8 6:9-12 7:13-30)",
+		"every authored tick draws its pitcher frame (0:0-0 1:1-1 2:2-2 3:3-3 4:4-8 5:9-12 6:13-30)",
 		ranges.strip_edges())
 	_check(old_anims == 0, "no tick of the real match's K still plays the old 12 / foot-off / 14 art")
-	# PART W: the plant is drawn on combat 6-8, the palm on the frame the hitbox goes live
+	# PART W: the plant is drawn on combat 5-8, the palm on the frame the hitbox goes live
 	# (combat 9 = authored 8) and through the last active tick, the follow-through from 13.
+	var plant_anim := "box_chain_%d" % FighterRoster.PITCHER_BOX_FILES.find("box_03_plant.png")
+	var palm_anim := "box_chain_%d" % FighterRoster.PITCHER_BOX_FILES.find("box_04_contact.png")
+	var follow_anim := "box_chain_%d" % FighterRoster.PITCHER_BOX_FILES.find("box_05_followthrough.png")
+	# PART W follow-up (2026-12-07): the plant is what the match draws on the whole load beat —
+	# the pre-contact shoulder turn is out of playback and must not appear on any tick.
+	var plant_ticks := ""
+	for tick in range(5, 9):
+		if String(samples.get(tick, {}).get("anim", "")) != plant_anim:
+			plant_ticks += "%d " % tick
+	var precontact_ticks := ""
+	for tick in range(1, 31):
+		if String(samples.get(tick, {}).get("path", "")).ends_with("box_03b_precontact.png"):
+			precontact_ticks += "%d " % tick
+	_check(plant_ticks == "" and precontact_ticks == "",
+		"the plant is the drawing on every attack tick 5-8 and box_03b_precontact never plays",
+		"not-plant: '%s' pre-contact: '%s'" % [plant_ticks.strip_edges(), precontact_ticks.strip_edges()])
 	var first_active: String = String(samples.get(9, {}).get("anim", ""))
 	var plant_eight: String = String(samples.get(8, {}).get("anim", ""))
-	_check(first_active == "box_chain_6" and plant_eight == "box_chain_5",
+	_check(first_active == palm_anim and plant_eight == plant_anim,
 		"the plant holds through combat 8 and the palm draws on combat 9, the first active tick",
 		"tick 8 %s, tick 9 %s" % [plant_eight, first_active])
 	var held := 0
 	for tick in range(9, 13):
-		if String(samples.get(tick, {}).get("anim", "")) == "box_chain_6":
+		if String(samples.get(tick, {}).get("anim", "")) == palm_anim:
 			held += 1
 	_check(held == 4, "the contact drawing holds all four active ticks (combat 9-12)", "%d" % held)
-	_check(String(samples.get(13, {}).get("anim", "")) == "box_chain_7",
+	_check(String(samples.get(13, {}).get("anim", "")) == follow_anim,
 		"the follow-through starts on combat 13, not a frame later",
 		"tick 13 %s" % String(samples.get(13, {}).get("anim", "")))
 	# Grounding: every drawing must recover the gym's authored pivot and the same 1.542 m figure.

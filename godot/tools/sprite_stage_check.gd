@@ -312,17 +312,24 @@ func _check_timeline(stage) -> void:
 ## file name, so a swapped, missing or re-ordered entry still fails here, and the match's own
 ## table is pinned separately below.
 func _check_match_chain(stage) -> void:
-	print("\n-- MATCH / DRILL K CHAIN: the same eight drawings, laid out by PART W")
+	print("\n-- MATCH / DRILL K CHAIN: seven played drawings, eight kept")
 	var rows: Array = stage.call("box_drill_drawings")
 	var count := FighterRoster.PITCHER_BOX_FILES.size()
-	_check(rows.size() == count and count == 8,
-		"the drill hands over all eight BOX drawings (%d)" % rows.size())
+	# PART W follow-up (2026-12-07): the match's K no longer plays box_03b_precontact — the plant
+	# holds its beat — while the drill keeps it and the PNG stays on disk. Match 7, drill 8.
+	_check(count == 7 and rows.size() == 8,
+		"the match plays seven K drawings and the drill still hands all eight (%d / %d)"
+			% [count, rows.size()])
+	const PRECONTACT := "box_03b_precontact.png"
+	_check(FileAccess.file_exists(FighterRoster.PITCHER_BOX_DIR + PRECONTACT)
+			and not FighterRoster.PITCHER_BOX_FILES.has(PRECONTACT),
+		"box_03b_precontact.png is off the match's playback but still on disk")
 	var seen := {}
 	var files_ok := true
 	var pivots_ok := true
 	var scales_ok := true
 	var detail := ""
-	for i in mini(rows.size(), count):
+	for i in rows.size():
 		var row: Dictionary = rows[i]
 		var tex := row["texture"] as Texture2D
 		if tex == null:
@@ -330,6 +337,8 @@ func _check_match_chain(stage) -> void:
 			detail += "row %d no texture " % i
 			continue
 		var file := String(tex.resource_path).get_file()
+		if file == PRECONTACT:
+			continue
 		var roster_index := -1
 		for k in count:
 			if FighterRoster.PITCHER_BOX_FILES[k] == file:
@@ -355,13 +364,13 @@ func _check_match_chain(stage) -> void:
 		if not seen.has(FighterRoster.PITCHER_BOX_FILES[k]):
 			files_ok = false
 			detail += "missing %s " % FighterRoster.PITCHER_BOX_FILES[k]
-	_check(files_ok, "the match and the drill use the same eight PNGs (the Night-graded set)")
+	_check(files_ok, "every drawing the match plays is the drill's own copy of the same file")
 	_check(pivots_ok, "both read the gym's authored sole-row pivot per drawing")
 	_check(scales_ok, "both read the same crown-to-sole canvas scale per drawing")
-	_check(Array(FighterRoster.PITCHER_BOX_STARTS) == [0, 1, 2, 3, 4, 5, 9, 13]
-			and FighterRoster.PITCHER_BOX_FILES[4] == "box_03b_precontact.png"
-			and FighterRoster.PITCHER_BOX_FILES[5] == "box_03_plant.png",
-			"the match's K keeps PART W's layout: pre-contact 4, plant 5-8, palm 9-12, follow-through 13+ (%s)"
+	_check(Array(FighterRoster.PITCHER_BOX_STARTS) == [0, 1, 2, 3, 4, 9, 13]
+			and FighterRoster.PITCHER_BOX_FILES[4] == "box_03_plant.png"
+			and FighterRoster.PITCHER_BOX_FILES[5] == "box_04_contact.png",
+			"the match's K keeps PART W's layout: plant 4-8, palm 9-12, follow-through 13+ (%s)"
 				% str(FighterRoster.PITCHER_BOX_STARTS))
 	if not (files_ok and pivots_ok and scales_ok):
 		print("      detail: %s" % detail.strip_edges())

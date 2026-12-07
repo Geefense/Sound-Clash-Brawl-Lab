@@ -13165,3 +13165,59 @@ wide-plate pin are all as shipped, and nothing was retuned from this measurement
 Both links loaded signed out in the cloud browser, `SC_BOOT` read from each, and both runs recorded
 and photographed. Evidence in `qa/p28/`: `right_00..09.jpg`, `left_00..09.jpg`, `strip_right.png`,
 `strip_left.png`, `rows_right.json`, `rows_left.json`.
+
+### PART XXXII — the 2D match billboard draws from the sprite's own pose signals (2026-12-07)
+
+`preview/sprite-test` `900badf`, integrated on top of `8d50d9d`.
+
+Reported: on Night Stage Wide with `&fighter=2d`, K (BOX) lands and deals damage but Feedback keeps
+his idle drawing, and J and guard keep it too, while walk animates. Walk animating is the clue: it is
+the only multi-frame animation on that path.
+
+Measured on the deployed build before the change (signed out, `&qa_scale=1&qa_seq=1`): the readout
+named P1's animation and the drawing bound to the quad, and at the `feedback_k_1` and `feedback_k_2`
+steps both read `idle` / `idle_01.png`, while the same fighter switched to `hitstun` /
+`move_hit_gut_punch.png` when struck and K still dealt 15 and 17 damage. That readout published every
+20 rendered frames, which at this build's frame times is longer than a whole 9 / 4 / 18 K, so it
+could not by itself separate a stale quad from an idle sprite.
+
+Divergence: `FighterBillboard3D._refresh()` was reachable only from its own `_process` poll, behind a
+latch on (animation, frame, flip, tune). Every pose drawn as ONE drawing — K's plant, K's palm, J,
+guard — changes the animation NAME and emits no `frame_changed`, so the poll was the only thing that
+could carry the pose to the quad; walk, the only multi-frame animation there, was also the only thing
+that moved. The `_process` poll is the sole trigger, and when a poll does not deliver, the quad keeps
+the texture it already had: the null-texture branch cleared `_anim` but never corrected the material.
+With the poll switched off, `8d50d9d` reproduces the reported freeze exactly (sprite on
+`box_chain_5` / `box_04_contact.png`, quad on `idle_01.png`).
+
+Fix, `FighterBillboard3D.gd`: `bind()` connects `sprite.animation_changed` and `frame_changed` to a
+forced refresh, so the drawing lands on the frame that selected it; a stale frame index is clamped
+into the animation's own range before the lookup; lookup misses are counted and named for the
+readout. The poll stays as the backstop for a live tuner scale and an unready texture. No combat
+value, drawing, pivot or scale changed: hitboxes, hurtboxes, attack rects, damage, hitstun, the
+six-tick hitstop and the 9 / 4 / 18 BOX timing are untouched, plant still holds attack ticks 5-8,
+the palm 9-12 and the follow-through starts at 13, and `box_03b_precontact.png` stays on disk and out
+of match playback.
+
+QA hooks, both inert without their parameter: `&qa_freeze=hit1` stops the clock on the first hitstop
+frame of a hit; `&qa_scale=1` now also carries the attack tick and the drawing actually bound to the
+quad, and republishes on every drawing change instead of every 20 frames.
+
+Verified after the change, signed out on the deployed preview with `&qa_scale=1&qa_seq=1`: the quad
+carried `box_03_plant.png` at attack tick 8, `box_04_contact.png` at tick 9, `box_05_followthrough.png`
+from tick 17 on the first K, and guard's own `01_df.png` → `03.png` → `05_df.png` through entry, hold
+and release. Headless: `billboard_quad_check` 22/0 (asserts the texture on the quad's own material
+per tick, K hit and whiff, J, guard, walk, plus the 160 / 190.31 / 250.94 px damage baseline),
+`live_match_check` 935/0, `sprite_stage_check` 599/0, `headless_roster_check` ALL PASSED,
+`facing_audit` 480/0, `animation_feel_audit` 444/0, `native_size_audit` 54 animations / 87 drawings,
+`qa_anim_hold_check` 15/0. `pack_smoke` on both presets, 0 failures: Web Preview 595 pack files /
+286 paths / 60 scripts / 4 scenes / 144 load() literals, Web 573 / 275 / 55 / 3 / 82. Neither count
+changes with this commit — it edits three shipped scripts and adds one `tools/` file, and `tools/` is
+excluded from every preset. The numbers in P0 above were measured on an earlier commit (578 / 468
+with 17 production failures); the production preset now ships the `legacy_feedback` drawings and
+passes this gate.
+
+Known limit: at this build's ~8 fps a 4-tick pose lasts 66 ms, shorter than one drawn frame. K1 drew
+the palm because the hit froze on it; K2 drew plant → follow-through and never drew the palm. The
+palm is therefore reliably visible on a HIT, where hitstop holds it, and can be skipped on a whiff at
+low frame rates. That is display cadence, not drawing selection, and no timing was changed to hide it.

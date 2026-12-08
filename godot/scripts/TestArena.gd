@@ -720,6 +720,13 @@ func _ready() -> void:
 	_tune_spec = parse_tune_spec(query)
 	_lidle = query_value(query, "lidle")
 	_warm_2d = should_warm_match_2d(query)
+	# PART XXXIV: `&crouch_cand=1` swaps Feedback's C drawing for the tighter candidate. It has to
+	# be set before the 3D layer binds, because that is where `apply_match_2d_art()` builds the
+	# table; with the flag off this line writes `false` and the match is 062d3d0 exactly.
+	Match2DArt.crouch_candidate = should_use_crouch_candidate(query)
+	if Match2DArt.crouch_candidate:
+		print("[crouch] C is drawn from the TIGHTER CANDIDATE "
+			+ "(assets/sprites/feedback/crouch-candidate-2026-12-08/07_crouch_tight_v1.png) — not adopted")
 	# `&lidle=<file>` is applied before the 3D layer binds, so the very first frame is the
 	# candidate. It only ever replaces L!ckshot's single-frame `idle` animation.
 	if _lidle != "":
@@ -2813,6 +2820,13 @@ func _qa_k_hook(delta: float) -> void:
 ## `&perf=1` — the on-screen frame-time overlay and first-use log. Only that flag creates it.
 static func should_show_perf(search_query: String) -> bool:
 	return query_value(search_query, "perf") == "1"
+
+
+## PART XXXIV — `&crouch_cand=1`: Feedback's C pose drawn from the tighter candidate in
+## `assets/sprites/feedback/crouch-candidate-2026-12-08/`. Exactly `1` only, so a near miss cannot
+## put an unreviewed drawing in a normal match, and the candidate is never the default.
+static func should_use_crouch_candidate(search_query: String) -> bool:
+	return query_value(search_query, "crouch_cand") == "1"
 
 
 ## `&qa_seq=1` — the deterministic capture sequence. Only the exact value counts.

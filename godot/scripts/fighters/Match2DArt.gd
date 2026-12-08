@@ -46,6 +46,14 @@ const FEEDBACK_KO := preload("res://assets/sprites/legacy_feedback/night_grade/m
 ## untouched: the drawing's own pivot column maps to the same screen x it always did, and
 ## `SOLE` moves the anchor to the crop's own alpha-bottom row.
 const FEEDBACK_CROUCH_FULL := preload("res://assets/sprites/feedback/aligned-crisp/07_crouch_full.png")
+## PART XXXIV (2026-12-08) — `&crouch_cand=1`: the TIGHTER CROUCH CANDIDATE, and nothing else.
+## Same canvas 572x411, same drawing density, same alpha-bottom row 400 / `SOLE` 402-of-411 and the
+## same `NATIVE` 572 as the shipped drawing, because the candidate is that drawing's own pixels
+## moved horizontally (see `qa/p34-crouch/NOTES.md`): the stance comes in, the torso, head, hat,
+## arm, mic and cable top are byte-identical, and the shoes are rigid. Behind the flag the match
+## reads exactly as it does at 062d3d0; it is NOT adopted and is kept out of every normal run
+## until the owner reviews it.
+const FEEDBACK_CROUCH_CANDIDATE := preload("res://assets/sprites/feedback/crouch-candidate-2026-12-08/07_crouch_tight_v1.png")
 const FEEDBACK_JUMP_FULL := preload("res://assets/sprites/feedback/aligned-crisp/10_fire_airborne_full.png")
 
 const FEEDBACK_WALK_01 := preload("res://assets/sprites/legacy_feedback/walk_01_contact_a_df.png")
@@ -196,11 +204,22 @@ static func mirrored_for(key: StringName, anim: StringName, facing: int) -> bool
 	return (facing < 0) != (authored_facing(key, anim) < 0.0)
 
 
+## PART XXXIV: set once per boot by `TestArena` from `&crouch_cand=1`, read here so the candidate
+## is installed by the same table pass that installs every other drawing. Never true by default.
+static var crouch_candidate := false
+
+
 ## The 2D-match art table for a fighter: what `BaseFighter.apply_match_2d_art()` installs, and
 ## the only two keys the 2D match draws. An empty table means "keep the roster's own sheet".
 static func art_table(key: StringName) -> Dictionary:
 	if key == &"feedback":
-		return FEEDBACK_ART
+		if not crouch_candidate:
+			return FEEDBACK_ART
+		# Only the C drawing is replaced. The candidate is the same canvas and the same sole row,
+		# so `SOLE`, `NATIVE`, the offset and the px/m are all still correct for it.
+		var table: Dictionary = FEEDBACK_ART.duplicate()
+		table[&"crouch"] = {"texture": FEEDBACK_CROUCH_CANDIDATE}
+		return table
 	if key == &"lickshot":
 		return LICKSHOT_ART
 	return {}

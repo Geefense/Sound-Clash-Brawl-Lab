@@ -24,6 +24,7 @@ const SCISSOR := 0.22
 
 var _case := ""
 var _bbox_cache: Dictionary = {}
+var _fails := 0
 
 
 func _initialize() -> void:
@@ -36,12 +37,12 @@ func _initialize() -> void:
 func _run() -> void:
 	print("\n== CROUCH PROBE (%s) ==" % ("all" if _case == "" else _case))
 	if _case == "" or _case == "all":
-		for name in ["hold", "attack", "landmarks"]:
+		for name in ["hold", "attack", "landmarks", "candidate"]:
 			await _run_case(name)
 	else:
 		await _run_case(_case)
-	print("\nCROUCH_PROBE DONE")
-	quit(0)
+	print("\nCROUCH_PROBE DONE (%d failed)" % _fails)
+	quit(1 if _fails > 0 else 0)
 
 
 func _run_case(name: String) -> void:
@@ -51,6 +52,8 @@ func _run_case(name: String) -> void:
 		await _case_attack()
 	elif name == "landmarks":
 		_case_landmarks()
+	elif name == "candidate":
+		await _case_candidate()
 
 
 # ---------------------------------------------------------------------------
@@ -381,3 +384,111 @@ func _case_landmarks() -> void:
 			widest_y,
 			float(widest_y - box.position.y) / float(maxi(box.size.y, 1)),
 			widest, float(widest) / px])
+
+
+# ---------------------------------------------------------------------------
+# candidate — the tighter C drawing, on the real quad, against the shipped one
+# ---------------------------------------------------------------------------
+
+const CANDIDATE_FILE := "07_crouch_tight_v1.png"
+
+
+func _check(label: String, ok: bool, detail: String) -> void:
+	if not ok:
+		_fails += 1
+	print("CROUCHCAND %s %-46s %s" % ["PASS" if ok else "FAIL", label, detail])
+
+
+## PART XXXIV: `&crouch_cand=1` is the only way the match shows the candidate. This case proves
+## (a) the art table swaps ONLY the crouch entry when the static is armed, and (b) the drawing the
+## billboard binds is the candidate, seated on the same sole row at the same scale as the shipped
+## C drawing, with only its width changed.
+func _case_candidate() -> void:
+	print("\n-- case candidate: the tighter C drawing on the quad, versus the shipped one --")
+	# (a) the table, armed and unarmed, without touching a scene.
+	Match2DArt.crouch_candidate = false
+	var plain: Dictionary = Match2DArt.art_table(&"feedback")
+	_check("unarmed table IS the shipped table", plain == Match2DArt.FEEDBACK_ART,
+		"crouch=%s" % String(plain[&"crouch"]["texture"].resource_path.get_file()))
+	Match2DArt.crouch_candidate = true
+	var armed: Dictionary = Match2DArt.art_table(&"feedback")
+	var shipped_n: int = Match2DArt.FEEDBACK_ART.size()
+	var same_others := true
+	for anim in Match2DArt.FEEDBACK_ART:
+		if anim == &"crouch":
+			continue
+		if armed[anim] != Match2DArt.FEEDBACK_ART[anim]:
+			same_others = false
+	_check("armed table swaps ONLY crouch", same_others and armed.size() == shipped_n,
+		"%d entries, others identical=%s" % [armed.size(), str(same_others)])
+	_check("armed crouch IS the candidate",
+		armed[&"crouch"]["texture"] == Match2DArt.FEEDBACK_CROUCH_CANDIDATE,
+		String(armed[&"crouch"]["texture"].resource_path.get_file()))
+	# `TestArena.gd` has no `class_name` and cannot be PRELOADED from a tool (its class body
+	# touches project autoloads), but it loads fine at runtime; the parser is reached that way.
+	var arena_script = load("res://scripts/TestArena.gd")
+	_check("`&crouch_cand=1` is the only arming value",
+		arena_script != null
+			and arena_script.should_use_crouch_candidate("?fighter=2d&crouch_cand=1")
+			and not arena_script.should_use_crouch_candidate("?fighter=2d")
+			and not arena_script.should_use_crouch_candidate("?crouch_cand=0")
+			and not arena_script.should_use_crouch_candidate("?crouch_cand=true"),
+		"1 arms, everything else is inert")
+	Match2DArt.crouch_candidate = false
+
+	# (b) the quad, in the real Night match with the 2D path on.
+	var arena: Node = await _spawn()
+	if arena == null:
+		return
+	var bb := _billboard(arena)
+	var p1: BaseFighter = arena.p1
+	if bb == null:
+		_check("P1 is a billboard", false, "no FighterBillboard3D")
+		arena.queue_free()
+		return
+	_blank(p1)
+	p1.command.crouch = true
+	for i in 4:
+		await physics_frame
+	var before := _sample(p1, bb, 0, "shipped C")
+	# The same swap `apply_match_2d_art()` makes when the static is armed: one frame texture.
+	var frames := p1.sprite.sprite_frames
+	while frames.get_frame_count(&"crouch") > 0:
+		frames.remove_frame(&"crouch", 0)
+	frames.add_frame(&"crouch", Match2DArt.FEEDBACK_CROUCH_CANDIDATE, 1.0)
+	# The billboard re-binds its texture when the fighter's ANIMATION changes, not when a frame of
+	# the animation it is already playing is swapped underneath it. Leaving C and pressing it again
+	# is what a real `&crouch_cand=1` boot does anyway (the table is installed before the first
+	# frame), and it makes the quad read the new frame.
+	p1.command.crouch = false
+	await physics_frame
+	p1.command.crouch = true
+	for i in 3:
+		await physics_frame
+	var after := _sample(p1, bb, 1, "candidate C")
+
+	_check("shipped C drawing on the quad", String(before["quad_tex"]) == "07_crouch_full.png",
+		String(before["quad_tex"]))
+	_check("candidate C drawing on the quad", String(after["quad_tex"]) == CANDIDATE_FILE,
+		String(after["quad_tex"]))
+	_check("sprite and quad agree", String(after["sprite_tex"]) == String(after["quad_tex"]),
+		"sprite=%s quad=%s" % [String(after["sprite_tex"]), String(after["quad_tex"])])
+	_check("same canvas", before["canvas_px"] == after["canvas_px"],
+		"%s vs %s" % [str(before["canvas_px"]), str(after["canvas_px"])])
+	_check("same quad node scale", before["quad_m"] == after["quad_m"],
+		"%s vs %s" % [str(before["quad_m"]), str(after["quad_m"])])
+	_check("same px/m", is_equal_approx(float(before["px_m"]), float(after["px_m"])),
+		"%.4f" % float(after["px_m"]))
+	var sole_delta := absf(float(after["sole_m"]) - float(before["sole_m"]))
+	_check("sole on the same ground line", sole_delta < 0.002, "delta %.5f m" % sole_delta)
+	_check("same drawn height",
+		absf(float(after["body_m"].y) - float(before["body_m"].y)) < 0.002,
+		"%.3f m vs %.3f m" % [float(before["body_m"].y), float(after["body_m"].y)])
+	_check("narrower drawn body", float(after["body_m"].x) < float(before["body_m"].x) - 0.1,
+		"%.3f m vs %.3f m" % [float(before["body_m"].x), float(after["body_m"].x)])
+	_check("still State.CROUCH", String(after["state"]) == "CROUCH", String(after["state"]))
+	print("CROUCHCAND body_m %s -> %s  (quad %s -> %s, sole %.4f -> %.4f m)" % [
+		str(before["body_m"]), str(after["body_m"]),
+		str(before["quad_m"]), str(after["quad_m"]),
+		float(before["sole_m"]), float(after["sole_m"])])
+	arena.queue_free()

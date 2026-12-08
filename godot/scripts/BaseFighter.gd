@@ -77,7 +77,8 @@ class Command:
 ## pair that tied all three together. `jump_velocity` and `gravity` above are DERIVED from
 ## these in `_apply_jump_arc()`, so every existing reader keeps working and the air time the
 ## CPU's windows are built on does not move. Feedback: 0.75 m rise over the same 44 ticks.
-@export var jump_apex_height: float = 0.75     # metres of rise at the top of the arc
+const JUMP_APEX_HEIGHT_DEFAULT := 0.75       # metres of rise at the top of the arc
+@export var jump_apex_height: float = JUMP_APEX_HEIGHT_DEFAULT
 @export var jump_air_ticks: int = 44           # ticks from takeoff to landing (unchanged)
 ## PART XXXIV (2026-12-08): the two shipped numbers a preview flag is allowed to replace, named
 ## once so an override can be reset to the real default instead of to a copy of it.
@@ -975,6 +976,12 @@ func _tick_grounded() -> void:
 		# C2: forward travel is its own constant, not the walk speed. A neutral jump goes
 		# straight up (move_x 0), a moving one latches its direction at takeoff.
 		velocity.x = signf(command.move_x) * jump_forward_speed if absf(command.move_x) > 0.1 else 0.0
+		# PART XXXV: remember the side this jump started on, so "did it clear him?" is measured
+		# from the takeoff, not guessed from the landing.
+		jump_passed_over = false
+		_jump_side0 = 0.0
+		if duel_opponent != null and is_instance_valid(duel_opponent):
+			_jump_side0 = signf(global_position.x - duel_opponent.global_position.x)
 		_puff(1.0)                                 # takeoff kick-up
 		change_state(State.JUMP)
 		return
@@ -1004,6 +1011,25 @@ func _tick_grounded() -> void:
 		change_state(State.IDLE)
 
 
+## PART XXXV — `&jump_cross=1`, second half of the rule: **a jump that CLEARED the body stays
+## cleared.** (The first half — a grounded body cannot back-walk out from under a jump — lives
+## in `TestArena._hold_back_walk()`, because that is the one place that runs after BOTH bodies
+## have moved, so the rule can be measured rather than inferred.)
+## While airborne, if this body's centre ends up on the other side of its opponent's centre from
+## where it started, `jump_passed_over` latches. The landing resolver then finishes the crossing
+## instead of deciding the side from the one-tick positions, which is what used to shove a clear
+## jump back to the near side whenever the two centres finished a pixel apart.
+var jump_cross_latch := false
+var jump_passed_over := false
+var _jump_side0 := 0.0
+
+
+## The side of the opponent this body took off from (+1 = to its right), or 0.0 when there is no
+## opponent. Read by the arena's landing resolver; never used while the flag is off.
+func jump_takeoff_side() -> float:
+	return _jump_side0
+
+
 func _tick_crouch() -> void:
 	_apply_gravity()
 	velocity.x = 0.0
@@ -1014,6 +1040,12 @@ func _tick_crouch() -> void:
 
 func _tick_jump() -> void:
 	_apply_gravity()
+	# PART XXXV: the crossing latch. It tests CENTRES, the same measure the landing resolver and
+	# the PART XXXIV report use, and it only ever latches ONE way for this arc.
+	if jump_cross_latch and not jump_passed_over and _jump_side0 != 0.0 \
+			and duel_opponent != null and is_instance_valid(duel_opponent):
+		if signf(global_position.x - duel_opponent.global_position.x) != _jump_side0:
+			jump_passed_over = true
 	# PART XXVI: the preview air swing ticks with the arc. Inert unless `&airswing=1` armed it.
 	_tick_air_swing()
 	# PART XXIII C4: facing is LOCKED for the whole arc — no mid-air mirror pop — and updated

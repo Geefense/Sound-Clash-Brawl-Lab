@@ -527,6 +527,9 @@ var landing_debug: Array = []
 var _p34_trace := false
 var _p34_trace_prev: Dictionary = {}
 var _p34_trace_acc: Dictionary = {}
+## PART XXXV: `&jump_trace=1` — one console line after every P1 jump in a real match. Read-only.
+var _jump_trace := false
+var _jt: Dictionary = {}
 ## PART XXVI (2026-12-06) — `&airswing=1`: the preview air mic swing and its per-tick trace
 ## node. Off is the shipped build: no node, no armed volume, no extra per-tick work. `&aw_start`,
 ## `&aw_active` and `&aw_rect=w,h,x,y` are its test knobs.
@@ -737,6 +740,11 @@ func _ready() -> void:
 	_qa_wait = should_wait_for_go(query) and _qa_auto != ""
 	_landing_cap = should_cap_landing(query)
 	_p34_trace = should_p34_trace(query)
+	# PART XXXV: the jump summary read-out. Inert without its exact parameter.
+	_jump_trace = should_jump_trace(query)
+	# PART XXXV: `&jump_cross=1` — the one movement rule that lets a jump-in cross a nearby body.
+	# Written unconditionally (false when the flag is absent), so a plain link is 230e79a exactly.
+	qa_set_jump_cross(should_jump_cross(query))
 	if _p34_trace:
 		# Diagnostic recorder only: it stores rows when the separation moves a body. No value is set.
 		landing_debug_on = true
@@ -1169,10 +1177,17 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Deferred so it runs after both fighters have finished their own `move_and_slide()`
 ## this physics tick — the arena is the parent node, so its `_physics_process` runs first.
 func _physics_process(_delta: float) -> void:
+	# PART XXXV: the arena ticks BEFORE the fighters, so this is the position each body starts
+	# the tick from. `_hold_back_walk()` (deferred, after both have moved) uses it to undo a
+	# back-walk that the flag forbids.
+	_pre_x1 = p1.global_position.x if p1 != null else 0.0
+	_pre_x2 = p2.global_position.x if p2 != null else 0.0
 	# PART XXXIV: the diagnostic read-out, before the early return below so it sees every tick.
 	# Read-only; prints and records nothing else.
 	if _p34_trace:
 		_p34_trace_tick()
+	if _jump_trace:
+		_jump_trace_tick()
 	# PART XXIII C3: the state each body ended LAST tick, so the deferred separation can tell a
 	# body that has just landed (JUMP → IDLE) from one that was always standing.
 	_prev_states = {"p1": p1.state if p1 != null else -1, "p2": p2.state if p2 != null else -1}
@@ -1184,6 +1199,9 @@ func _physics_process(_delta: float) -> void:
 
 func _separate_fighters() -> void:
 	_separation_queued = false
+	# PART XXXV: `&jump_cross=1` runs even while the airborne body has the push disabled below,
+	# which is exactly the window it is about.
+	_hold_back_walk()
 	if not _separation_allowed():
 		return
 	var pos1 := p1.global_position
@@ -1230,6 +1248,46 @@ func _separate_fighters() -> void:
 	p2.global_position = pos2
 
 
+## PART XXXV — `&jump_cross=1`, first half: **a grounded body cannot walk away from an opponent
+## who is airborne above the pass height.** One rule, and the smallest possible one: only the
+## component that moves AWAY is removed, and only while the opponent's sole is above the pass
+## height and the two are within `JUMP_OVER_REACH_PX`. Walking in, guarding, crouching, attacking
+## and the airborne body itself are untouched, and a retreat that STARTED before takeoff still
+## escapes because the gap is already wider than the arc can close.
+##
+## It lives here, not in the fighter, because this deferred pass is the one place that runs after
+## BOTH bodies have moved: the rule reverts a measured displacement instead of hoping a state
+## path obeys a velocity clamp. Off unless the URL asks.
+const JUMP_OVER_REACH_PX := 190.0
+var _jump_cross_hold := false
+var _pre_x1 := 0.0
+var _pre_x2 := 0.0
+
+
+func _hold_back_walk() -> void:
+	if not _jump_cross_hold or p1 == null or p2 == null:
+		return
+	_hold_one(p1, p2, _pre_x1)
+	_hold_one(p2, p1, _pre_x2)
+
+
+func _hold_one(f: BaseFighter, other: BaseFighter, before_x: float) -> void:
+	if f.sole_height_m() > f.jump_pass_height:
+		return                      # the airborne body is never held
+	if other.sole_height_m() <= other.jump_pass_height:
+		return                      # nobody is over it
+	var dx := f.global_position.x - other.global_position.x
+	if absf(dx) > JUMP_OVER_REACH_PX:
+		return
+	var moved := f.global_position.x - before_x
+	if absf(moved) < 0.01:
+		return
+	if signf(moved) != signf(dx):
+		return                      # walking IN is allowed; only the away component is removed
+	f.global_position.x = before_x
+	f.velocity.x = 0.0
+
+
 ## Separation only exists for two grounded bodies that are in control of their position.
 func _separation_allowed() -> bool:
 	if p1 == null or p2 == null:
@@ -1270,6 +1328,11 @@ func _resolve_landing_overlap() -> bool:
 		return false
 	var cap: float = LANDING_RESOLVE_SPEED * get_physics_process_delta_time()
 	var side := 1.0 if lander.global_position.x >= other.global_position.x else -1.0
+	# PART XXXV (`&jump_cross=1`): a jump whose centre already crossed the opponent's centre
+	# finishes on the far side, instead of losing the crossing to a one-tick ordering on the
+	# landing tick. Off by default; with the flag off this branch never runs.
+	if lander.jump_cross_latch and lander.jump_passed_over and lander.jump_takeoff_side() != 0.0:
+		side = -lander.jump_takeoff_side()
 	var target := clampf(other.global_position.x + side * BODY_GAP,
 		BaseFighter.STAGE_LEFT, BaseFighter.STAGE_RIGHT)
 	var lander_x_before := lander.global_position.x
@@ -1300,6 +1363,104 @@ func _resolve_landing_overlap() -> bool:
 ## Exact value only, so a stray parameter cannot slow a shipped match down.
 static func should_p34_trace(search_query: String) -> bool:
 	return query_value(search_query, "p34trace") == "1"
+
+
+# =========================================================================
+# PART XXXV — `&jump_trace=1`, the jump-over read-out for a real match
+# =========================================================================
+## Exact value only, so a stray parameter cannot print during a shipped match.
+static func should_jump_trace(search_query: String) -> bool:
+	return query_value(search_query, "jump_trace") == "1"
+
+
+## QA tools set this directly, so a headless probe drives the same code path the URL flag does.
+func qa_set_jump_trace(on: bool) -> void:
+	_jump_trace = on
+
+
+## `&jump_cross=1`: exact value only.
+static func should_jump_cross(search_query: String) -> bool:
+	return query_value(search_query, "jump_cross") == "1"
+
+
+## Written on BOTH bodies: the rule is symmetric, and a fighter never reads another's copy.
+func qa_set_jump_cross(on: bool) -> void:
+	qa_set_jump_cross_parts(on, on)
+
+
+## The two halves separately, so a probe can measure each one alone. Both are what
+## `&jump_cross=1` turns on together.
+func qa_set_jump_cross_parts(hold: bool, latch: bool) -> void:
+	_jump_cross_hold = hold
+	for f in [p1, p2]:
+		if f != null:
+			f.jump_cross_latch = latch
+
+
+## One line per P1 jump, printed on the landing tick. Every number is MEASURED from the live
+## bodies: the takeoff gap on the tick the jump started, the tallest sole height, the ticks the
+## sole was above the pass height, the tick the bodies swapped sides, and which side P1 settled
+## on. No position, timer or constant is written.
+func _jump_trace_tick() -> void:
+	if p1 == null or p2 == null:
+		return
+	var state := p1.state
+	var prev := int(_jt.get("state", -1))
+	var x1 := p1.global_position.x
+	var x2 := p2.global_position.x
+	var gap := absf(x1 - x2)
+	if state == BaseFighter.State.JUMP and prev != BaseFighter.State.JUMP:
+		_jt = {
+			"state": state,
+			"t": 0,
+			"gap0": gap,
+			"side0": signf(x1 - x2),
+			"apex": 0.0,
+			"pass_in": -1,
+			"pass_out": -1,
+			"switch": -1,
+			"vx0": p1.velocity.x,
+			"p2_move": 0.0,
+			"p2_attacking": false,
+		}
+		return
+	if int(_jt.get("state", -1)) != BaseFighter.State.JUMP:
+		_jt["state"] = state
+		return
+	# Airborne: accumulate.
+	_jt["t"] = int(_jt["t"]) + 1
+	_jt["apex"] = maxf(float(_jt["apex"]), p1.sole_height_m())
+	# Positive means the defender CLOSED on Feedback, whichever side he started on.
+	_jt["p2_move"] = float(_jt["p2_move"]) - p2.velocity.x * signf(x2 - x1) / 60.0
+	if p2.state in [BaseFighter.State.ATTACK_STARTUP, BaseFighter.State.ATTACK_ACTIVE]:
+		_jt["p2_attacking"] = true
+	if int(_jt["pass_in"]) < 0 and p1.sole_height_m() > p1.jump_pass_height:
+		_jt["pass_in"] = int(_jt["t"])
+	if int(_jt["pass_out"]) < 0 and int(_jt["pass_in"]) > 0 \
+			and p1.sole_height_m() <= p1.jump_pass_height:
+		_jt["pass_out"] = int(_jt["t"])
+	if int(_jt["switch"]) < 0 and signf(x1 - x2) != float(_jt["side0"]):
+		_jt["switch"] = int(_jt["t"])
+	_jt["state"] = state
+	if state == BaseFighter.State.JUMP:
+		return
+	# Landed: report.
+	var side1 := signf(x1 - x2)
+	var p2_move := float(_jt["p2_move"])
+	var behaviour := "standing"
+	if p2_move > 8.0:
+		behaviour = "approaching"
+	elif p2_move < -8.0:
+		behaviour = "retreating"
+	if bool(_jt["p2_attacking"]):
+		behaviour += "+attacking"
+	print("[jump] gap0 %.1f px  vx0 %+.0f  apex %.2f m  air %d t  pass %d..%d (%d t)  switch %s  land %s  gap %.1f  p2 %s (%+.0f px)" % [
+		float(_jt["gap0"]), float(_jt["vx0"]), float(_jt["apex"]), int(_jt["t"]),
+		int(_jt["pass_in"]), int(_jt["pass_out"]),
+		maxi(0, int(_jt["pass_out"]) - int(_jt["pass_in"])),
+		("—" if int(_jt["switch"]) < 0 else "t%d" % int(_jt["switch"])),
+		("FAR" if side1 != float(_jt["side0"]) else "NEAR"), gap, behaviour, p2_move])
+	_jt = {"state": state}
 
 
 ## PART XXXIV: QA tools set this directly (so a headless probe can prove the same code path the
@@ -2810,12 +2971,16 @@ func qa_landing_cap_state() -> bool:
 ## PART XXXIV: the jump-over knobs, for probes that sweep without a URL. `pass_m < 0` keeps the
 ## shipped pass height, `fwd <= 0` keeps the shipped forward speed; both are set on BOTH bodies
 ## exactly as the URL flags do, and nothing else is touched.
-func qa_set_jump_overrides(pass_m: float, fwd: float) -> void:
+## PART XXXV: `apex_m` is a third, optional knob (0.0 keeps the shipped arc). Every call sets
+## all three back to a known value, so a trial can never inherit the previous trial's apex.
+func qa_set_jump_overrides(pass_m: float, fwd: float, apex_m: float = 0.0) -> void:
 	for f in [p1, p2]:
 		if f == null:
 			continue
 		f.jump_pass_height = pass_m if pass_m >= 0.0 else BaseFighter.JUMP_PASS_HEIGHT_DEFAULT
 		f.jump_forward_speed = fwd if fwd > 0.0 else BaseFighter.JUMP_FORWARD_SPEED_DEFAULT
+		f.jump_apex_height = apex_m if apex_m > 0.0 else BaseFighter.JUMP_APEX_HEIGHT_DEFAULT
+		f._apply_jump_arc()
 
 
 ## PART XXXIV: what one body is running right now, so a trial's row names its own inputs.

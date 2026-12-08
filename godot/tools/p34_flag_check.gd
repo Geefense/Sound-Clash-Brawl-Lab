@@ -41,6 +41,31 @@ const FWD_CASES := {
 	"?jump_fwdx=240": 0.0,
 }
 
+## PART XXXV: the apex knob that attempt 2 tests, and the jump read-out. Both must be
+## impossible to arm by accident; 0.0 means "keep the shipped 0.75 m arc".
+const APEX_CASES := {
+	"": 0.0,
+	"?jumpapex=0.85": 0.85,
+	"?jumpapex=0.75": 0.75,
+	"?jumpapex=0": 0.0,
+	"?jumpapex=-1": 0.0,
+	"?jumpapex=abc": 0.0,
+	"?jumpapex=": 0.0,
+	"?jumpapex": 0.0,
+	"?jumpapexx=0.85": 0.0,
+}
+
+const TRACE_CASES := {
+	"": false,
+	"?jump_trace=1": true,
+	"?v=1&jump_trace=1": true,
+	"?jump_trace=0": false,
+	"?jump_trace=true": false,
+	"?jump_trace=11": false,
+	"?jump_tracex=1": false,
+	"?JUMP_TRACE=1": false,
+}
+
 var fails := 0
 
 
@@ -54,8 +79,13 @@ func _initialize() -> void:
 		_check_pass(String(query), float(PASS_CASES[query]))
 	for query in FWD_CASES:
 		_check_fwd(String(query), float(FWD_CASES[query]))
-	print("\n%d pass cases + %d forward cases, %d FAIL — %s" % [
-		PASS_CASES.size(), FWD_CASES.size(), fails,
+	for query in APEX_CASES:
+		_check_apex(String(query), float(APEX_CASES[query]))
+	for query in TRACE_CASES:
+		_check_trace(String(query), bool(TRACE_CASES[query]))
+	_check_shipped_defaults()
+	print("\n%d pass + %d forward + %d apex + %d trace cases, %d FAIL — %s" % [
+		PASS_CASES.size(), FWD_CASES.size(), APEX_CASES.size(), TRACE_CASES.size(), fails,
 		"GATES OK: shipped jump untouched unless the URL asks" if fails == 0 else "GATES BROKEN"])
 	quit(0 if fails == 0 else 1)
 
@@ -66,6 +96,39 @@ func _check_pass(query: String, want: float) -> void:
 	if not ok:
 		fails += 1
 	print("%s  pass  %-26s -> %6.2f (want %6.2f)" % ["PASS" if ok else "FAIL", query, got, want])
+
+
+func _check_apex(query: String, want: float) -> void:
+	var got: float = ArenaScript.parse_positive_float(query, "jumpapex")
+	var ok := is_equal_approx(got, want)
+	if not ok:
+		fails += 1
+	print("%s  apex  %-26s -> %6.2f (want %6.2f)" % ["PASS" if ok else "FAIL", query, got, want])
+
+
+func _check_trace(query: String, want: bool) -> void:
+	var got: bool = ArenaScript.should_jump_trace(query)
+	var ok := got == want
+	if not ok:
+		fails += 1
+	print("%s  trace %-26s -> %-5s (want %-5s)" % ["PASS" if ok else "FAIL", query,
+		str(got), str(want)])
+
+
+## The shipped arc, read from the fighter's own constants: a build that shipped a different
+## apex would fail here even with every URL absent.
+func _check_shipped_defaults() -> void:
+	var pairs := [
+		["pass height", float(BaseFighter.JUMP_PASS_HEIGHT_DEFAULT), 0.30],
+		["forward speed", float(BaseFighter.JUMP_FORWARD_SPEED_DEFAULT), 220.0],
+		["apex height", float(BaseFighter.JUMP_APEX_HEIGHT_DEFAULT), 0.75],
+	]
+	for pair in pairs:
+		var ok: bool = is_equal_approx(float(pair[1]), float(pair[2]))
+		if not ok:
+			fails += 1
+		print("%s  default %-18s -> %8.2f (want %8.2f)" % ["PASS" if ok else "FAIL",
+			String(pair[0]), float(pair[1]), float(pair[2])])
 
 
 func _check_fwd(query: String, want: float) -> void:

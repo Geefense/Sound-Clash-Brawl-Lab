@@ -13321,3 +13321,131 @@ MATCH CHECKS PASSED. `pack_smoke` Web Preview 0 failures — 595 pack files / 28
 - C still has no low move (no `ATTACK_STARTUP` edge), and `07_crouch.png` is a wide lunge at standing
   scale. Both are art/design decisions.
 - The 18-tick pinned-at-wall dead zone at the camera's 4.07 m clamp is unaddressed.
+
+## PART XXXIV — three parallel passes: the jump-over, the wall pin and a tighter C (2026-12-08)
+
+Started from the deployed **`062d3d0`** (`preview/sprite-test`, `index.pck` 93,037,332 B) and ran
+three agents in three separate worktrees, merged octopus into `d6981e9`. **No shipped value moved**:
+the loading-clock fix, the BOX pose/hitstop, Night Stage Wide, `walk_speed` 220, `BODY_GAP` 64,
+`jump_apex_height` 0.75 m, `jump_air_ticks` 44, `jump_forward_speed` 220, `jump_pass_height` 0.30,
+the stage bounds and every attack are byte-identical to `062d3d0`. Every experiment is opt-in on the
+preview link and inert when absent, so the owner can compare them on the Chromebook before anything
+is adopted.
+
+### A1 — the jump-over (`freebuff/p34-jump`, `162df5c`)
+
+The 160 px face-off fails on the shipped build, and the mechanism is arithmetic, not a wall: the
+sole is above the 0.30 m pass height from tick 5 to tick 40, which is **128.3 px** of forward travel
+at 220 px/s against a 160 px face-off. On the tick the window closes the bodies are 13.3 px apart,
+inside the 64 px pushbox gap, so separation fires immediately — P1 706.7 → 683.2 (−23.5 px),
+P2 720.0 → 747.2 (+27.2 px) — and the jump lands **64.0 px short of L!ckshot's centre**. No side
+switch.
+
+Two knobs, swept one at a time, both URL-only and applied to both fighters:
+
+| flag | sets | shipped when absent |
+| --- | --- | --- |
+| `&jump_pass=<metres>` | `BaseFighter.jump_pass_height` | 0.30 m |
+| `&jump_fwd=<px/s>` | `BaseFighter.jump_forward_speed` (same variable as the older `&jumpfwd=`) | 220 px/s |
+
+* **Axis A, pass height only (220 px/s):** 0.30 / 0.25 / 0.20 / 0.15 / 0.14 all fail; **0.13 m is
+  the first crossing** — side switch t43, 203.7 px travel, +75.0 px past centre, 35.0 px forward
+  snap, no backwards tick. 0.13 down to 0.08 are identical (a plateau, so 0.13 is the edge of a
+  working region, not a lucky cell). **`&jump_pass=0` must not be used**: with no immunity the
+  pushbox never re-arms on the ground and the bodies finish 12.4 px apart, overlapping.
+* **Axis B, forward speed only (0.30 m):** 220 / 230 / 232 fail; **236 px/s is the first crossing**
+  — side switch t40, 216.2 px travel, +87.6 px past centre, 35.3 px snap. 240 px/s is the same
+  outcome on a rounder number. No combined pair was needed.
+* Measured apex (0.786 m) and takeoff→grounded (46 ticks) are identical at every setting, so the
+  arc and the camera did not move.
+* Crossing band widens from ≤120 px to ≤160 px; 200 px and 260 px are unchanged.
+* **Retreating defender:** shipped and both candidates all end `defender_escaped` — L!ckshot keeps
+  his 64 px cushion, no backwards ticks, no forced overlap. A defender who walks away still escapes.
+* **Near-wall:** shipped is blocked and shoved back 54.4 px in one tick. With `&jump_pass=0.10` it
+  crosses and the *defender* takes the existing uncapped split — 31.5 px (+X) / 62.9 px (−X) in a
+  single tick, the visible snap to watch. The existing `&landing_cap=1` spreads it (8.0 px max,
+  4.33 px/tick). Nobody leaves the stage box or gets stuck.
+* Manual neutral jump and an open 400 px jump are identical to shipped at both settings.
+
+### A2 — the stuck-looking movement (`freebuff/p34-move`, `3040331`, diagnostic only)
+
+**Corrected finding: the wall pin is not 18 ticks and it is not the stage limit.** With forward
+held against a parked L!ckshot on the 1210 limit, Feedback sits at **1146.0** with `dx1 = 0.00` for
+**123 consecutive ticks** (150-tick run) and **373 ticks** (400-tick run) — a stable state, not a
+recovery. PART XXXIII's 18 was the length of that browser trace window.
+
+Mechanism: the walk asks for 3.667 px, the overlap is 3.667 px, `_separate_fighters()` asks each body
+for half (1.833 px), L!ckshot's half is absorbed by the wall clamp, so **the whole remainder lands on
+the walker** (−3.667 px) and cancels his step. He is a full 64 px from the limit the whole time.
+Meanwhile the camera is still converging on the pair's new midpoint (+0.0916 m), which slides a fixed
+stage point 19.1 px while both bodies stand still; screen motion decays 1.9 → 0.9 → 0.4 px/tick and
+stops. The camera never reaches its 4.07 m clamp here — the target is the pair's midpoint (3.843 m).
+
+Readability: open stage **3.670 world → 2.423 screen px/tick (145 px/s visible)** — clear; mid-stage
+in contact **1.835 → 0.57 screen**, with 0.035 px/tick relative motion (2 px/s) — the pair reads as
+one object; at the wall **0 and 0 with input held** — no frame rate recovers a cue that does not
+exist. A solo walk into the wall with nobody in reach also freezes for 65 ticks, so the look is
+camera-settle plus clamp, not only the pushbox.
+
+`&p34trace=1` prints one console line per 6 physics ticks with world, screen, relative px/tick, the
+camera, a fixed stage point, the push correction and the still count. Inert otherwise.
+
+**With Agent 1's candidates (`jump_pass=0.10`, `jump_fwd=240`) the wall pin is unchanged**: same
+123 / 115 still-run ticks, same pinned 1146.0 / 131.4, same 3.632 / 3.611 px/tick split. The jump
+change neither fixes nor worsens it, because no jump number is read by `_separate_fighters()`. The
+corner-landing resting positions are identical too (1210.0 / 1146.0 and 70.0 / 134.0).
+
+### A3 — the tighter C (`freebuff/p34-crouch`, `3d65872`)
+
+`07_crouch_full.png` is a wide side-lunge, not a compact crouch: at the locked 316.4721 px/m it is
+**1.596 m wide against the idle's 0.765 m** while only 0.80x as tall, with the same px/m and sole
+(3 mm) as the idle. The tighter candidate is that drawing's **own pixels moved horizontally** — a
+per-row rigid translation ramped over the shins (zero at the hip line y ≤ 310, smoothstep to y 370,
+constant through the shoe; rear leg +58 px, front leg −48 px, the cable's ground loop travelling with
+the rear foot). No resampling, rotation, mirroring or repaint.
+
+| | current C | candidate |
+| --- | --- | --- |
+| stance at the sole row | 1.011 m | **0.676 m** |
+| body bbox | 1.596 x 1.232 m | **1.431 x 1.232 m** |
+| sole row | 400 / `SOLE` 402-of-411 | **identical, 0 px delta** |
+| opaque pixels / alpha sum | 76,750 | **identical** |
+| rows 0..310 (torso, hat, arm, mic, upper cable) | — | **byte-identical** |
+
+Knowingly compromised and recorded: each shin is steeper, the cord's ground loop sits nearer the
+body, and the forward fist is untouched (which is why the bbox only comes in 10 % while the stance
+comes in 33 %). A uniform resize (breaks his 1.542 m standing height) and a full lower-half
+compression (thins both Wallabees ~27 %) were rejected.
+
+**The candidate is not in the match.** `&crouch_cand=1` (exactly `1`) swaps only the `crouch` entry
+of `Match2DArt`'s Feedback table; with no flag the table is `FEEDBACK_ART` unchanged. It awaits the
+owner's review.
+
+### Opt-in links (all inert when absent)
+
+```
+?fighter=2d&shot=night_painted&stage=wide                         shipped: still lands short
+?fighter=2d&shot=night_painted&stage=wide&jump_pass=0.10          axis A
+?fighter=2d&shot=night_painted&stage=wide&jump_fwd=240            axis B
+?fighter=2d&shot=night_painted&stage=wide&jump_pass=0.10&landing_cap=1   A without the shove
+?fighter=2d&shot=night_painted&stage=wide&crouch_cand=1           the tighter C
+?fighter=2d&shot=night_painted&stage=wide&p34trace=1              the motion read-out
+```
+
+### Checks on the merged tree (`d6981e9`)
+
+`load_clock_check` 17/0, `billboard_quad_check` 22/0, `qa_anim_hold_check` 15/0,
+`live_match_check` 935/0 ALL PASSED, `p34_flag_check` 24/24 gates OK, `crouch_probe --case=candidate`
+14/0 (unarmed table is `FEEDBACK_ART`, armed swaps only `crouch`, same canvas/px/m/sole/height),
+`p34_jump_sweep` ~130 trials exit 0, `p34_wall_pin` nine cases exit 0, `pack_smoke` Web Preview
+**0 failures** — 597 pack files / 287 paths / 60 scripts / 4 scenes / 145 load() literals on the
+integration build.
+
+### Open, not adopted
+
+- Which jump axis to take, if either: 0.13 m pass height and 236 px/s forward both work at 160 px.
+  Axis A crosses on a 1.4 px edge and lands with a 35 px forward shove unless `&landing_cap=1` is
+  also on; axis B keeps the shipped landing resolve but moves the jump's forward feel by 7 %.
+- The wall pin needs a decision, not a tweak: a smaller split share, letting the pinned body keep his
+  step and pushing only the free body, or a camera that stops following while pinned. None applied.
+- The tighter C is a candidate drawing awaiting visual approval; C still has no low move.

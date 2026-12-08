@@ -138,18 +138,41 @@ This pass does not propose a fix — the two candidate levers (a smaller pushbox
 camera that stops following while a body is pinned) are gameplay/presentation decisions for the
 lead and the owner.
 
-## 8. With Agent 1 candidate
+## 8. With Agent 1 candidate — measured, the wall pin is untouched
 
-*(to be filled when the lead supplies the winning flag values; the probe is built for one command)*
+Run by the lead on the merged tree (`d6981e9` = `062d3d0` + the three PART XXXIV branches), one
+command each:
 
 ```
-godot --headless --path . --script res://tools/p34_wall_pin.gd -- --jump-fwd=<px/s> --jump-pass=<m>
+/path/Godot --headless --path . --script res://tools/p34_wall_pin.gd                                  # shipped
+/path/Godot --headless --path . --script res://tools/p34_wall_pin.gd -- --jump-pass=0.10              # axis A
+/path/Godot --headless --path . --script res://tools/p34_wall_pin.gd -- --jump-fwd=240                # axis B
 ```
 
-Cases to compare at baseline vs candidate: `pin_right`, `pin_left`, `jump_corner_right`,
-`open_walk`, `push_parked_mid`. Questions: does the pin still stop at 1146, does the still-run
-length change, does the corner landing still swap the pair, and does any new correction appear
-(`push/t` above 3.67 px or `branch` gains `resolve` rows)?
+| case | shipped | `jump_pass=0.10` | `jump_fwd=240` |
+| --- | --- | --- | --- |
+| `pin_right` — still ticks | **123** | **123** | **123** |
+| `pin_right` — pinned x1 / x2 | 1146.0 / 1210.0 | 1146.0 / 1210.0 | 1146.0 / 1210.0 |
+| `pin_right` — push/tick | 3.632 | 3.632 | 3.632 |
+| `pin_left` — still ticks | **115** | **115** | **115** |
+| `pin_left` — pinned x1 / x2 | 131.4 / 70.0 | 131.4 / 70.0 | 131.4 / 70.0 |
+| `push_parked_mid` — world / screen px per tick | 1.835 / 0.572 | 1.835 / 0.555 | 1.835 / 0.557 |
+| `open_walk` — world / screen px per tick | 3.670 / 2.423 | 3.670 / 2.440 | 3.670 / 2.423 |
+| `jump_corner_right` — resting x1 / x2 | 1210.0 / 1146.0 | 1210.0 / 1146.0 | 1210.0 / 1146.0 |
+| `jump_corner_right` — still ticks / contact ticks | 74 / 46 | 71 / 115 | 74 / 46 |
+| `jump_corner_left` — resting x1 / x2 | 70.0 / 134.0 | 70.0 / 134.0 | 70.0 / 134.0 |
+
+**The wall pin survives both candidate settings unchanged**: same 123 / 115-tick still run, same
+pinned position (1146.0 / 131.4), same 3.632 / 3.611 px/tick half-split. That is expected — it is the
+pushbox half-split in `_separate_fighters()`, and neither jump number is read there. A jump-over
+tuning change cannot fix the walk-into-the-wall look, and it does not make it worse.
+
+The corner landing still ends in the same place (`1210.0 / 1146.0` and `70.0 / 134.0`) with both
+candidates. The one visible difference is axis A: because the body now passes *over* instead of
+landing inside the gap, the corner case never needs the uncapped landing resolve (`push/tick`
+`0.002` instead of `0.227`, still run 71 instead of 74). Axis B keeps the shipped resolve
+(`0.256`). Screen px/tick on `open_walk` varies by ~0.02 between runs from physics-frame phase, as
+the jump sweep also reports; positions and tick counts did not vary.
 
 ## Limitations
 

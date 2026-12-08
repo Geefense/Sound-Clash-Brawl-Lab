@@ -528,6 +528,10 @@ var _aw_rect_spec := ""
 ## shipped jump is untouched unless a Part 3 trial asks for exactly one variable.
 var _jump_fwd := 0.0
 var _jump_apex := 0.0
+## PART XXXIV (2026-12-08) — `&jump_pass=<metres>`: the sole height above which the pushbox
+## neither pushes nor is pushed, for the jump-over comparison only. `-1` means "not asked", so
+## the shipped 0.30 m (`BaseFighter.jump_pass_height`) is what a plain link still runs.
+var _jump_pass := -1.0
 var air_swing: MatchAirSwing = null
 ## PART XXI P4 (2026-12-05) — `&qa_tune=1` and/or `&tune=<fighter>.<slot>:<mult>,…`: the owner's
 ## display-only scale tuner (`MatchTuneTuner`). Off is the shipped build: no node, no quad, no
@@ -706,6 +710,12 @@ func _ready() -> void:
 	_aw_rect_spec = query_value(query, "aw_rect")
 	_jump_fwd = parse_positive_float(query, "jumpfwd")
 	_jump_apex = parse_positive_float(query, "jumpapex")
+	# PART XXXIV: `&jump_pass=` is the new knob. `&jump_fwd=` is the owner-facing spelling of the
+	# existing `&jumpfwd=` — ONE variable, so the two spellings can never disagree.
+	_jump_pass = parse_jump_pass(query)
+	var fwd_alias := parse_positive_float(query, "jump_fwd")
+	if fwd_alias > 0.0:
+		_jump_fwd = fwd_alias
 	# `&airswing=1` also draws the QA rectangles, so the swing box is visible in a capture.
 	_qa_rects = should_draw_rects(query) or _air_swing
 	_qa_lim = should_show_limits(query)
@@ -2673,6 +2683,30 @@ func qa_landing_cap_state() -> bool:
 	return _landing_cap
 
 
+## PART XXXIV: the jump-over knobs, for probes that sweep without a URL. `pass_m < 0` keeps the
+## shipped pass height, `fwd <= 0` keeps the shipped forward speed; both are set on BOTH bodies
+## exactly as the URL flags do, and nothing else is touched.
+func qa_set_jump_overrides(pass_m: float, fwd: float) -> void:
+	for f in [p1, p2]:
+		if f == null:
+			continue
+		f.jump_pass_height = pass_m if pass_m >= 0.0 else BaseFighter.JUMP_PASS_HEIGHT_DEFAULT
+		f.jump_forward_speed = fwd if fwd > 0.0 else BaseFighter.JUMP_FORWARD_SPEED_DEFAULT
+
+
+## PART XXXIV: what one body is running right now, so a trial's row names its own inputs.
+func qa_jump_state() -> Dictionary:
+	if p1 == null:
+		return {}
+	return {
+		"pass_height_m": p1.jump_pass_height,
+		"forward_speed": p1.jump_forward_speed,
+		"apex_m": p1.jump_apex_height,
+		"air_ticks": p1.jump_air_ticks,
+		"gravity": p1.gravity,
+	}
+
+
 ## PART XXIX: one row per push the arena actually applied, so a probe can name the branch that
 ## moved a body instead of inferring it from positions. `x1p`/`x2p` are where the bodies stood
 ## after their own `move_and_slide()`, `x1n`/`x2n` where the separation left them.
@@ -2760,6 +2794,7 @@ func _publish_boot_facts() -> void:
 		"qa_trace": _qa_trace,
 		"qa_auto": _qa_auto,
 		"jumpfwd_override": _jump_fwd,
+		"jump_pass_override": _jump_pass,
 	}
 	JavaScriptBridge.eval("window.SC_BOOT=%s;" % JSON.stringify(facts), true)
 
@@ -2884,8 +2919,18 @@ static func parse_aw_rect(search_query: String) -> Rect2:
 	return Rect2(parts[2].to_float(), parts[3].to_float(), w, h)
 
 
-## `&jumpfwd=<px/s>` / `&jumpapex=<m>` — a test-only replacement for one jump number.
-## Absent, zero or unparsable is 0.0, which leaves the roster value in place.
+## PART XXXIV: `&jump_pass=<metres>` accepts 0, so this one cannot use `parse_positive_float`
+## (which reads a missing key and a genuine 0 the same way). Returns -1 when the URL did not ask,
+## which is the only value that leaves `jump_pass_height` at the shipped 0.30 m.
+static func parse_jump_pass(search_query: String) -> float:
+	var raw := query_value(search_query, "jump_pass")
+	if raw == "" or not raw.is_valid_float():
+		return -1.0
+	return clampf(raw.to_float(), 0.0, 2.0)
+
+
+## `&jumpfwd=<px/s>` / `&jump_fwd=<px/s>` / `&jumpapex=<m>` — a test-only replacement for one
+## jump number. Absent, zero or unparsable is 0.0, which leaves the roster value in place.
 static func parse_positive_float(search_query: String, name: String) -> float:
 	var raw := query_value(search_query, name)
 	var value := raw.to_float()
@@ -2985,7 +3030,7 @@ func start_air_swing() -> void:
 ## PART XXVI: the test-only jump numbers, applied to both fighters after their roster profile.
 ## A trial changes ONE of them, so the result can name which number moved the outcome.
 func _apply_jump_test_overrides() -> void:
-	if is_zero_approx(_jump_fwd) and is_zero_approx(_jump_apex):
+	if is_zero_approx(_jump_fwd) and is_zero_approx(_jump_apex) and _jump_pass < 0.0:
 		return
 	for f in [p1, p2]:
 		if f == null:
@@ -2995,8 +3040,10 @@ func _apply_jump_test_overrides() -> void:
 		if _jump_apex > 0.0:
 			f.jump_apex_height = _jump_apex
 			f._apply_jump_arc()
-	print("[jump] test override: forward %.1f px/s, apex %.3f m (gravity %.0f, takeoff %.0f)" % [
-		p1.jump_forward_speed, p1.jump_apex_height, p1.gravity, p1.jump_velocity])
+		if _jump_pass >= 0.0:
+			f.jump_pass_height = _jump_pass
+	print("[jump] test override: forward %.1f px/s, apex %.3f m, pass height %.3f m (gravity %.0f, takeoff %.0f)" % [
+		p1.jump_forward_speed, p1.jump_apex_height, p1.jump_pass_height, p1.gravity, p1.jump_velocity])
 
 
 ## `&qa_rects=1`: the live hurt/strike rectangles over the match.

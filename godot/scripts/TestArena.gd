@@ -517,6 +517,16 @@ var _landing_cap := false
 ## turns it on, and nothing shipped sets it.
 var landing_debug_on := false
 var landing_debug: Array = []
+## PART XXXIV (2026-12-08) — `&p34trace=1`: a DIAGNOSTIC read-out of the push-separation motion.
+## Every 6th physics tick it prints one console line with both bodies' world and screen X, the
+## camera, a fixed stage point and the separation correction the arena itself applied, so the
+## same numbers `tools/p34_wall_pin.gd` measures headlessly can be read off a browser run. It
+## changes nothing: no limit, speed, gap, camera or separation value is written, and it only
+## switches the existing `landing_debug` recorder on. Off (no parameter) is the shipped build:
+## no per-tick work beyond one boolean check.
+var _p34_trace := false
+var _p34_trace_prev: Dictionary = {}
+var _p34_trace_acc: Dictionary = {}
 ## PART XXVI (2026-12-06) — `&airswing=1`: the preview air mic swing and its per-tick trace
 ## node. Off is the shipped build: no node, no armed volume, no extra per-tick work. `&aw_start`,
 ## `&aw_active` and `&aw_rect=w,h,x,y` are its test knobs.
@@ -716,6 +726,10 @@ func _ready() -> void:
 	_qa_auto = parse_auto_drive(query)
 	_qa_wait = should_wait_for_go(query) and _qa_auto != ""
 	_landing_cap = should_cap_landing(query)
+	_p34_trace = should_p34_trace(query)
+	if _p34_trace:
+		# Diagnostic recorder only: it stores rows when the separation moves a body. No value is set.
+		landing_debug_on = true
 	_qa_tune = should_show_tune(query)
 	_tune_spec = parse_tune_spec(query)
 	_lidle = query_value(query, "lidle")
@@ -1138,6 +1152,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Deferred so it runs after both fighters have finished their own `move_and_slide()`
 ## this physics tick — the arena is the parent node, so its `_physics_process` runs first.
 func _physics_process(_delta: float) -> void:
+	# PART XXXIV: the diagnostic read-out, before the early return below so it sees every tick.
+	# Read-only; prints and records nothing else.
+	if _p34_trace:
+		_p34_trace_tick()
 	# PART XXIII C3: the state each body ended LAST tick, so the deferred separation can tell a
 	# body that has just landed (JUMP → IDLE) from one that was always standing.
 	_prev_states = {"p1": p1.state if p1 != null else -1, "p2": p2.state if p2 != null else -1}
@@ -1257,6 +1275,105 @@ func _resolve_landing_overlap() -> bool:
 			"other_before": snappedf(other_x_before, 0.001),
 		})
 	return true
+
+
+# =========================================================================
+# PART XXXIV — `&p34trace=1`, the diagnostic motion read-out
+# =========================================================================
+## Exact value only, so a stray parameter cannot slow a shipped match down.
+static func should_p34_trace(search_query: String) -> bool:
+	return query_value(search_query, "p34trace") == "1"
+
+
+## PART XXXIV: QA tools set this directly (so a headless probe can prove the same code path the
+## browser flag runs); `&p34trace=1` above is the browser's way in.
+func qa_set_p34_trace(on: bool) -> void:
+	_p34_trace = on
+	if on:
+		landing_debug_on = true
+
+
+## One console line every `P34_TRACE_EVERY` physics ticks. Every value is READ from the live
+## bodies, the live camera and the arena's own `landing_debug` rows; the function writes no
+## position, timer or constant. `fx` is a fixed stage point (the stage-centre column) projected
+## with the live camera, so "the stage slid" is arithmetic instead of an impression.
+const P34_TRACE_EVERY := 6
+
+func _p34_trace_tick() -> void:
+	if p1 == null or p2 == null or arena3d == null or arena3d.camera == null:
+		return
+	var x1 := p1.global_position.x
+	var x2 := p2.global_position.x
+	var sx1 := _p34_screen_x(x1)
+	var sx2 := _p34_screen_x(x2)
+	var cam := arena3d.camera.position.x
+	var fx := _p34_screen_x(Arena3D.CENTER_PX)
+	if _p34_trace_prev.is_empty():
+		_p34_trace_prev = {"x1": x1, "x2": x2, "sx1": sx1, "sx2": sx2,
+			"cam": cam, "fx": fx, "cursor": landing_debug.size()}
+		_p34_trace_acc = {"n": 0, "dx1": 0.0, "dx2": 0.0, "dsx1": 0.0, "dsx2": 0.0,
+			"dcam": 0.0, "dfx": 0.0, "push1": 0.0, "push2": 0.0, "still": 0}
+		print("[p34] trace on: walk %.0f px/s, gap %.0f px, limits %.0f/%.0f, camera clamp %.3f..%.3f m" % [
+			p1.walk_speed, BODY_GAP, BaseFighter.STAGE_LEFT, BaseFighter.STAGE_RIGHT,
+			Arena3D.CAMERA_MIN_X, Arena3D.CAMERA_MAX_X])
+		return
+	var prev: Dictionary = _p34_trace_prev
+	var acc: Dictionary = _p34_trace_acc
+	var push1 := 0.0
+	var push2 := 0.0
+	var cursor := int(prev["cursor"])
+	while cursor < landing_debug.size():
+		var row: Dictionary = landing_debug[cursor]
+		push1 += float(row.get("move1", 0.0))
+		push2 += float(row.get("move2", 0.0))
+		cursor += 1
+	acc["n"] = int(acc["n"]) + 1
+	acc["dx1"] = float(acc["dx1"]) + absf(x1 - float(prev["x1"]))
+	acc["dx2"] = float(acc["dx2"]) + absf(x2 - float(prev["x2"]))
+	acc["dsx1"] = float(acc["dsx1"]) + absf(sx1 - float(prev["sx1"]))
+	acc["dsx2"] = float(acc["dsx2"]) + absf(sx2 - float(prev["sx2"]))
+	acc["dcam"] = float(acc["dcam"]) + absf(cam - float(prev["cam"]))
+	acc["dfx"] = float(acc["dfx"]) + absf(fx - float(prev["fx"]))
+	acc["push1"] = float(acc["push1"]) + absf(push1)
+	acc["push2"] = float(acc["push2"]) + absf(push2)
+	if absf(x1 - float(prev["x1"])) < 0.005:
+		acc["still"] = int(acc["still"]) + 1
+	_p34_trace_prev = {"x1": x1, "x2": x2, "sx1": sx1, "sx2": sx2,
+		"cam": cam, "fx": fx, "cursor": cursor}
+	var n := int(acc["n"])
+	if n < P34_TRACE_EVERY:
+		return
+	var gap_pre := 0.0
+	for i in range(landing_debug.size() - 1, maxi(-1, cursor - n - 1), -1):
+		var row2: Dictionary = landing_debug[i]
+		gap_pre = float(row2.get("gap_p", 0.0))
+		break
+	print("[p34] t=%d %s x1 %.1f x2 %.1f | world %.2f/%.2f px/t | screen %.2f/%.2f px/t rel %.2f | cam %.3f m | stage %.1f px | push %.2f/%.2f | gap^ %.1f | still %d/%d" % [
+		Engine.get_physics_frames(),
+		("CONTACT" if gap_pre > 0.0 and gap_pre < BODY_GAP + 0.5 else "free   "),
+		x1, x2,
+		float(acc["dx1"]) / float(n), float(acc["dx2"]) / float(n),
+		float(acc["dsx1"]) / float(n), float(acc["dsx2"]) / float(n),
+		absf(float(acc["dsx1"]) - float(acc["dsx2"])) / float(n),
+		cam, fx, float(acc["push1"]) / float(n), float(acc["push2"]) / float(n),
+		gap_pre, int(acc["still"]), n])
+	acc["n"] = 0
+	acc["dx1"] = 0.0
+	acc["dx2"] = 0.0
+	acc["dsx1"] = 0.0
+	acc["dsx2"] = 0.0
+	acc["dcam"] = 0.0
+	acc["dfx"] = 0.0
+	acc["push1"] = 0.0
+	acc["push2"] = 0.0
+	acc["still"] = 0
+
+
+func _p34_screen_x(px: float) -> float:
+	if arena3d == null or arena3d.camera == null:
+		return 0.0
+	var at := Vector3(Arena3D.px_to_world_x(px), 0.0, 0.0)
+	return snappedf(arena3d.camera.unproject_position(at).x, 0.1)
 
 
 # =========================================================================

@@ -13443,9 +13443,43 @@ integration build.
 
 ### Open, not adopted
 
-- Which jump axis to take, if either: 0.13 m pass height and 236 px/s forward both work at 160 px.
-  Axis A crosses on a 1.4 px edge and lands with a 35 px forward shove unless `&landing_cap=1` is
-  also on; axis B keeps the shipped landing resolve but moves the jump's forward feel by 7 %.
+- Which jump axis to take, if either. The headless minima (0.13 m / 236 px/s) do NOT reproduce in
+  the shipped build: measured there, 0.05 and 0.10 m and 240 px/s all land exactly where the shipped
+  jump lands, 0.02 m crosses by ~1 px, and 250 / 260 px/s cross with ~56 / 60 px to spare. A crossing
+  needs `speed/60 x window_ticks > gap`, so pass height alone cannot clear 160 px at 220 px/s without
+  being driven to the unusable 0 m. Forward speed is the usable axis and costs +13.6 % of air travel.
 - The wall pin needs a decision, not a tweak: a smaller split share, letting the pinned body keep his
   step and pushing only the free body, or a camera that stops following while pinned. None applied.
 - The tighter C is a candidate drawing awaiting visual approval; C still has no low move.
+
+### The browser A/B on the deployed build (`4a52548`)
+
+The Cloud browser renders at ~1 fps, so the 160 px face-off was staged with the build's own replay
+harness — `&qa_park=582` (L!ckshot as a DUMMY on x 582), `&qa_auto=right` (hold forward + jump
+through the real InputMap at round start), `&qa_trace=1` (publishes `window.SC_JUMPS` from inside the
+match) and `&qa_slow=0.25` (wall clock only). Feedback takes off on x 421.86-422.03 in every run, so
+the gap is 160.06-160.14 px — the case in question, in the shipped bytes.
+
+| setting | takeoff x1 | land x1 | airborne travel | gap at land | crossed |
+| --- | --- | --- | --- | --- | --- |
+| shipped | 421.86 | 551.06 | 129.20 | 64.00 | no |
+| `&jump_pass=0.10` | 421.86 | 551.05 | 129.19 | 64.00 | no |
+| `&jump_pass=0.05` | 421.86 | 551.05 | 129.19 | 64.00 | no |
+| `&jump_pass=0.02` | 421.86 | 616.89 | 195.03 | 66.75 | yes |
+| `&jump_fwd=240` | 421.94 | 558.47 | 136.53 | 64.00 | no (0.06 px short) |
+| `&jump_fwd=250` | 421.99 | 637.64 | 215.65 | 85.88 | yes |
+| `&jump_fwd=260` | 422.03 | 641.81 | 219.78 | 86.75 | yes |
+
+`window.SC_BOOT` confirmed each value reached the fighter, so this is the shipped code path and not a
+parse failure. **The headless minima in §A1 are edge cases and are corrected here**: at 220 px/s a
+160 px gap needs the pass window to be the whole 44-tick arc, so pass height alone cannot fix it
+(0.02 m crosses by ~1 px; 0 m leaves the pushbox un-armed on the ground). Forward speed is the usable
+axis, with the real threshold between 240 and 250 px/s.
+
+The tighter C was captured the same way: `&crouch_cand=1` draws the candidate through the same quad
+path, same camera and same scale in the same match, and the shipped drawing is back the moment the
+flag is dropped (`qa/p34-browser/crouch_sheet.png`). The jump pair
+(`qa/p34-browser/jump_sheet.png`) is the first jump of each run, same camera, mid-arc.
+
+Files: `qa/p34-browser/NOTES.md` (measurements, links, limits) and the two sheets beside it. The raw
+1280x800 frames of every run are in the chat workspace under `qa_shots/p34/`.

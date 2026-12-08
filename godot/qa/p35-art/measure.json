@@ -1,0 +1,316 @@
+{
+  "px_per_metre_drawing": 316.4721,
+  "screen_px_per_metre_720p_neutral_dolly": 208.3,
+  "camera": {
+    "fov_deg": 30.0,
+    "distance_m": 6.45,
+    "height_m": 1.33,
+    "dolly_max_m": 9.6
+  },
+  "box_drawn_px_per_metre": 779.51,
+  "drawings": {
+    "idle": {
+      "file": "assets/sprites/legacy_feedback/night_grade/idle_01.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "body_px": [
+        242,
+        488
+      ],
+      "body_m": [
+        0.7647,
+        1.542
+      ],
+      "hat_brim_px": 90,
+      "hat_brim_m": 0.2844,
+      "hat_brim_row": 47,
+      "hat_brim_x": [
+        98,
+        188
+      ],
+      "crown_to_jacket_px": 89,
+      "crown_to_jacket_m": 0.2812,
+      "shoulder_px": 73,
+      "shoulder_m": 0.2307,
+      "jacket_px": [
+        168,
+        237
+      ],
+      "jacket_m": [
+        0.5309,
+        0.7489
+      ],
+      "shoes": [
+        {
+          "len_px": 112,
+          "len_m": 0.3539,
+          "run_px": 86,
+          "run_m": 0.2717,
+          "height_px": 50,
+          "height_m": 0.158,
+          "ankle_row": 438,
+          "sole_row": 487
+        },
+        {
+          "len_px": 91,
+          "len_m": 0.2875,
+          "run_px": 84,
+          "run_m": 0.2654,
+          "height_px": 43,
+          "height_m": 0.1359,
+          "ankle_row": 438,
+          "sole_row": 480
+        }
+      ],
+      "screen_px": {
+        "height": 321,
+        "width": 159,
+        "hat_brim": 59
+      }
+    },
+    "crouch": {
+      "file": "assets/sprites/feedback/aligned-crisp/07_crouch_full.png",
+      "canvas": [
+        572,
+        411
+      ],
+      "body_px": [
+        505,
+        390
+      ],
+      "body_m": [
+        1.5957,
+        1.2323
+      ],
+      "hat_brim_px": 118,
+      "hat_brim_m": 0.3729,
+      "hat_brim_row": 67,
+      "hat_brim_x": [
+        198,
+        316
+      ],
+      "crown_to_jacket_px": 99,
+      "crown_to_jacket_m": 0.3128,
+      "shoulder_px": 80,
+      "shoulder_m": 0.2528,
+      "jacket_px": [
+        334,
+        149
+      ],
+      "jacket_m": [
+        1.0554,
+        0.4708
+      ],
+      "shoes": [
+        {
+          "len_px": 60,
+          "len_m": 0.1896,
+          "run_px": 117,
+          "run_m": 0.3697,
+          "height_px": 49,
+          "height_m": 0.1548,
+          "ankle_row": 340,
+          "sole_row": 388
+        },
+        {
+          "len_px": 123,
+          "len_m": 0.3887,
+          "run_px": 117,
+          "run_m": 0.3697,
+          "height_px": 50,
+          "height_m": 0.158,
+          "ankle_row": 340,
+          "sole_row": 389
+        }
+      ],
+      "screen_px": {
+        "height": 257,
+        "width": 332,
+        "hat_brim": 78
+      }
+    },
+    "crouch_candidate": {
+      "file": "assets/sprites/feedback/crouch-candidate-2026-12-08/07_crouch_tight_v1.png",
+      "canvas": [
+        572,
+        411
+      ],
+      "body_px": [
+        453,
+        390
+      ],
+      "body_m": [
+        1.4314,
+        1.2323
+      ],
+      "hat_brim_px": 118,
+      "hat_brim_m": 0.3729,
+      "hat_brim_row": 67,
+      "hat_brim_x": [
+        146,
+        264
+      ],
+      "crown_to_jacket_px": 99,
+      "crown_to_jacket_m": 0.3128,
+      "shoulder_px": 80,
+      "shoulder_m": 0.2528,
+      "jacket_px": [
+        334,
+        149
+      ],
+      "jacket_m": [
+        1.0554,
+        0.4708
+      ],
+      "shoes": [
+        {
+          "len_px": 74,
+          "len_m": 0.2338,
+          "run_px": 117,
+          "run_m": 0.3697,
+          "height_px": 49,
+          "height_m": 0.1548,
+          "ankle_row": 340,
+          "sole_row": 388
+        },
+        {
+          "len_px": 123,
+          "len_m": 0.3887,
+          "run_px": 117,
+          "run_m": 0.3697,
+          "height_px": 50,
+          "height_m": 0.158,
+          "ankle_row": 340,
+          "sole_row": 389
+        }
+      ],
+      "screen_px": {
+        "height": 257,
+        "width": 298,
+        "hat_brim": 78
+      }
+    },
+    "guard_entry": {
+      "file": "assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/01_df.png",
+      "canvas": [
+        512,
+        512
+      ],
+      "body_px": [
+        393,
+        478
+      ],
+      "body_m": [
+        1.2418,
+        1.5104
+      ],
+      "hat_brim_px": 97,
+      "hat_brim_m": 0.3065,
+      "hat_brim_row": 50,
+      "hat_brim_x": [
+        140,
+        237
+      ],
+      "crown_to_jacket_px": 108,
+      "crown_to_jacket_m": 0.3413,
+      "shoulder_px": 223,
+      "shoulder_m": 0.7046,
+      "jacket_px": [
+        280,
+        177
+      ],
+      "jacket_m": [
+        0.8848,
+        0.5593
+      ],
+      "shoes": [
+        {
+          "len_px": 58,
+          "len_m": 0.1833,
+          "run_px": 108,
+          "run_m": 0.3413,
+          "height_px": 50,
+          "height_m": 0.158,
+          "ankle_row": 428,
+          "sole_row": 477
+        },
+        {
+          "len_px": 115,
+          "len_m": 0.3634,
+          "run_px": 108,
+          "run_m": 0.3413,
+          "height_px": 50,
+          "height_m": 0.158,
+          "ankle_row": 428,
+          "sole_row": 477
+        }
+      ],
+      "screen_px": {
+        "height": 315,
+        "width": 259,
+        "hat_brim": 64
+      }
+    },
+    "box_active": {
+      "file": "assets/sprites/feedback/box-footoff-ground-2026-11-15/Feedback_Baseball_Pitch_BOX_Foot_Off_Ground.png",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "body_px": [
+        762,
+        1204
+      ],
+      "drawn_px_per_m": 779.51,
+      "scale_on_screen": 0.406,
+      "body_m": [
+        0.9775,
+        1.5446
+      ],
+      "hat_brim_px": 217,
+      "hat_brim_m": 0.2784,
+      "screen_px": {
+        "height": 322,
+        "width": 204,
+        "hat_brim": 58
+      }
+    }
+  },
+  "candidate_shear": {
+    "front_boot_final_dx": -48,
+    "ramp_start_row": 314,
+    "ramp_end_row": 366,
+    "ramp_rows": 53,
+    "max_row_to_row_step_px": 2,
+    "at_row": 331,
+    "dx_at_boot_top_row_340": -24,
+    "dx_at_row_345": -30,
+    "boot_lean_px_from_340": 24,
+    "boot_rows_inside_ramp": 28,
+    "sole_rows_rigid_from": 367
+  },
+  "correction": {
+    "method": "the scale factor that reproduces the idle's own head and shoe on the C drawing",
+    "idle_hat_m": 0.2844,
+    "crouch_hat_m": 0.3729,
+    "factor_from_hat": 0.763,
+    "idle_shoe_m": 0.2717,
+    "crouch_shoe_m": 0.3697,
+    "factor_from_shoe": 0.735,
+    "recommended_factor": 0.75,
+    "crouch_at_0_75": {
+      "height_m": 0.924,
+      "width_m": 1.197,
+      "hat_m": 0.28,
+      "shoe_m": 0.277,
+      "screen_height_px": 193,
+      "screen_width_px": 249
+    },
+    "guard_entry_vs_idle": {
+      "hat": 1.078,
+      "shoe": 1.256
+    }
+  }
+}

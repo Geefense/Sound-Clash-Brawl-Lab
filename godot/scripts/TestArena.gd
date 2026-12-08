@@ -517,6 +517,16 @@ var _landing_cap := false
 ## turns it on, and nothing shipped sets it.
 var landing_debug_on := false
 var landing_debug: Array = []
+## PART XXXIV (2026-12-08) — `&p34trace=1`: a DIAGNOSTIC read-out of the push-separation motion.
+## Every 6th physics tick it prints one console line with both bodies' world and screen X, the
+## camera, a fixed stage point and the separation correction the arena itself applied, so the
+## same numbers `tools/p34_wall_pin.gd` measures headlessly can be read off a browser run. It
+## changes nothing: no limit, speed, gap, camera or separation value is written, and it only
+## switches the existing `landing_debug` recorder on. Off (no parameter) is the shipped build:
+## no per-tick work beyond one boolean check.
+var _p34_trace := false
+var _p34_trace_prev: Dictionary = {}
+var _p34_trace_acc: Dictionary = {}
 ## PART XXVI (2026-12-06) — `&airswing=1`: the preview air mic swing and its per-tick trace
 ## node. Off is the shipped build: no node, no armed volume, no extra per-tick work. `&aw_start`,
 ## `&aw_active` and `&aw_rect=w,h,x,y` are its test knobs.
@@ -528,6 +538,10 @@ var _aw_rect_spec := ""
 ## shipped jump is untouched unless a Part 3 trial asks for exactly one variable.
 var _jump_fwd := 0.0
 var _jump_apex := 0.0
+## PART XXXIV (2026-12-08) — `&jump_pass=<metres>`: the sole height above which the pushbox
+## neither pushes nor is pushed, for the jump-over comparison only. `-1` means "not asked", so
+## the shipped 0.30 m (`BaseFighter.jump_pass_height`) is what a plain link still runs.
+var _jump_pass := -1.0
 var air_swing: MatchAirSwing = null
 ## PART XXI P4 (2026-12-05) — `&qa_tune=1` and/or `&tune=<fighter>.<slot>:<mult>,…`: the owner's
 ## display-only scale tuner (`MatchTuneTuner`). Off is the shipped build: no node, no quad, no
@@ -706,6 +720,12 @@ func _ready() -> void:
 	_aw_rect_spec = query_value(query, "aw_rect")
 	_jump_fwd = parse_positive_float(query, "jumpfwd")
 	_jump_apex = parse_positive_float(query, "jumpapex")
+	# PART XXXIV: `&jump_pass=` is the new knob. `&jump_fwd=` is the owner-facing spelling of the
+	# existing `&jumpfwd=` — ONE variable, so the two spellings can never disagree.
+	_jump_pass = parse_jump_pass(query)
+	var fwd_alias := parse_positive_float(query, "jump_fwd")
+	if fwd_alias > 0.0:
+		_jump_fwd = fwd_alias
 	# `&airswing=1` also draws the QA rectangles, so the swing box is visible in a capture.
 	_qa_rects = should_draw_rects(query) or _air_swing
 	_qa_lim = should_show_limits(query)
@@ -716,10 +736,21 @@ func _ready() -> void:
 	_qa_auto = parse_auto_drive(query)
 	_qa_wait = should_wait_for_go(query) and _qa_auto != ""
 	_landing_cap = should_cap_landing(query)
+	_p34_trace = should_p34_trace(query)
+	if _p34_trace:
+		# Diagnostic recorder only: it stores rows when the separation moves a body. No value is set.
+		landing_debug_on = true
 	_qa_tune = should_show_tune(query)
 	_tune_spec = parse_tune_spec(query)
 	_lidle = query_value(query, "lidle")
 	_warm_2d = should_warm_match_2d(query)
+	# PART XXXIV: `&crouch_cand=1` swaps Feedback's C drawing for the tighter candidate. It has to
+	# be set before the 3D layer binds, because that is where `apply_match_2d_art()` builds the
+	# table; with the flag off this line writes `false` and the match is 062d3d0 exactly.
+	Match2DArt.crouch_candidate = should_use_crouch_candidate(query)
+	if Match2DArt.crouch_candidate:
+		print("[crouch] C is drawn from the TIGHTER CANDIDATE "
+			+ "(assets/sprites/feedback/crouch-candidate-2026-12-08/07_crouch_tight_v1.png) — not adopted")
 	# `&lidle=<file>` is applied before the 3D layer binds, so the very first frame is the
 	# candidate. It only ever replaces L!ckshot's single-frame `idle` animation.
 	if _lidle != "":
@@ -1138,6 +1169,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Deferred so it runs after both fighters have finished their own `move_and_slide()`
 ## this physics tick — the arena is the parent node, so its `_physics_process` runs first.
 func _physics_process(_delta: float) -> void:
+	# PART XXXIV: the diagnostic read-out, before the early return below so it sees every tick.
+	# Read-only; prints and records nothing else.
+	if _p34_trace:
+		_p34_trace_tick()
 	# PART XXIII C3: the state each body ended LAST tick, so the deferred separation can tell a
 	# body that has just landed (JUMP → IDLE) from one that was always standing.
 	_prev_states = {"p1": p1.state if p1 != null else -1, "p2": p2.state if p2 != null else -1}
@@ -1257,6 +1292,105 @@ func _resolve_landing_overlap() -> bool:
 			"other_before": snappedf(other_x_before, 0.001),
 		})
 	return true
+
+
+# =========================================================================
+# PART XXXIV — `&p34trace=1`, the diagnostic motion read-out
+# =========================================================================
+## Exact value only, so a stray parameter cannot slow a shipped match down.
+static func should_p34_trace(search_query: String) -> bool:
+	return query_value(search_query, "p34trace") == "1"
+
+
+## PART XXXIV: QA tools set this directly (so a headless probe can prove the same code path the
+## browser flag runs); `&p34trace=1` above is the browser's way in.
+func qa_set_p34_trace(on: bool) -> void:
+	_p34_trace = on
+	if on:
+		landing_debug_on = true
+
+
+## One console line every `P34_TRACE_EVERY` physics ticks. Every value is READ from the live
+## bodies, the live camera and the arena's own `landing_debug` rows; the function writes no
+## position, timer or constant. `fx` is a fixed stage point (the stage-centre column) projected
+## with the live camera, so "the stage slid" is arithmetic instead of an impression.
+const P34_TRACE_EVERY := 6
+
+func _p34_trace_tick() -> void:
+	if p1 == null or p2 == null or arena3d == null or arena3d.camera == null:
+		return
+	var x1 := p1.global_position.x
+	var x2 := p2.global_position.x
+	var sx1 := _p34_screen_x(x1)
+	var sx2 := _p34_screen_x(x2)
+	var cam := arena3d.camera.position.x
+	var fx := _p34_screen_x(Arena3D.CENTER_PX)
+	if _p34_trace_prev.is_empty():
+		_p34_trace_prev = {"x1": x1, "x2": x2, "sx1": sx1, "sx2": sx2,
+			"cam": cam, "fx": fx, "cursor": landing_debug.size()}
+		_p34_trace_acc = {"n": 0, "dx1": 0.0, "dx2": 0.0, "dsx1": 0.0, "dsx2": 0.0,
+			"dcam": 0.0, "dfx": 0.0, "push1": 0.0, "push2": 0.0, "still": 0}
+		print("[p34] trace on: walk %.0f px/s, gap %.0f px, limits %.0f/%.0f, camera clamp %.3f..%.3f m" % [
+			p1.walk_speed, BODY_GAP, BaseFighter.STAGE_LEFT, BaseFighter.STAGE_RIGHT,
+			Arena3D.CAMERA_MIN_X, Arena3D.CAMERA_MAX_X])
+		return
+	var prev: Dictionary = _p34_trace_prev
+	var acc: Dictionary = _p34_trace_acc
+	var push1 := 0.0
+	var push2 := 0.0
+	var cursor := int(prev["cursor"])
+	while cursor < landing_debug.size():
+		var row: Dictionary = landing_debug[cursor]
+		push1 += float(row.get("move1", 0.0))
+		push2 += float(row.get("move2", 0.0))
+		cursor += 1
+	acc["n"] = int(acc["n"]) + 1
+	acc["dx1"] = float(acc["dx1"]) + absf(x1 - float(prev["x1"]))
+	acc["dx2"] = float(acc["dx2"]) + absf(x2 - float(prev["x2"]))
+	acc["dsx1"] = float(acc["dsx1"]) + absf(sx1 - float(prev["sx1"]))
+	acc["dsx2"] = float(acc["dsx2"]) + absf(sx2 - float(prev["sx2"]))
+	acc["dcam"] = float(acc["dcam"]) + absf(cam - float(prev["cam"]))
+	acc["dfx"] = float(acc["dfx"]) + absf(fx - float(prev["fx"]))
+	acc["push1"] = float(acc["push1"]) + absf(push1)
+	acc["push2"] = float(acc["push2"]) + absf(push2)
+	if absf(x1 - float(prev["x1"])) < 0.005:
+		acc["still"] = int(acc["still"]) + 1
+	_p34_trace_prev = {"x1": x1, "x2": x2, "sx1": sx1, "sx2": sx2,
+		"cam": cam, "fx": fx, "cursor": cursor}
+	var n := int(acc["n"])
+	if n < P34_TRACE_EVERY:
+		return
+	var gap_pre := 0.0
+	for i in range(landing_debug.size() - 1, maxi(-1, cursor - n - 1), -1):
+		var row2: Dictionary = landing_debug[i]
+		gap_pre = float(row2.get("gap_p", 0.0))
+		break
+	print("[p34] t=%d %s x1 %.1f x2 %.1f | world %.2f/%.2f px/t | screen %.2f/%.2f px/t rel %.2f | cam %.3f m | stage %.1f px | push %.2f/%.2f | gap^ %.1f | still %d/%d" % [
+		Engine.get_physics_frames(),
+		("CONTACT" if gap_pre > 0.0 and gap_pre < BODY_GAP + 0.5 else "free   "),
+		x1, x2,
+		float(acc["dx1"]) / float(n), float(acc["dx2"]) / float(n),
+		float(acc["dsx1"]) / float(n), float(acc["dsx2"]) / float(n),
+		absf(float(acc["dsx1"]) - float(acc["dsx2"])) / float(n),
+		cam, fx, float(acc["push1"]) / float(n), float(acc["push2"]) / float(n),
+		gap_pre, int(acc["still"]), n])
+	acc["n"] = 0
+	acc["dx1"] = 0.0
+	acc["dx2"] = 0.0
+	acc["dsx1"] = 0.0
+	acc["dsx2"] = 0.0
+	acc["dcam"] = 0.0
+	acc["dfx"] = 0.0
+	acc["push1"] = 0.0
+	acc["push2"] = 0.0
+	acc["still"] = 0
+
+
+func _p34_screen_x(px: float) -> float:
+	if arena3d == null or arena3d.camera == null:
+		return 0.0
+	var at := Vector3(Arena3D.px_to_world_x(px), 0.0, 0.0)
+	return snappedf(arena3d.camera.unproject_position(at).x, 0.1)
 
 
 # =========================================================================
@@ -2673,6 +2807,30 @@ func qa_landing_cap_state() -> bool:
 	return _landing_cap
 
 
+## PART XXXIV: the jump-over knobs, for probes that sweep without a URL. `pass_m < 0` keeps the
+## shipped pass height, `fwd <= 0` keeps the shipped forward speed; both are set on BOTH bodies
+## exactly as the URL flags do, and nothing else is touched.
+func qa_set_jump_overrides(pass_m: float, fwd: float) -> void:
+	for f in [p1, p2]:
+		if f == null:
+			continue
+		f.jump_pass_height = pass_m if pass_m >= 0.0 else BaseFighter.JUMP_PASS_HEIGHT_DEFAULT
+		f.jump_forward_speed = fwd if fwd > 0.0 else BaseFighter.JUMP_FORWARD_SPEED_DEFAULT
+
+
+## PART XXXIV: what one body is running right now, so a trial's row names its own inputs.
+func qa_jump_state() -> Dictionary:
+	if p1 == null:
+		return {}
+	return {
+		"pass_height_m": p1.jump_pass_height,
+		"forward_speed": p1.jump_forward_speed,
+		"apex_m": p1.jump_apex_height,
+		"air_ticks": p1.jump_air_ticks,
+		"gravity": p1.gravity,
+	}
+
+
 ## PART XXIX: one row per push the arena actually applied, so a probe can name the branch that
 ## moved a body instead of inferring it from positions. `x1p`/`x2p` are where the bodies stood
 ## after their own `move_and_slide()`, `x1n`/`x2n` where the separation left them.
@@ -2760,6 +2918,7 @@ func _publish_boot_facts() -> void:
 		"qa_trace": _qa_trace,
 		"qa_auto": _qa_auto,
 		"jumpfwd_override": _jump_fwd,
+		"jump_pass_override": _jump_pass,
 	}
 	JavaScriptBridge.eval("window.SC_BOOT=%s;" % JSON.stringify(facts), true)
 
@@ -2813,6 +2972,13 @@ func _qa_k_hook(delta: float) -> void:
 ## `&perf=1` — the on-screen frame-time overlay and first-use log. Only that flag creates it.
 static func should_show_perf(search_query: String) -> bool:
 	return query_value(search_query, "perf") == "1"
+
+
+## PART XXXIV — `&crouch_cand=1`: Feedback's C pose drawn from the tighter candidate in
+## `assets/sprites/feedback/crouch-candidate-2026-12-08/`. Exactly `1` only, so a near miss cannot
+## put an unreviewed drawing in a normal match, and the candidate is never the default.
+static func should_use_crouch_candidate(search_query: String) -> bool:
+	return query_value(search_query, "crouch_cand") == "1"
 
 
 ## `&qa_seq=1` — the deterministic capture sequence. Only the exact value counts.
@@ -2884,8 +3050,18 @@ static func parse_aw_rect(search_query: String) -> Rect2:
 	return Rect2(parts[2].to_float(), parts[3].to_float(), w, h)
 
 
-## `&jumpfwd=<px/s>` / `&jumpapex=<m>` — a test-only replacement for one jump number.
-## Absent, zero or unparsable is 0.0, which leaves the roster value in place.
+## PART XXXIV: `&jump_pass=<metres>` accepts 0, so this one cannot use `parse_positive_float`
+## (which reads a missing key and a genuine 0 the same way). Returns -1 when the URL did not ask,
+## which is the only value that leaves `jump_pass_height` at the shipped 0.30 m.
+static func parse_jump_pass(search_query: String) -> float:
+	var raw := query_value(search_query, "jump_pass")
+	if raw == "" or not raw.is_valid_float():
+		return -1.0
+	return clampf(raw.to_float(), 0.0, 2.0)
+
+
+## `&jumpfwd=<px/s>` / `&jump_fwd=<px/s>` / `&jumpapex=<m>` — a test-only replacement for one
+## jump number. Absent, zero or unparsable is 0.0, which leaves the roster value in place.
 static func parse_positive_float(search_query: String, name: String) -> float:
 	var raw := query_value(search_query, name)
 	var value := raw.to_float()
@@ -2985,7 +3161,7 @@ func start_air_swing() -> void:
 ## PART XXVI: the test-only jump numbers, applied to both fighters after their roster profile.
 ## A trial changes ONE of them, so the result can name which number moved the outcome.
 func _apply_jump_test_overrides() -> void:
-	if is_zero_approx(_jump_fwd) and is_zero_approx(_jump_apex):
+	if is_zero_approx(_jump_fwd) and is_zero_approx(_jump_apex) and _jump_pass < 0.0:
 		return
 	for f in [p1, p2]:
 		if f == null:
@@ -2995,8 +3171,10 @@ func _apply_jump_test_overrides() -> void:
 		if _jump_apex > 0.0:
 			f.jump_apex_height = _jump_apex
 			f._apply_jump_arc()
-	print("[jump] test override: forward %.1f px/s, apex %.3f m (gravity %.0f, takeoff %.0f)" % [
-		p1.jump_forward_speed, p1.jump_apex_height, p1.gravity, p1.jump_velocity])
+		if _jump_pass >= 0.0:
+			f.jump_pass_height = _jump_pass
+	print("[jump] test override: forward %.1f px/s, apex %.3f m, pass height %.3f m (gravity %.0f, takeoff %.0f)" % [
+		p1.jump_forward_speed, p1.jump_apex_height, p1.jump_pass_height, p1.gravity, p1.jump_velocity])
 
 
 ## `&qa_rects=1`: the live hurt/strike rectangles over the match.

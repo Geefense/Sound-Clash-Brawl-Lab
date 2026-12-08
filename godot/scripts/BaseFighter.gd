@@ -79,10 +79,14 @@ class Command:
 ## CPU's windows are built on does not move. Feedback: 0.75 m rise over the same 44 ticks.
 @export var jump_apex_height: float = 0.75     # metres of rise at the top of the arc
 @export var jump_air_ticks: int = 44           # ticks from takeoff to landing (unchanged)
-@export var jump_forward_speed: float = 220.0  # px/s of forward travel in a moving jump
+## PART XXXIV (2026-12-08): the two shipped numbers a preview flag is allowed to replace, named
+## once so an override can be reset to the real default instead of to a copy of it.
+const JUMP_FORWARD_SPEED_DEFAULT := 220.0     # px/s of forward travel in a moving jump
+const JUMP_PASS_HEIGHT_DEFAULT := 0.30         # metres of sole height that clears the pushbox
+@export var jump_forward_speed: float = JUMP_FORWARD_SPEED_DEFAULT  # px/s forward travel
 ## PART XXIII C3: above this sole height (metres) the pushbox neither pushes nor is pushed —
 ## the one gameplay collision change in this pass, one constant to revert.
-@export var jump_pass_height: float = 0.30
+@export var jump_pass_height: float = JUMP_PASS_HEIGHT_DEFAULT
 @export var stand_size: Vector2 = Vector2(60, 160)
 @export var crouch_size: Vector2 = Vector2(60, 96)
 ## Drill-only sprite-based hurt box (`?rects=1` in the BOX practice drill). EMPTY everywhere

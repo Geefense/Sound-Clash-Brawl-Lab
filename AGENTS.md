@@ -13483,3 +13483,162 @@ flag is dropped (`qa/p34-browser/crouch_sheet.png`). The jump pair
 
 Files: `qa/p34-browser/NOTES.md` (measurements, links, limits) and the two sheets beside it. The raw
 1280x800 frames of every run are in the chat workspace under `qa_shots/p34/`.
+
+## PART XXXV — Chromebook playtest follow-up: the jump that cannot cross, the corner, and C
+
+Baseline and starting point: the deployed build **`230e79a`** (`preview/sprite-test`), which is also
+what the owner played. `main` stayed at `f69ecff`; `feature/3d-cel-shaded` and `gh-pages` were not
+touched. Three workers ran in separate worktrees from `230e79a`, each behind its own opt-in flag,
+and this part integrates C, then A, then B.
+
+### The owner's three reports, in one line each
+
+| report | what it turned out to be |
+| --- | --- |
+| "`jump_fwd=250` still didn't reliably clear L!ckshot in a regular match" | The parked dummy never walks away. The shipped Counter-Puncher backs off at 205 px/s, so the net closing rate at 250 px/s is 45 px/s and the arc cannot close 160 px. It is not unreliability; it never worked against the live AI. |
+| "At the corner, Feedback looks stuck in the middle of the screen" | He is **not** at his own boundary: he is pinned **64.0 px short** of it by a defender standing on it, and the camera tracks the pair's midpoint, so both are drawn within ~48 px of the frame centre. Nothing on the sand says the walkable area has ended. |
+| "Pressing C makes him look too big … `crouch_cand=1` made his feet look wavy" | C is drawn at the **same** 0.003160 m/px density as every other drawing; the **drawing itself** is authored ~1.3× larger (hat 1.31×, boot 1.36× the idle). The waviness is the PART XXXIV candidate's per-row translation shearing the boot 24 px across its own 28-row ramp. |
+
+**The original C drawing stays active.** Nothing in this part replaces a match sprite;
+`&crouch_cand=1` remains the only way to see the candidate and it is still default-off.
+
+### Jump, crouch, edge and QA flags after this part, all default-off
+
+| flag | default | what it does |
+| --- | --- | --- |
+| `&fighter=2d` / `&fighter=3d` | 2D on web | illustrated fighters / the skinned bodies |
+| `&shot=night_painted`, `&stage=wide` | as shipped | Night Stage Wide |
+| `&jumpfwd=` / `&jump_fwd=` | 220 px/s | jump forward speed (one variable, two spellings) |
+| `&jumpapex=` | 0.75 m | arc height, PART XXXV adds the knob |
+| `&jump_pass=` | 0.30 m | sole height above which pushboxes are ignored |
+| `&landing_cap=1` | off | spread the landing split over ticks |
+| `&crouch_cand=1` | off | the tighter C candidate (**not** the original C) |
+| `&p34trace=1` | off | PART XXXIV motion read-out |
+| **`&jump_cross=1`** | **off** | PART XXXV: the jump-in crossing rule (§A) |
+| **`&jump_trace=1`** | **off** | PART XXXV: one console line per jump (§A) |
+| **`&edge_cue=1`** | **off** | PART XXXV: the stage-edge light (§B) |
+| `&qa_*` (`qa_park`, `qa_auto`, `qa_trace`, `qa_slow`, `qa_freeze`, `qa_rects`, `qa_lim`, `qa_scale`, `qa_seq`, `qa_anim`, `qa_anim2`, `qa_side`, `qa_tune`, `qa_wait`, `qa_k`) | all off | the standing QA harness, unchanged |
+
+### §A — Worker A: the jump-over against the live AI (`freebuff/p35-jump`, `023e1cc`)
+
+Two focused attempts, both measured against the shipped `SparringController` in its default
+Counter-Puncher mode, 30 seeds per gap per direction, 60–260 px in 20 px steps:
+
+1. **Height.** +0.10 m and +0.20 m of apex with everything else shipped. The pass window widens by
+   `44·√(1 − 0.30/h)` ticks — 34.1 → 36.4 → 38.4 — which is **+8 px of reach for +0.20 m**, and it
+   changes **no** outcome class (0/10 at 160 px at every apex). The crown and mic tip climb further
+   into the HUD band for nothing. **Rejected.**
+2. **One movement rule.** `&jump_cross=1`, in two halves: a grounded body cannot **walk away** from
+   an opponent whose sole is above the pass height (only the away component is removed, only within
+   190 px, applied in the deferred pass after both bodies have moved), and a jump whose centre
+   already crossed the opponent's centre **stays** crossed on landing instead of losing the side to
+   one tick's ordering.
+
+| gap (px) | shipped 220 | rule only (220) | rule + `jump_fwd=250` |
+| --- | --- | --- | --- |
+| 60, 80, 100 | 0/30 | **30/30** | — |
+| 120, 140 | 0/30 | **30/30** | — |
+| **160** | 0/30 | 0/30 `blocked_short` | **30/30** |
+| 180, 200, 220 | 0/30 | 0/30 | 0/30 `blocked_short` |
+
+`jump_fwd=240` also gives 30/30 at 160 px both directions, so 250 has margin. Both directions are
+30/30 in every cell. Nothing crosses 180 px: that needs 270 px/s inside a 40-tick window, and at
+that point it is a different move. Counter-play is intact — a retreat that started **before** takeoff
+still escapes, an anti-air still interrupts, and a neutral jump still lands where it took off.
+
+The arithmetic the owner should keep: **`speed / 60 × pass_window_ticks > gap`**. At 220 px/s the
+window covers 146.7 px, so a 160 px face-off cannot cross at any pass height. The rule fixes the
+retreat; 240+ px/s fixes the reach. Neither alone is the fix.
+
+### §B — Worker B: the corner (`freebuff/p35-edge`, `8a18252`)
+
+Reproduced with a per-tick probe (6 cases, 1 200 ticks). With L!ckshot parked on the 1210 limit and
+forward held, Feedback is pinned at **1146.00 for 213+ ticks** — 64.0 px short of the limit — drawn
+at **screen x 592.4** against a frame centre of 640, with the limit at **687.6**. So it is **(b)**:
+stopped against a defender who is himself on the limit, not his own boundary. The only true (a) case
+is solo wall contact, where he reaches 1209.98 and is drawn at 1218.6, hard against the frame edge,
+which reads correctly. A 1366×768 window is the same 1280×720 picture at a uniform 1.06667×.
+
+`&edge_cue=1` adds `MatchEdgeCue`: one soft additive light column standing entirely **outside** each
+limit (inner edge 0.30 m beyond it, 0.65 m wide, 1.55 m tall, z −0.30 so bodies occlude it). It ramps
+from 0 at 170 px away to full at the boundary (≈0.77 s of walk), holds at 1.000 while anyone is
+pinned, and fades when both walk off. At the right pin it draws at x 745→875, rows 316→625: 57 px
+clear of L!ckshot, 95 px right of Feedback, on empty sand, clear of both HUD bands. It reads
+`STAGE_LEFT/RIGHT` and the fighters' X and writes **nothing** — no position, limit, camera or combat
+value — and the node is never built without the flag.
+
+### §C — Worker C: illustration consistency (`freebuff/p35-art`, `e03460f`)
+
+Measured at the live 1280×720 lens (208.30 px/m at the 6.45 m dolly), same framing, with ground and
+landmark guides. Both drawings sit at **exactly** 1 ÷ 316.4721 = 0.003160 m/px and both seat their
+alpha-bottom row on Y=0, so this is **not** a scale or pivot difference:
+
+| landmark | idle | C | C ÷ idle |
+| --- | --- | --- | --- |
+| hat brim | 90 px = 0.284 m | 118 px = **0.373 m** | **1.31** |
+| boot, widest row run | 86 px = 0.272 m | 117 px = **0.370 m** | **1.36** |
+| body height | 488 px = 1.542 m | 390 px = 1.232 m | 0.80 |
+| body width | 0.765 m | **1.596 m** | 2.09 |
+
+Neighbours agree with the idle (S hat 1.08×, BOX contact 0.98×), so **C is the outlier drawing**.
+On screen: idle 321×159 px with a 59 px hat; C 257×**332** px with a **78 px** hat.
+
+The wavy feet are the PART XXXIV candidate's construction: rows 314–366 were translated by different
+amounts (2 px maximum row-to-row step) while rows ≥367 moved rigidly, which shears the boot 24 px
+across its own 28-row ramp. Nothing inside a row was stretched, but every near-vertical edge became a
+staircase. **The candidate also never touched the head**, so it could not have fixed "too big".
+
+A correction is documented but **not applied**, because the owner wants the original C: **×0.75**
+(hat gives 0.763, boot 0.735). At 0.75: 0.924 m tall, 1.197 m wide, hat 0.280 m, boot 0.277 m against
+the idle's 0.284 / 0.272. The PART XXI tuner's `MIN_SCALE` is 0.80, so the opt-in preview today is
+`&qa_tune=1&tune=C:0.80` (hat 62 px vs the idle's 59); reaching 0.75 is an owner decision.
+S's head is fine (hat 1.08×) but its near Wallabee reads 1.26× — partly stance angle, flagged to
+watch. BOX is drawn at its own 779.51 px/m and matches the idle (hat 0.98×); no correction, and its
+timing, pose and hitstop are untouched.
+
+### Integration and the merged tree
+
+C, then A, then B, all three merges clean — **no conflicts**. One file was edited by two workers
+(`TestArena.gd`: A's `_hold_back_walk`/`_jump_trace`, B's `edge_cue`), and the merges did not overlap.
+
+`animation_feel_audit`'s `BaseFighter.gd` pin was **already stale at `230e79a`** — it failed on the
+baseline before any PART XXXV work, because PART XXXIV lifted the jump numbers into named constants
+without re-pinning. It is re-pinned here with the reason in the file, and `git diff 230e79a` on that
+file is additive jump-only changes: no startup/active/recovery tick, hitbox, damage, hitstun, hitstop
+or knockback value moved, and `FRAME_BASELINE` is untouched.
+
+| check | baseline `230e79a` | merged |
+| --- | --- | --- |
+| `live_match_check` | 935, 0 FAIL | **935, 0 FAIL** |
+| `sprite_stage_check` | 599, 0 FAIL | **599, 0 FAIL** |
+| `facing_audit` | 480, 0 FAIL | **480, 0 FAIL** |
+| `animation_feel_audit` | 444, **1 FAIL** (stale pin) | **ALL PASSED** |
+| `native_size_audit` | 54 animations / 87 drawings | **same** |
+| `qa_anim_hold_check` | 15, 0 FAIL | **15, 0 FAIL** |
+| `load_clock_check` | 17, 0 FAIL | **17, 0 FAIL** (round still 60.0 s) |
+| `billboard_quad_check` | 22, 0 FAIL | **22, 0 FAIL** |
+| `headless_roster_check` | ALL PASSED (one flaky rattle boundary, 4.7 % vs the 4.5 % clamp, passed on re-run) | **ALL PASSED** |
+| `p34_flag_check` | — | **41 cases + 3 shipped-default assertions, 0 FAIL** |
+| `p35_edge_flag_check` | — | **23, 0 failed** |
+
+Confirmed on the merged tree: the round is **60.0 s** of live fighting; BOX is still **9/4/18** with
+the plant drawing on ticks 5–8 (`box_03b_precontact` never plays), the palm on combat tick 9 — the
+first active tick and the first of all six hitstop ticks — and follow-through from 13; J, guard and
+walk each leave the idle drawing and follow the sprite on every tick; and the grounded reach is
+unchanged — **K lands at 160 px, and whiffs at 190.31 and 250.94 px with 0×0 overlap**, with J
+damage 8, K 15, L 15 exactly as shipped.
+
+`pack_smoke` on both presets, 0 failures: **Web Preview** 599 pack files / 288 paths / 61 scripts /
+4 scenes / 145 `load()` literals; **Web** 577 / 277 / 56 / 3 / 83. The increase over PART XXXIV is
+the new `scripts/stages/EdgeCue.gd` and its `.uid`.
+
+### Links (normal speed, no diagnostic flags)
+
+```
+?fighter=2d&shot=night_painted&stage=wide                                  baseline, original C
+?fighter=2d&shot=night_painted&stage=wide&jump_cross=1&jump_fwd=250        jump candidate
+?fighter=2d&shot=night_painted&stage=wide&edge_cue=1                       edge cue
+```
+
+Diagnostics, kept out of the three links above: `&jump_trace=1` (one line per jump), `&p34trace=1`,
+`&qa_park=`, `&qa_auto=`, `&qa_slow=`.

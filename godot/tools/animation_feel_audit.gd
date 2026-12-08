@@ -122,7 +122,15 @@ const COMBAT_FILES := {
 		# (`FighterRoster`) and the two state-boundary clamps in `_apply_box_chain_frame()`
 		# (`BaseFighter`). No startup/active/recovery tick, hitbox, damage, hitstun, hitstop
 		# or knockback value moved, and the frame-data table below is unchanged.
-		"e1e91331825a222edd23171b7364b7b4e58df0d97a4d42e8289d6c5f93b792f4",
+		# PART XXXV (2026-12-08): re-pinned after PART XXXIV and PART XXXV each touched this
+		# file for the jump only, and neither re-pinned. PART XXXIV lifted the two shipped
+		# numbers into the named constants `JUMP_FORWARD_SPEED_DEFAULT` (220) and
+		# `JUMP_PASS_HEIGHT_DEFAULT` (0.30); PART XXXV added `JUMP_APEX_HEIGHT_DEFAULT`
+		# (0.75, same value), the `&jump_cross=1` latch fields and `jump_takeoff_side()`.
+		# `git diff 230e79a` on this file is those additions only: no startup/active/
+		# recovery tick, hitbox, damage, hitstun, hitstop or knockback value moved, and
+		# `FRAME_BASELINE` below is untouched. The guard still fails on any further edit.
+		"47edcca88ffce914e1aeecff4ecf5b10bd4f5cec0f8ab781875fac8aa65a76bc",
 	"res://scripts/fighters/FighterRoster.gd":
 		# PART XX P5 (2026-12-05): re-pinned for two presentation lines only — `frames["idle"]` now
 		# names `idle_celebration_stance.png`, and the idle's sprite anchor moved 2.5 rows

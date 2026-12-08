@@ -485,6 +485,10 @@ var _qa_rects := false
 ## PART XXVII (2026-12-06) — `&qa_lim=1`: the real left and right movement limits drawn on the
 ## sand, plus `window.SC_LIM` with the same numbers. Off is the shipped build.
 var _qa_lim := false
+## PART XXXV B (2026-12-08) — `&edge_cue=1`: a soft light column just outside each movement
+## limit, so the end of the stage is visible before the input stops. Presentation only; off is
+## the shipped build and the node is never built.
+var _edge_cue := false
 ## `&qa_park=left|mid|right|<px>`: where L!ckshot stands for a capture (AI drops to DUMMY).
 var _qa_park := 0.0
 ## `&qa_slow=<factor>`: a capture aid only. Slows the WALL CLOCK (Engine.time_scale) so a
@@ -559,6 +563,8 @@ var scale_readout: MatchScaleReadout = null
 var rect_overlay: MatchRectOverlay = null
 ## `&qa_lim=1`: the two movement-limit walls and the `window.SC_LIM` readout.
 var bounds_overlay: MatchBoundsOverlay = null
+## PART XXXV B: `&edge_cue=1` — the soft stage-edge light columns and `window.SC_EDGE`.
+var edge_cue: MatchEdgeCue = null
 ## PART XXVIII: the per-tick playtest recorder. Null unless `&qa_trace=1` / `&qa_auto=…`.
 var staging_trace: MatchStagingTrace = null
 ## Boot timing, reported by the `&perf=1` boot line: how long LOADING was up, how much of that
@@ -729,6 +735,7 @@ func _ready() -> void:
 	# `&airswing=1` also draws the QA rectangles, so the swing box is visible in a capture.
 	_qa_rects = should_draw_rects(query) or _air_swing
 	_qa_lim = should_show_limits(query)
+	_edge_cue = should_show_edge_cue(query)
 	_qa_park = parse_park_x(query)
 	_qa_slow = parse_qa_slow(query)
 	_qa_freeze_hit = should_freeze_on_hit(query)
@@ -2670,6 +2677,8 @@ func run_warmup() -> void:
 		start_rect_overlay()
 	if _qa_lim:
 		start_bounds_overlay()
+	if _edge_cue:
+		start_edge_cue()
 	# PART XXVIII: the playtest recorder starts on a visible frame, then rewinds the round so the
 	# run always begins on the shipped face-off instead of wherever the boot left the fighters.
 	if _qa_trace or _qa_auto != "":
@@ -2771,6 +2780,12 @@ static func should_use_wide_plate(_search_query: String) -> bool:
 ## PART XXVII: `&qa_lim=1` — the movement-limit walls and `window.SC_LIM`. Exact value only.
 static func should_show_limits(search_query: String) -> bool:
 	return query_value(search_query, "qa_lim") == "1"
+
+
+## PART XXXV B: `&edge_cue=1` — the stage-edge light columns and `window.SC_EDGE`. Exact value
+## only, so a stray parameter can never build the node.
+static func should_show_edge_cue(search_query: String) -> bool:
+	return query_value(search_query, "edge_cue") == "1"
 
 
 ## PART XXVIII: `&qa_trace=1` — the per-tick playtest recorder.
@@ -2913,6 +2928,7 @@ func _publish_boot_facts() -> void:
 		"plate": arena3d.night_plate_path() if arena3d != null else "",
 		"air_swing": _air_swing,
 		"qa_lim": _qa_lim,
+		"edge_cue": _edge_cue,
 		"qa_park": _qa_park,
 		"qa_slow": _qa_slow,
 		"qa_trace": _qa_trace,
@@ -3193,6 +3209,22 @@ func start_bounds_overlay() -> void:
 	bounds_overlay = MatchBoundsOverlay.new()
 	add_child(bounds_overlay)
 	bounds_overlay.setup(self)
+
+
+## PART XXXV B: `&edge_cue=1` — the soft stage-edge light columns and `window.SC_EDGE`.
+func start_edge_cue() -> void:
+	if edge_cue != null:
+		return
+	edge_cue = MatchEdgeCue.new()
+	add_child(edge_cue)
+	edge_cue.setup(self)
+
+
+## QA tools set this directly, so a headless probe runs the same code path the URL flag builds
+## (a headless build cannot read `window.location.search`).
+func qa_enable_edge_cue() -> void:
+	_edge_cue = true
+	start_edge_cue()
 
 
 ## PART XXVIII: `&qa_trace=1` / `&qa_auto=right|left` — the playtest recorder. It is added last

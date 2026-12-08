@@ -13642,3 +13642,23 @@ the new `scripts/stages/EdgeCue.gd` and its `.uid`.
 
 Diagnostics, kept out of the three links above: `&jump_trace=1` (one line per jump), `&p34trace=1`,
 `&qa_park=`, `&qa_auto=`, `&qa_slow=`.
+
+### Browser check on the deployed build (`88bb2d8`)
+
+Deployed once, loaded **signed out** at normal speed, Night Stage Wide, `&fighter=2d`, in the Cloud
+browser (which draws at roughly 1 fps). Served `index.pck` **93 204 800 B** against the baseline's
+93 195 172 B.
+
+Seen: the shipped link draws the **original C** (hold `C` — the wide low stance, mic in the right
+hand, cord to the sand, a clean sole line; no shear, and `&crouch_cand=1` was not in the URL); the
+round announces and starts at **60**; `SC_BOOT` on the candidate link reports
+`jump_forward_speed 250 / jumpfwd_override 250` on `stage_night_wide.png`, so the flag reaches the
+fighter; the first jump from the URL crosses (`SC_JUMPS`: takeoff x1 421.99, x2 582, gap 160.01,
+`crossed: true`, travel 215.65 px, `gap_at_land` 85.88); and `&edge_cue=1` renders a warm column on
+the sand just outside the right limit, clear of both bodies and the HUD, with `SC_EDGE`
+`right_strength 1.000` at `right_screen_x 686.9`.
+
+**Not seen in the browser:** the live-AI crossing. `&qa_park` forces the Workshop Dummy, so the
+browser run reproduces the parked 160 px case, and a real match cannot be driven by hand at ~1 fps.
+The rule against the Counter-Puncher is headless evidence only. The left corner was not captured
+with the cue on. Evidence: `godot/qa/p35-browser/` (NOTES.md and four frames).

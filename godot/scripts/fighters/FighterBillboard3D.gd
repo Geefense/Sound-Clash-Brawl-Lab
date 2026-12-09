@@ -219,6 +219,10 @@ func _refresh(force: bool) -> void:
 	# that frame's time. Inert (one static bool read) when the overlay is not asked for.
 	if PerfProbe.enabled:
 		PerfProbe.first_draw(String(fighter.fighter_key), String(anim))
+	# PART XXXVII candidate (`&mips=1`): hand the sampler a mipmapped copy of this drawing. The
+	# copy keeps the base dimensions, so `metres_per_px()` below, the sole row and the quad size
+	# are the same numbers the shipped path uses; flag off returns `texture` unchanged.
+	texture = Match2DArt.mip_texture(texture)
 	mat.albedo_texture = texture
 	if match_2d:
 		_refresh_match_2d()
@@ -425,7 +429,9 @@ func warm_drawings() -> int:
 	var previous := mat.albedo_texture
 	var steps := 0
 	for entry in list:
-		mat.albedo_texture = entry as Texture2D
+		# PART XXXVII: behind LOADING the candidate's mip chain is built here, not on the first
+		# fight frame that shows the drawing. Flag off returns the drawing unchanged.
+		mat.albedo_texture = Match2DArt.mip_texture(entry as Texture2D)
 		# Measure this drawing's sole row here, behind LOADING, so the first frame that needs it
 		# never pays for the alpha scan mid-round.
 		Match2DArt.sole_row_for(fighter.fighter_key, anim_for_texture(entry as Texture2D), entry)

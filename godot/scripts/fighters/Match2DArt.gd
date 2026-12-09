@@ -20,6 +20,96 @@ extends RefCounted
 
 const FEEDBACK_DIR := "res://assets/sprites/legacy_feedback/night_grade/"
 
+# ---- PART XXXVII candidate: `&mips=1`, mipmapped copies of the drawings the match binds -------
+## The billboard's material has always asked for `TEXTURE_FILTER_LINEAR_WITH_MIPMAPS`, but every
+## fighter PNG imports with `mipmaps/generate=false`, so the sampler only ever had one level.
+## At the real drawing scale that is 1.42x minification at a 1366-wide canvas and 1.0x at 1920,
+## i.e. the Chromebook's idle is the one that has to be minified and has no second level to
+## read. This candidate builds that missing level at runtime, per texture, the first time the
+## billboard binds it, and hands the sampler a copy whose BASE DIMENSIONS ARE UNCHANGED — so
+## `metres_per_px()`, the sole rows, the pivot and the on-screen body do not move at all.
+##
+## It is OFF in every normal run (`&mips=1` only, `QaFlags.is_on`), and the import files are
+## untouched: adopting this for real is an import change (`mipmaps/generate=true` on the two
+## sprite folders), which the owner has to approve after the Chromebook eye test.
+##
+## Alpha: the material cuts at scissor 0.22, and box-filtered RGBA mips pull colour toward
+## transparent black at the silhouette. The import already runs `process/fix_alpha_border=true`,
+## so the RGB under transparent texels was bled from the body before this ever sees it; the
+## fringe measurement in `qa/p37-render/NOTES.md` checks the result instead of assuming it.
+static var mips_candidate := false
+static var _mips_resolved := false
+static var _mip_cache: Dictionary = {}
+static var _mip_base_bytes := 0
+static var _mip_extra_bytes := 0
+static var _mip_build_ms := 0.0
+
+
+## The `&mips=1` state, read once from the page. Headless has no page, so this is false unless
+## `set_mips_for_test()` forced it.
+static func mips_on() -> bool:
+	if not _mips_resolved:
+		_mips_resolved = true
+		mips_candidate = QaFlags.is_on("mips")
+	return mips_candidate
+
+
+## Tool-only switch: the headless check has no browser query, so it sets the state directly.
+static func set_mips_for_test(on: bool) -> void:
+	_mips_resolved = true
+	mips_candidate = on
+
+
+## The texture the billboard should draw for `tex`: `tex` itself in a normal run, or its
+## mipmapped copy (cached per source texture) when the candidate is on. Base size is preserved,
+## which is what keeps every layout number identical.
+static func mip_texture(tex: Texture2D) -> Texture2D:
+	if tex == null or not mips_on():
+		return tex
+	var id := tex.get_instance_id()
+	if _mip_cache.has(id):
+		return _mip_cache[id] as Texture2D
+	var img := tex.get_image()
+	if img == null:
+		return tex
+	var base := img.get_width() * img.get_height() * 4
+	var started := Time.get_ticks_usec()
+	img = img.duplicate() as Image
+	img.generate_mipmaps()
+	var out := ImageTexture.create_from_image(img)
+	_mip_build_ms += float(Time.get_ticks_usec() - started) / 1000.0
+	_mip_base_bytes += base
+	# Every level after the base, at 4 bytes per texel (uncompressed RGBA8).
+	var extra := 0
+	var w := img.get_width()
+	var h := img.get_height()
+	while w > 1 or h > 1:
+		w = maxi(1, w >> 1)
+		h = maxi(1, h >> 1)
+		extra += w * h * 4
+	_mip_extra_bytes += extra
+	_mip_cache[id] = out
+	return out
+
+
+## What the candidate has built so far, for the check tool and the notes.
+static func mip_stats() -> Dictionary:
+	return {
+		"on": mips_on(),
+		"textures": _mip_cache.size(),
+		"base_bytes": _mip_base_bytes,
+		"mip_bytes": _mip_extra_bytes,
+		"build_ms": snappedf(_mip_build_ms, 0.01),
+	}
+
+
+## Drop every copy, so a tool can measure the flag-off and flag-on runs from a clean state.
+static func forget_mips() -> void:
+	_mip_cache.clear()
+	_mip_base_bytes = 0
+	_mip_extra_bytes = 0
+	_mip_build_ms = 0.0
+
 const FEEDBACK_IDLE := preload("res://assets/sprites/legacy_feedback/night_grade/idle_01.png")
 const FEEDBACK_HIT_GUT := preload("res://assets/sprites/legacy_feedback/night_grade/move_hit_gut_punch.png")
 const FEEDBACK_HIT_RECOIL := preload("res://assets/sprites/legacy_feedback/night_grade/move_hit_recoil.png")

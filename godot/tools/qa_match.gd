@@ -17,8 +17,11 @@ const FLOOR_PX := 600.0
 
 ## Boot one arena. `ai_mode` is `MatchSetup.ai_mode` (0 dummy, 1 counter-puncher,
 ## 2 riddim rusher, 3 spacing baiter); mode 2 makes P2 attack without any player input.
+## `two_d` (2026-12-09, PART XXXVI B): the arena's own `fighter_2d` export, set BEFORE
+## `add_child` because `TestArena._ready()` reads it and writes the roster static from it — the
+## Web build's default. Default false keeps every existing caller on the 3D bodies it measured.
 static func boot(tree: SceneTree, a: StringName, b: StringName, ai_mode: int = 0,
-		rounds: bool = false) -> Node:
+		rounds: bool = false, two_d: bool = false) -> Node:
 	var setup = tree.root.get_node_or_null("MatchSetup")
 	if setup == null:
 		return null
@@ -26,6 +29,7 @@ static func boot(tree: SceneTree, a: StringName, b: StringName, ai_mode: int = 0
 	setup.ai_mode = ai_mode
 	var packed := load("res://scenes/TestArena.tscn") as PackedScene
 	var arena := packed.instantiate()
+	arena.fighter_2d = two_d
 	var rc := arena.get_node_or_null("RoundController")
 	if rc != null and not rounds:
 		rc.enabled = false

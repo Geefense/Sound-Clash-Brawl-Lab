@@ -1,0 +1,1201 @@
+{
+  "rule": {
+    "alpha_cut": 0.22,
+    "legacy_px_per_m": 316.472,
+    "chain_px_per_m": 780.804,
+    "px_per_m_720p": 208.301,
+    "px_per_m_768": 222.187,
+    "locked_basis": "488 px body over 1.542 m (Match2DArt.LOCKED_PX_PER_M)"
+  },
+  "drawings": [
+    {
+      "file": "idle_01.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "alpha_box": {
+        "x": 623,
+        "y": 412,
+        "w": 242,
+        "h": 488
+      },
+      "alpha_bottom_row": 899,
+      "alpha_fill_pct": 3.24,
+      "brim": {
+        "row": 472,
+        "width_px": 120
+      },
+      "shoulder": {
+        "row": 609,
+        "width_px": 162
+      },
+      "waist": {
+        "row": 632,
+        "width_px": 142
+      },
+      "shoe": {
+        "row": 879,
+        "width_px": 236
+      },
+      "stance_width_px": 242,
+      "role": "standing idle",
+      "animation": "idle",
+      "path": "res://assets/sprites/legacy_feedback/night_grade/idle_01.png",
+      "timing": "loop, 1 drawing, 1 fps (Match2DArt override)",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.542,
+      "on_screen_h_1366x768_px": 342.6,
+      "on_screen_h_720p_px": 321.2,
+      "note": "the master colour and proportion reference; SOLE 899/1024"
+    },
+    {
+      "file": "walk_01_contact_a_df.png",
+      "canvas": [
+        460,
+        620
+      ],
+      "alpha_box": {
+        "x": 66,
+        "y": 112,
+        "w": 343,
+        "h": 460
+      },
+      "alpha_bottom_row": 571,
+      "alpha_fill_pct": 18.27,
+      "brim": {
+        "row": 192,
+        "width_px": 120
+      },
+      "shoulder": {
+        "row": 291,
+        "width_px": 189
+      },
+      "waist": {
+        "row": 379,
+        "width_px": 209
+      },
+      "shoe": {
+        "row": 546,
+        "width_px": 317
+      },
+      "stance_width_px": 332,
+      "role": "walk key 1 (contact A)",
+      "animation": "walk frame 1",
+      "path": "res://assets/sprites/legacy_feedback/walk_01_contact_a_df.png",
+      "timing": "4-key loop at 4.4 fps, frame duration 1.3",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.4535,
+      "on_screen_h_1366x768_px": 323.0,
+      "on_screen_h_720p_px": 302.8,
+      "note": "owner's approved walk"
+    },
+    {
+      "file": "walk_02_pass_a_df.png",
+      "canvas": [
+        460,
+        620
+      ],
+      "alpha_box": {
+        "x": 129,
+        "y": 120,
+        "w": 222,
+        "h": 453
+      },
+      "alpha_bottom_row": 572,
+      "alpha_fill_pct": 17.23,
+      "brim": {
+        "row": 204,
+        "width_px": 123
+      },
+      "shoulder": {
+        "row": 304,
+        "width_px": 173
+      },
+      "waist": {
+        "row": 369,
+        "width_px": 206
+      },
+      "shoe": {
+        "row": 558,
+        "width_px": 107
+      },
+      "stance_width_px": 107,
+      "role": "walk key 2 (pass A)",
+      "animation": "walk frame 2",
+      "path": "res://assets/sprites/legacy_feedback/walk_02_pass_a_df.png",
+      "timing": "4-key loop at 4.4 fps, frame duration 0.75",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.4314,
+      "on_screen_h_1366x768_px": 318.0,
+      "on_screen_h_720p_px": 298.2,
+      "note": "owner's approved walk"
+    },
+    {
+      "file": "walk_03_contact_b_df.png",
+      "canvas": [
+        460,
+        620
+      ],
+      "alpha_box": {
+        "x": 58,
+        "y": 102,
+        "w": 362,
+        "h": 470
+      },
+      "alpha_bottom_row": 571,
+      "alpha_fill_pct": 18.78,
+      "brim": {
+        "row": 188,
+        "width_px": 121
+      },
+      "shoulder": {
+        "row": 285,
+        "width_px": 179
+      },
+      "waist": {
+        "row": 314,
+        "width_px": 172
+      },
+      "shoe": {
+        "row": 547,
+        "width_px": 330
+      },
+      "stance_width_px": 344,
+      "role": "walk key 3 (contact B)",
+      "animation": "walk frame 3",
+      "path": "res://assets/sprites/legacy_feedback/walk_03_contact_b_df.png",
+      "timing": "4-key loop at 4.4 fps, frame duration 1.3",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.4851,
+      "on_screen_h_1366x768_px": 330.0,
+      "on_screen_h_720p_px": 309.4,
+      "note": "owner's approved walk"
+    },
+    {
+      "file": "walk_04_pass_b_df.png",
+      "canvas": [
+        460,
+        620
+      ],
+      "alpha_box": {
+        "x": 123,
+        "y": 111,
+        "w": 231,
+        "h": 460
+      },
+      "alpha_bottom_row": 570,
+      "alpha_fill_pct": 17.04,
+      "brim": {
+        "row": 197,
+        "width_px": 126
+      },
+      "shoulder": {
+        "row": 288,
+        "width_px": 183
+      },
+      "waist": {
+        "row": 377,
+        "width_px": 176
+      },
+      "shoe": {
+        "row": 558,
+        "width_px": 105
+      },
+      "stance_width_px": 105,
+      "role": "walk key 4 (pass B)",
+      "animation": "walk frame 4",
+      "path": "res://assets/sprites/legacy_feedback/walk_04_pass_b_df.png",
+      "timing": "4-key loop at 4.4 fps, frame duration 0.75",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.4535,
+      "on_screen_h_1366x768_px": 323.0,
+      "on_screen_h_720p_px": 302.8,
+      "note": "owner's approved walk"
+    },
+    {
+      "file": "03_open-palm-slap_df.png",
+      "canvas": [
+        491,
+        512
+      ],
+      "alpha_box": {
+        "x": 0,
+        "y": 0,
+        "w": 490,
+        "h": 512
+      },
+      "alpha_bottom_row": 511,
+      "alpha_fill_pct": 30.48,
+      "brim": {
+        "row": 93,
+        "width_px": 337
+      },
+      "shoulder": {
+        "row": 113,
+        "width_px": 263
+      },
+      "waist": {
+        "row": 299,
+        "width_px": 220
+      },
+      "shoe": {
+        "row": 497,
+        "width_px": 420
+      },
+      "stance_width_px": 424,
+      "role": "J open slap",
+      "animation": "jab",
+      "path": "res://assets/sprites/feedback/selected-frames-2026-11-18/03_open-palm-slap_df.png",
+      "timing": "jab 3/3/7 ticks, one drawing for all three phases",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.6178,
+      "on_screen_h_1366x768_px": 359.5,
+      "on_screen_h_720p_px": 337.0,
+      "note": "attack_anims.jab; scene SpriteFrames"
+    },
+    {
+      "file": "box_01_knee_lift.png",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "alpha_box": {
+        "x": 100,
+        "y": 203,
+        "w": 762,
+        "h": 1204
+      },
+      "alpha_bottom_row": 1406,
+      "alpha_fill_pct": 19.75,
+      "brim": {
+        "row": 468,
+        "width_px": 463
+      },
+      "shoulder": {
+        "row": 529,
+        "width_px": 723
+      },
+      "waist": {
+        "row": 758,
+        "width_px": 299
+      },
+      "shoe": {
+        "row": 1383,
+        "width_px": 164
+      },
+      "stance_width_px": 164,
+      "role": "K knee lift",
+      "animation": "box_chain_0",
+      "path": "res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift.png",
+      "timing": "attack ticks 0-2",
+      "authored_px_per_m": 780.804,
+      "drawn_height_m": 1.542,
+      "on_screen_h_1366x768_px": 342.6,
+      "on_screen_h_720p_px": 321.2,
+      "note": "PITCHER_BOX pivots (424, 1406), figure 1204"
+    },
+    {
+      "file": "box_01_knee_lift_lean50.png",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "alpha_box": {
+        "x": 92,
+        "y": 203,
+        "w": 768,
+        "h": 1204
+      },
+      "alpha_bottom_row": 1406,
+      "alpha_fill_pct": 19.75,
+      "brim": {
+        "row": 468,
+        "width_px": 463
+      },
+      "shoulder": {
+        "row": 529,
+        "width_px": 723
+      },
+      "waist": {
+        "row": 758,
+        "width_px": 299
+      },
+      "shoe": {
+        "row": 1383,
+        "width_px": 164
+      },
+      "stance_width_px": 164,
+      "role": "K knee lift lean 50%",
+      "animation": "box_chain_1",
+      "path": "res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean50.png",
+      "timing": "attack tick 1",
+      "authored_px_per_m": 780.804,
+      "drawn_height_m": 1.542,
+      "on_screen_h_1366x768_px": 342.6,
+      "on_screen_h_720p_px": 321.2,
+      "note": "PITCHER_BOX pivots (424, 1406)"
+    },
+    {
+      "file": "box_01_knee_lift_lean100.png",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "alpha_box": {
+        "x": 84,
+        "y": 203,
+        "w": 773,
+        "h": 1204
+      },
+      "alpha_bottom_row": 1406,
+      "alpha_fill_pct": 19.75,
+      "brim": {
+        "row": 468,
+        "width_px": 463
+      },
+      "shoulder": {
+        "row": 529,
+        "width_px": 723
+      },
+      "waist": {
+        "row": 758,
+        "width_px": 299
+      },
+      "shoe": {
+        "row": 1383,
+        "width_px": 164
+      },
+      "stance_width_px": 164,
+      "role": "K knee lift lean 100%",
+      "animation": "box_chain_2",
+      "path": "res://assets/sprites/legacy_feedback/night_grade/box_01_knee_lift_lean100.png",
+      "timing": "attack tick 2",
+      "authored_px_per_m": 780.804,
+      "drawn_height_m": 1.542,
+      "on_screen_h_1366x768_px": 342.6,
+      "on_screen_h_720p_px": 321.2,
+      "note": "PITCHER_BOX pivots (424, 1406)"
+    },
+    {
+      "file": "box_02_stride_out.png",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "alpha_box": {
+        "x": 111,
+        "y": 196,
+        "w": 859,
+        "h": 1156
+      },
+      "alpha_bottom_row": 1351,
+      "alpha_fill_pct": 21.23,
+      "brim": {
+        "row": 326,
+        "width_px": 488
+      },
+      "shoulder": {
+        "row": 527,
+        "width_px": 679
+      },
+      "waist": {
+        "row": 894,
+        "width_px": 323
+      },
+      "shoe": {
+        "row": 1236,
+        "width_px": 743
+      },
+      "stance_width_px": 748,
+      "role": "K stride out",
+      "animation": "box_chain_3",
+      "path": "res://assets/sprites/legacy_feedback/night_grade/box_02_stride_out.png",
+      "timing": "attack tick 3",
+      "authored_px_per_m": 780.804,
+      "drawn_height_m": 1.4805,
+      "on_screen_h_1366x768_px": 329.0,
+      "on_screen_h_720p_px": 308.4,
+      "note": "PITCHER_BOX pivots (220, 1351)"
+    },
+    {
+      "file": "box_03_plant.png",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "alpha_box": {
+        "x": 102,
+        "y": 175,
+        "w": 864,
+        "h": 1182
+      },
+      "alpha_bottom_row": 1356,
+      "alpha_fill_pct": 21.81,
+      "brim": {
+        "row": 319,
+        "width_px": 496
+      },
+      "shoulder": {
+        "row": 522,
+        "width_px": 663
+      },
+      "waist": {
+        "row": 719,
+        "width_px": 446
+      },
+      "shoe": {
+        "row": 1239,
+        "width_px": 752
+      },
+      "stance_width_px": 746,
+      "role": "K plant (load hold)",
+      "animation": "box_chain_4",
+      "path": "res://assets/sprites/legacy_feedback/night_grade/box_03_plant.png",
+      "timing": "attack ticks 5-8",
+      "authored_px_per_m": 780.804,
+      "drawn_height_m": 1.5138,
+      "on_screen_h_1366x768_px": 336.4,
+      "on_screen_h_720p_px": 315.3,
+      "note": "PITCHER_BOX pivots (218.5, 1356)"
+    },
+    {
+      "file": "box_04_contact.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "alpha_box": {
+        "x": 498,
+        "y": 412,
+        "w": 774,
+        "h": 487
+      },
+      "alpha_bottom_row": 898,
+      "alpha_fill_pct": 6.99,
+      "brim": {
+        "row": 518,
+        "width_px": 544
+      },
+      "shoulder": {
+        "row": 524,
+        "width_px": 537
+      },
+      "waist": {
+        "row": 712,
+        "width_px": 247
+      },
+      "shoe": {
+        "row": 882,
+        "width_px": 454
+      },
+      "stance_width_px": 458,
+      "role": "K contact (palm)",
+      "animation": "box_chain_5",
+      "path": "res://assets/sprites/legacy_feedback/night_grade/box_04_contact.png",
+      "timing": "attack ticks 9-12",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.5388,
+      "on_screen_h_1366x768_px": 341.9,
+      "on_screen_h_720p_px": 320.5,
+      "note": "PITCHER_BOX pivots (901, 898), figure 488"
+    },
+    {
+      "file": "box_05_followthrough.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "alpha_box": {
+        "x": 479,
+        "y": 415,
+        "w": 489,
+        "h": 486
+      },
+      "alpha_bottom_row": 900,
+      "alpha_fill_pct": 4.75,
+      "brim": {
+        "row": 514,
+        "width_px": 269
+      },
+      "shoulder": {
+        "row": 548,
+        "width_px": 276
+      },
+      "waist": {
+        "row": 707,
+        "width_px": 323
+      },
+      "shoe": {
+        "row": 876,
+        "width_px": 478
+      },
+      "stance_width_px": 489,
+      "role": "K follow-through",
+      "animation": "box_chain_6",
+      "path": "res://assets/sprites/legacy_feedback/night_grade/box_05_followthrough.png",
+      "timing": "attack ticks 13-30",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.5357,
+      "on_screen_h_1366x768_px": 341.2,
+      "on_screen_h_720p_px": 319.9,
+      "note": "PITCHER_BOX pivots (912, 900), figure 488"
+    },
+    {
+      "file": "Feedback_Baseball_Pitch_BOX_Foot_Off_Ground.png",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "alpha_box": {
+        "x": 100,
+        "y": 203,
+        "w": 762,
+        "h": 1204
+      },
+      "alpha_bottom_row": 1406,
+      "alpha_fill_pct": 19.75,
+      "brim": {
+        "row": 468,
+        "width_px": 463
+      },
+      "shoulder": {
+        "row": 529,
+        "width_px": 723
+      },
+      "waist": {
+        "row": 758,
+        "width_px": 299
+      },
+      "shoe": {
+        "row": 1383,
+        "width_px": 164
+      },
+      "stance_width_px": 164,
+      "role": "K box_active (wired, but not played)",
+      "animation": "box_active",
+      "path": "res://assets/sprites/feedback/box-footoff-ground-2026-11-15/Feedback_Baseball_Pitch_BOX_Foot_Off_Ground.png",
+      "timing": "scene SpriteFrames only: the pitcher chain supersedes it for K",
+      "authored_px_per_m": 779.507,
+      "drawn_height_m": 1.5446,
+      "on_screen_h_1366x768_px": 343.2,
+      "on_screen_h_720p_px": 321.7,
+      "note": "kept in the scene; NOT drawn by the shipped chain (see NOTES)"
+    },
+    {
+      "file": "10_fire_airborne_full.png",
+      "canvas": [
+        502,
+        496
+      ],
+      "alpha_box": {
+        "x": 29,
+        "y": 10,
+        "w": 429,
+        "h": 475
+      },
+      "alpha_bottom_row": 484,
+      "alpha_fill_pct": 27.57,
+      "brim": {
+        "row": 114,
+        "width_px": 197
+      },
+      "shoulder": {
+        "row": 158,
+        "width_px": 402
+      },
+      "waist": {
+        "row": 278,
+        "width_px": 262
+      },
+      "shoe": {
+        "row": 441,
+        "width_px": 226
+      },
+      "stance_width_px": 229,
+      "role": "jump (airborne)",
+      "animation": "jump",
+      "path": "res://assets/sprites/feedback/aligned-crisp/10_fire_airborne_full.png",
+      "timing": "one drawing for the whole 44-tick arc",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.5009,
+      "on_screen_h_1366x768_px": 333.5,
+      "on_screen_h_720p_px": 312.6,
+      "note": "alpha-bottom seated, not a sole"
+    },
+    {
+      "file": "07_crouch_full.png",
+      "canvas": [
+        572,
+        411
+      ],
+      "alpha_box": {
+        "x": 57,
+        "y": 11,
+        "w": 505,
+        "h": 390
+      },
+      "alpha_bottom_row": 400,
+      "alpha_fill_pct": 30.77,
+      "brim": {
+        "row": 95,
+        "width_px": 154
+      },
+      "shoulder": {
+        "row": 181,
+        "width_px": 421
+      },
+      "waist": {
+        "row": 187,
+        "width_px": 422
+      },
+      "shoe": {
+        "row": 382,
+        "width_px": 390
+      },
+      "stance_width_px": 400,
+      "role": "C crouch (original)",
+      "animation": "crouch",
+      "path": "res://assets/sprites/feedback/aligned-crisp/07_crouch_full.png",
+      "timing": "held while crouching",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.2323,
+      "on_screen_h_1366x768_px": 273.8,
+      "on_screen_h_720p_px": 256.7,
+      "note": "the drawing PART XXXVII reviews; 572x411 crop"
+    },
+    {
+      "file": "01_df.png",
+      "canvas": [
+        512,
+        512
+      ],
+      "alpha_box": {
+        "x": 50,
+        "y": 13,
+        "w": 393,
+        "h": 478
+      },
+      "alpha_bottom_row": 490,
+      "alpha_fill_pct": 26.33,
+      "brim": {
+        "row": 117,
+        "width_px": 315
+      },
+      "shoulder": {
+        "row": 129,
+        "width_px": 294
+      },
+      "waist": {
+        "row": 298,
+        "width_px": 199
+      },
+      "shoe": {
+        "row": 479,
+        "width_px": 377
+      },
+      "stance_width_px": 377,
+      "role": "guard entry 1",
+      "animation": "guard_entry frame 1",
+      "path": "res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/01_df.png",
+      "timing": "guard_entry, 8 ticks, 6 fps, no loop",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.5104,
+      "on_screen_h_1366x768_px": 335.6,
+      "on_screen_h_720p_px": 314.6,
+      "note": "mic-defence sheet"
+    },
+    {
+      "file": "02_df.png",
+      "canvas": [
+        512,
+        512
+      ],
+      "alpha_box": {
+        "x": 54,
+        "y": 30,
+        "w": 377,
+        "h": 462
+      },
+      "alpha_bottom_row": 491,
+      "alpha_fill_pct": 25.75,
+      "brim": {
+        "row": 129,
+        "width_px": 211
+      },
+      "shoulder": {
+        "row": 193,
+        "width_px": 253
+      },
+      "waist": {
+        "row": 315,
+        "width_px": 214
+      },
+      "shoe": {
+        "row": 479,
+        "width_px": 377
+      },
+      "stance_width_px": 377,
+      "role": "guard entry 2",
+      "animation": "guard_entry frame 2",
+      "path": "res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/02_df.png",
+      "timing": "guard_entry, 8 ticks",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.4598,
+      "on_screen_h_1366x768_px": 324.4,
+      "on_screen_h_720p_px": 304.1,
+      "note": "mic-defence sheet"
+    },
+    {
+      "file": "03.png",
+      "canvas": [
+        512,
+        512
+      ],
+      "alpha_box": {
+        "x": 59,
+        "y": 50,
+        "w": 378,
+        "h": 442
+      },
+      "alpha_bottom_row": 491,
+      "alpha_fill_pct": 25.18,
+      "brim": {
+        "row": 122,
+        "width_px": 214
+      },
+      "shoulder": {
+        "row": 171,
+        "width_px": 214
+      },
+      "waist": {
+        "row": 323,
+        "width_px": 200
+      },
+      "shoe": {
+        "row": 480,
+        "width_px": 378
+      },
+      "stance_width_px": 378,
+      "role": "guard held 1",
+      "animation": "block frame 1",
+      "path": "res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/03.png",
+      "timing": "block, held, 2 fps",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.3966,
+      "on_screen_h_1366x768_px": 310.3,
+      "on_screen_h_720p_px": 290.9,
+      "note": "mic-defence sheet"
+    },
+    {
+      "file": "04.png",
+      "canvas": [
+        512,
+        512
+      ],
+      "alpha_box": {
+        "x": 65,
+        "y": 44,
+        "w": 362,
+        "h": 448
+      },
+      "alpha_bottom_row": 491,
+      "alpha_fill_pct": 26.06,
+      "brim": {
+        "row": 143,
+        "width_px": 252
+      },
+      "shoulder": {
+        "row": 144,
+        "width_px": 252
+      },
+      "waist": {
+        "row": 322,
+        "width_px": 186
+      },
+      "shoe": {
+        "row": 479,
+        "width_px": 362
+      },
+      "stance_width_px": 362,
+      "role": "guard held 2",
+      "animation": "block frame 2",
+      "path": "res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/04.png",
+      "timing": "block, held, 2 fps",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.4156,
+      "on_screen_h_1366x768_px": 314.5,
+      "on_screen_h_720p_px": 294.9,
+      "note": "mic-defence sheet"
+    },
+    {
+      "file": "05_df.png",
+      "canvas": [
+        512,
+        512
+      ],
+      "alpha_box": {
+        "x": 55,
+        "y": 16,
+        "w": 376,
+        "h": 476
+      },
+      "alpha_bottom_row": 491,
+      "alpha_fill_pct": 25.67,
+      "brim": {
+        "row": 121,
+        "width_px": 155
+      },
+      "shoulder": {
+        "row": 180,
+        "width_px": 281
+      },
+      "waist": {
+        "row": 297,
+        "width_px": 193
+      },
+      "shoe": {
+        "row": 479,
+        "width_px": 376
+      },
+      "stance_width_px": 376,
+      "role": "guard recovery 1",
+      "animation": "guard_recovery frame 1",
+      "path": "res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/05_df.png",
+      "timing": "guard_recovery, 8 ticks, 6 fps, no loop",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.5041,
+      "on_screen_h_1366x768_px": 334.2,
+      "on_screen_h_720p_px": 313.3,
+      "note": "mic-defence sheet"
+    },
+    {
+      "file": "06.png",
+      "canvas": [
+        512,
+        512
+      ],
+      "alpha_box": {
+        "x": 58,
+        "y": 12,
+        "w": 390,
+        "h": 480
+      },
+      "alpha_bottom_row": 491,
+      "alpha_fill_pct": 26.66,
+      "brim": {
+        "row": 116,
+        "width_px": 318
+      },
+      "shoulder": {
+        "row": 129,
+        "width_px": 296
+      },
+      "waist": {
+        "row": 299,
+        "width_px": 201
+      },
+      "shoe": {
+        "row": 482,
+        "width_px": 378
+      },
+      "stance_width_px": 378,
+      "role": "guard recovery 2",
+      "animation": "guard_recovery frame 2",
+      "path": "res://assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/06.png",
+      "timing": "guard_recovery, 8 ticks",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.5167,
+      "on_screen_h_1366x768_px": 337.0,
+      "on_screen_h_720p_px": 315.9,
+      "note": "mic-defence sheet"
+    },
+    {
+      "file": "03_c_recoil.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "alpha_box": {
+        "x": 644,
+        "y": 313,
+        "w": 488,
+        "h": 426
+      },
+      "alpha_bottom_row": 738,
+      "alpha_fill_pct": 5.31,
+      "brim": {
+        "row": 401,
+        "width_px": 292
+      },
+      "shoulder": {
+        "row": 472,
+        "width_px": 383
+      },
+      "waist": {
+        "row": 505,
+        "width_px": 316
+      },
+      "shoe": {
+        "row": 696,
+        "width_px": 221
+      },
+      "stance_width_px": 186,
+      "role": "launch (C recoil)",
+      "animation": "launched",
+      "path": "res://assets/sprites/feedback/aligned/03_c_recoil.png",
+      "timing": "launch arc, SOLE 741/1024",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.3461,
+      "on_screen_h_1366x768_px": 299.1,
+      "on_screen_h_720p_px": 280.4,
+      "note": "authored facing -X"
+    },
+    {
+      "file": "04_inverted_c_df.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "alpha_box": {
+        "x": 358,
+        "y": 494,
+        "w": 479,
+        "h": 406
+      },
+      "alpha_bottom_row": 899,
+      "alpha_fill_pct": 5.15,
+      "brim": {
+        "row": 556,
+        "width_px": 389
+      },
+      "shoulder": {
+        "row": 613,
+        "width_px": 410
+      },
+      "waist": {
+        "row": 736,
+        "width_px": 378
+      },
+      "shoe": {
+        "row": 859,
+        "width_px": 315
+      },
+      "stance_width_px": 292,
+      "role": "tumble (inverted C)",
+      "animation": "tumble",
+      "path": "res://assets/sprites/feedback/aligned/04_inverted_c_df.png",
+      "timing": "air tumble, SOLE 913/1024",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.2829,
+      "on_screen_h_1366x768_px": 285.0,
+      "on_screen_h_720p_px": 267.2,
+      "note": "authored facing -X"
+    },
+    {
+      "file": "17_seated_landing.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "alpha_box": {
+        "x": 426,
+        "y": 511,
+        "w": 685,
+        "h": 390
+      },
+      "alpha_bottom_row": 900,
+      "alpha_fill_pct": 5.89,
+      "brim": {
+        "row": 595,
+        "width_px": 279
+      },
+      "shoulder": {
+        "row": 686,
+        "width_px": 431
+      },
+      "waist": {
+        "row": 736,
+        "width_px": 653
+      },
+      "shoe": {
+        "row": 862,
+        "width_px": 354
+      },
+      "stance_width_px": 418,
+      "role": "knockdown (seated landing)",
+      "animation": "knockdown",
+      "path": "res://assets/sprites/feedback/aligned/17_seated_landing.png",
+      "timing": "non-lethal knockdown, holds its last frame",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.2323,
+      "on_screen_h_1366x768_px": 273.8,
+      "on_screen_h_720p_px": 256.7,
+      "note": "SOLE 900/1024"
+    },
+    {
+      "file": "move_hit_knockout.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "alpha_box": {
+        "x": 443,
+        "y": 637,
+        "w": 624,
+        "h": 286
+      },
+      "alpha_bottom_row": 922,
+      "alpha_fill_pct": 4.49,
+      "brim": {
+        "row": 657,
+        "width_px": 80
+      },
+      "shoulder": {
+        "row": 766,
+        "width_px": 393
+      },
+      "waist": {
+        "row": 814,
+        "width_px": 599
+      },
+      "shoe": {
+        "row": 895,
+        "width_px": 454
+      },
+      "stance_width_px": 426,
+      "role": "KO",
+      "animation": "ko",
+      "path": "res://assets/sprites/legacy_feedback/night_grade/move_hit_knockout.png",
+      "timing": "K.O. presentation, SOLE 922/1024",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 0.9037,
+      "on_screen_h_1366x768_px": 200.8,
+      "on_screen_h_720p_px": 188.2,
+      "note": "graded copy"
+    },
+    {
+      "file": "move_hit_gut_punch.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "alpha_box": {
+        "x": 552,
+        "y": 389,
+        "w": 310,
+        "h": 445
+      },
+      "alpha_bottom_row": 833,
+      "alpha_fill_pct": 4.17,
+      "brim": {
+        "row": 481,
+        "width_px": 241
+      },
+      "shoulder": {
+        "row": 500,
+        "width_px": 241
+      },
+      "waist": {
+        "row": 589,
+        "width_px": 271
+      },
+      "shoe": {
+        "row": 789,
+        "width_px": 237
+      },
+      "stance_width_px": 286,
+      "role": "hitstun (gut fold)",
+      "animation": "hitstun",
+      "path": "res://assets/sprites/legacy_feedback/night_grade/move_hit_gut_punch.png",
+      "timing": "light-hit stun",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.4061,
+      "on_screen_h_1366x768_px": 312.4,
+      "on_screen_h_720p_px": 292.9,
+      "note": "graded copy"
+    },
+    {
+      "file": "move_hit_recoil.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "alpha_box": {
+        "x": 644,
+        "y": 313,
+        "w": 488,
+        "h": 426
+      },
+      "alpha_bottom_row": 738,
+      "alpha_fill_pct": 5.31,
+      "brim": {
+        "row": 401,
+        "width_px": 292
+      },
+      "shoulder": {
+        "row": 472,
+        "width_px": 383
+      },
+      "waist": {
+        "row": 505,
+        "width_px": 316
+      },
+      "shoe": {
+        "row": 696,
+        "width_px": 221
+      },
+      "stance_width_px": 186,
+      "role": "heavy recoil",
+      "animation": "hit_recoil",
+      "path": "res://assets/sprites/legacy_feedback/night_grade/move_hit_recoil.png",
+      "timing": "heavy-hit recoil",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.3461,
+      "on_screen_h_1366x768_px": 299.1,
+      "on_screen_h_720p_px": 280.4,
+      "note": "graded copy"
+    },
+    {
+      "file": "move_hit_dizzy.png",
+      "canvas": [
+        1536,
+        1024
+      ],
+      "alpha_box": {
+        "x": 519,
+        "y": 454,
+        "w": 393,
+        "h": 446
+      },
+      "alpha_bottom_row": 899,
+      "alpha_fill_pct": 4.02,
+      "brim": {
+        "row": 552,
+        "width_px": 276
+      },
+      "shoulder": {
+        "row": 583,
+        "width_px": 293
+      },
+      "waist": {
+        "row": 731,
+        "width_px": 252
+      },
+      "shoe": {
+        "row": 882,
+        "width_px": 365
+      },
+      "stance_width_px": 379,
+      "role": "dizzy / guard crush",
+      "animation": "hit_dizzy",
+      "path": "res://assets/sprites/legacy_feedback/night_grade/move_hit_dizzy.png",
+      "timing": "guard-crush dizzy",
+      "authored_px_per_m": 316.472,
+      "drawn_height_m": 1.4093,
+      "on_screen_h_1366x768_px": 313.1,
+      "on_screen_h_720p_px": 293.6,
+      "note": "graded copy"
+    }
+  ]
+}

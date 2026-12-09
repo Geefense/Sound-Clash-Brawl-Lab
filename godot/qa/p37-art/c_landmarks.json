@@ -1,0 +1,194 @@
+{
+  "method": "manual marks on a labelled 2x native grid, +-3 px",
+  "density_px_per_m": 316.472,
+  "idle": {
+    "landmarks": {
+      "crown": [
+        760,
+        412
+      ],
+      "brim_left": [
+        723,
+        462
+      ],
+      "brim_right": [
+        797,
+        462
+      ],
+      "chin": [
+        777,
+        497
+      ],
+      "shoulder_left": [
+        722,
+        515
+      ],
+      "shoulder_right": [
+        800,
+        515
+      ],
+      "waist": [
+        760,
+        648
+      ],
+      "hip": [
+        760,
+        662
+      ],
+      "knee": [
+        755,
+        748
+      ],
+      "ankle": [
+        750,
+        845
+      ],
+      "shoe_heel_near": [
+        730,
+        860
+      ],
+      "shoe_toe_near": [
+        790,
+        862
+      ],
+      "shoe_heel_far": [
+        800,
+        876
+      ],
+      "shoe_toe_far": [
+        872,
+        878
+      ],
+      "sole_left": [
+        730,
+        893
+      ],
+      "sole_right": [
+        800,
+        895
+      ],
+      "mic_grille": [
+        737,
+        530
+      ]
+    },
+    "measures": {
+      "body_height_px": 488,
+      "brim_width_px": 74.0,
+      "head_height_px": 85,
+      "shoulder_width_px": 78.0,
+      "shoe_length_near_px": 60.03332407921454,
+      "stance_width_px": 144,
+      "mic_height_px": 369,
+      "body_height_m": 1.542,
+      "brim_width_m": 0.234,
+      "head_height_m": 0.269,
+      "shoulder_width_m": 0.246,
+      "shoe_length_near_m": 0.19,
+      "stance_width_m": 0.455,
+      "mic_height_m": 1.166
+    }
+  },
+  "crouch": {
+    "path": "assets/sprites/feedback/aligned-crisp/07_crouch_full.png",
+    "landmarks": {
+      "crown": [
+        250,
+        11
+      ],
+      "brim_left": [
+        195,
+        100
+      ],
+      "brim_right": [
+        330,
+        100
+      ],
+      "chin": [
+        270,
+        168
+      ],
+      "shoulder_left": [
+        205,
+        160
+      ],
+      "shoulder_right": [
+        350,
+        150
+      ],
+      "waist": [
+        300,
+        240
+      ],
+      "hip": [
+        300,
+        240
+      ],
+      "knee": [
+        315,
+        300
+      ],
+      "ankle_near": [
+        200,
+        350
+      ],
+      "ankle_far": [
+        430,
+        360
+      ],
+      "shoe_heel_near": [
+        115,
+        355
+      ],
+      "shoe_toe_near": [
+        215,
+        380
+      ],
+      "shoe_heel_far": [
+        405,
+        370
+      ],
+      "shoe_toe_far": [
+        500,
+        385
+      ],
+      "sole_left": [
+        150,
+        387
+      ],
+      "sole_right": [
+        455,
+        395
+      ],
+      "mic_grille": [
+        365,
+        112
+      ]
+    },
+    "measures": {
+      "body_height_px": 390,
+      "brim_width_px": 135.0,
+      "head_height_px": 157,
+      "shoulder_width_px": 145.34441853748632,
+      "shoe_length_near_px": 103.07764064044152,
+      "stance_width_px": 385,
+      "mic_height_px": 288,
+      "body_height_m": 1.232,
+      "brim_width_m": 0.427,
+      "head_height_m": 0.496,
+      "shoulder_width_m": 0.459,
+      "shoe_length_near_m": 0.326,
+      "stance_width_m": 1.217,
+      "mic_height_m": 0.91
+    }
+  },
+  "ratios": {
+    "body height (crown -> sole)": 0.799,
+    "hat brim width": 1.824,
+    "head height (crown -> chin)": 1.847,
+    "shoulder width": 1.863,
+    "shoe length (near shoe)": 1.717,
+    "stance width (both soles)": 2.674,
+    "mic grille height above sole": 0.78
+  }
+}

@@ -1,0 +1,1602 @@
+{
+  "reference": {
+    "path": "assets/sprites/legacy_feedback/night_grade/idle_01.png",
+    "size": [
+      1536,
+      1024
+    ],
+    "px": 5220,
+    "stats": {
+      "px": 5220,
+      "L_med": 28.23,
+      "C_med": 36.77,
+      "h_med": 9.9,
+      "median_lab": [
+        28.23,
+        36.2,
+        6.25
+      ],
+      "bands": {
+        "shadow": {
+          "px": 1722,
+          "L": 18.15,
+          "C": 27.83,
+          "h": 7.1
+        },
+        "mid": {
+          "px": 2449,
+          "L": 28.82,
+          "C": 37.49,
+          "h": 10.1
+        },
+        "highlight": {
+          "px": 1049,
+          "L": 32.33,
+          "C": 39.8,
+          "h": 11.6
+        }
+      }
+    },
+    "median_lab": [
+      28.23,
+      36.2,
+      6.25
+    ],
+    "median_hex": "#75273a",
+    "shadow_hex": "#4d1827",
+    "highlight_hex": "#852d41",
+    "piping": {
+      "px": 81,
+      "median_lab": [
+        68.88,
+        0.89,
+        10.76
+      ],
+      "hex": "#b2a795"
+    }
+  },
+  "frames": [
+    {
+      "role": "Idle",
+      "anim": "idle",
+      "path": "assets/sprites/legacy_feedback/night_grade/idle_01.png",
+      "native": 1536.0,
+      "graded": true,
+      "bound": "Match2DArt.FEEDBACK_ART[&'idle'] (reference)",
+      "size": [
+        1536,
+        1024
+      ],
+      "mask_px": 5220,
+      "before": {
+        "L": 28.23,
+        "C": 36.77,
+        "h": 9.9,
+        "lab": [
+          28.23,
+          36.2,
+          6.25
+        ],
+        "hex": "#75273a",
+        "dE00_median_lab": 0.0,
+        "px_dE00": 2.74,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.83,
+            "h": 7.1
+          },
+          "mid": {
+            "L": 28.82,
+            "C": 37.49,
+            "h": 10.1
+          },
+          "highlight": {
+            "L": 32.33,
+            "C": 39.8,
+            "h": 11.6
+          }
+        }
+      },
+      "action": "skipped (already night-graded)"
+    },
+    {
+      "role": "Walk contact A",
+      "anim": "walk",
+      "path": "assets/sprites/legacy_feedback/walk_01_contact_a_df.png",
+      "native": 620.0,
+      "graded": false,
+      "bound": "FEEDBACK_ART[&'walk'][0]",
+      "size": [
+        460,
+        620
+      ],
+      "mask_px": 10513,
+      "before": {
+        "L": 25.74,
+        "C": 28.94,
+        "h": 24.6,
+        "lab": [
+          25.74,
+          26.03,
+          11.97
+        ],
+        "hex": "#652b2c",
+        "dE00_median_lab": 6.78,
+        "px_dE00": 7.39,
+        "bands": {
+          "shadow": {
+            "L": 17.62,
+            "C": 23.6,
+            "h": 23.9
+          },
+          "mid": {
+            "L": 26.23,
+            "C": 29.92,
+            "h": 24.5
+          },
+          "highlight": {
+            "L": 30.44,
+            "C": 30.15,
+            "h": 25.5
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/walk__walk_01_contact_a.png",
+      "cand_name": "walk__walk_01_contact_a.png",
+      "moved_px": 10513,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 28.16,
+        "C": 35.13,
+        "h": 12.4,
+        "lab": [
+          28.16,
+          34.14,
+          7.57
+        ],
+        "hex": "#732938",
+        "dE00_median_lab": 1.25,
+        "px_dE00": 2.68,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.44,
+            "h": 10.6
+          },
+          "mid": {
+            "L": 28.74,
+            "C": 36.24,
+            "h": 12.3
+          },
+          "highlight": {
+            "L": 32.21,
+            "C": 37.8,
+            "h": 13.4
+          }
+        }
+      },
+      "px_dE00_before": 7.39,
+      "px_dE00_p90_before": 14.9,
+      "px_dE00_after": 2.68,
+      "px_dE00_p90_after": 8.43
+    },
+    {
+      "role": "Walk pass A",
+      "anim": "walk",
+      "path": "assets/sprites/legacy_feedback/walk_02_pass_a_df.png",
+      "native": 620.0,
+      "graded": false,
+      "bound": "FEEDBACK_ART[&'walk'][1]",
+      "size": [
+        460,
+        620
+      ],
+      "mask_px": 8929,
+      "before": {
+        "L": 25.44,
+        "C": 28.68,
+        "h": 24.1,
+        "lab": [
+          25.44,
+          25.92,
+          11.67
+        ],
+        "hex": "#642b2c",
+        "dE00_median_lab": 6.74,
+        "px_dE00": 7.3,
+        "bands": {
+          "shadow": {
+            "L": 18.44,
+            "C": 23.66,
+            "h": 23.6
+          },
+          "mid": {
+            "L": 25.94,
+            "C": 29.89,
+            "h": 24.1
+          },
+          "highlight": {
+            "L": 29.41,
+            "C": 29.9,
+            "h": 25.0
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/walk__walk_02_pass_a.png",
+      "cand_name": "walk__walk_02_pass_a.png",
+      "moved_px": 8929,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 27.92,
+        "C": 34.75,
+        "h": 12.3,
+        "lab": [
+          27.92,
+          33.86,
+          7.44
+        ],
+        "hex": "#722938",
+        "dE00_median_lab": 1.31,
+        "px_dE00": 2.78,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.31,
+            "h": 10.5
+          },
+          "mid": {
+            "L": 28.7,
+            "C": 36.12,
+            "h": 12.2
+          },
+          "highlight": {
+            "L": 32.3,
+            "C": 37.76,
+            "h": 13.4
+          }
+        }
+      },
+      "px_dE00_before": 7.3,
+      "px_dE00_p90_before": 14.47,
+      "px_dE00_after": 2.78,
+      "px_dE00_p90_after": 8.4
+    },
+    {
+      "role": "Walk contact B",
+      "anim": "walk",
+      "path": "assets/sprites/legacy_feedback/walk_03_contact_b_df.png",
+      "native": 620.0,
+      "graded": false,
+      "bound": "FEEDBACK_ART[&'walk'][2]",
+      "size": [
+        460,
+        620
+      ],
+      "mask_px": 9754,
+      "before": {
+        "L": 25.26,
+        "C": 28.79,
+        "h": 24.8,
+        "lab": [
+          25.26,
+          25.76,
+          12.06
+        ],
+        "hex": "#632a2b",
+        "dE00_median_lab": 7.04,
+        "px_dE00": 7.84,
+        "bands": {
+          "shadow": {
+            "L": 17.02,
+            "C": 23.32,
+            "h": 24.0
+          },
+          "mid": {
+            "L": 25.78,
+            "C": 30.06,
+            "h": 24.6
+          },
+          "highlight": {
+            "L": 30.94,
+            "C": 29.67,
+            "h": 27.1
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/walk__walk_03_contact_b.png",
+      "cand_name": "walk__walk_03_contact_b.png",
+      "moved_px": 9754,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 28.08,
+        "C": 35.01,
+        "h": 12.4,
+        "lab": [
+          28.08,
+          33.89,
+          7.59
+        ],
+        "hex": "#732938",
+        "dE00_median_lab": 1.35,
+        "px_dE00": 2.81,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.33,
+            "h": 10.6
+          },
+          "mid": {
+            "L": 28.77,
+            "C": 36.24,
+            "h": 12.3
+          },
+          "highlight": {
+            "L": 32.28,
+            "C": 37.57,
+            "h": 13.7
+          }
+        }
+      },
+      "px_dE00_before": 7.84,
+      "px_dE00_p90_before": 15.42,
+      "px_dE00_after": 2.81,
+      "px_dE00_p90_after": 8.42
+    },
+    {
+      "role": "Walk pass B",
+      "anim": "walk",
+      "path": "assets/sprites/legacy_feedback/walk_04_pass_b_df.png",
+      "native": 620.0,
+      "graded": false,
+      "bound": "FEEDBACK_ART[&'walk'][3]",
+      "size": [
+        460,
+        620
+      ],
+      "mask_px": 8645,
+      "before": {
+        "L": 25.51,
+        "C": 28.91,
+        "h": 24.2,
+        "lab": [
+          25.51,
+          26.19,
+          11.7
+        ],
+        "hex": "#642a2c",
+        "dE00_median_lab": 6.62,
+        "px_dE00": 7.28,
+        "bands": {
+          "shadow": {
+            "L": 17.8,
+            "C": 23.59,
+            "h": 23.5
+          },
+          "mid": {
+            "L": 26.06,
+            "C": 30.09,
+            "h": 24.2
+          },
+          "highlight": {
+            "L": 29.54,
+            "C": 30.21,
+            "h": 25.1
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/walk__walk_04_pass_b.png",
+      "cand_name": "walk__walk_04_pass_b.png",
+      "moved_px": 8645,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 28.03,
+        "C": 34.85,
+        "h": 12.3,
+        "lab": [
+          28.03,
+          33.98,
+          7.44
+        ],
+        "hex": "#732938",
+        "dE00_median_lab": 1.25,
+        "px_dE00": 2.79,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.44,
+            "h": 10.4
+          },
+          "mid": {
+            "L": 28.73,
+            "C": 36.18,
+            "h": 12.2
+          },
+          "highlight": {
+            "L": 32.33,
+            "C": 37.86,
+            "h": 13.4
+          }
+        }
+      },
+      "px_dE00_before": 7.28,
+      "px_dE00_p90_before": 14.59,
+      "px_dE00_after": 2.79,
+      "px_dE00_p90_after": 8.39
+    },
+    {
+      "role": "J slap",
+      "anim": "open_slap",
+      "path": "assets/sprites/feedback/selected-frames-2026-11-18/03_open-palm-slap_df.png",
+      "native": 512.0,
+      "graded": false,
+      "bound": "BaseFighter.tscn t44 -> SpriteFrames &'open_slap' (J)",
+      "size": [
+        491,
+        512
+      ],
+      "mask_px": 11033,
+      "before": {
+        "L": 30.76,
+        "C": 43.2,
+        "h": 23.9,
+        "lab": [
+          30.76,
+          39.6,
+          17.3
+        ],
+        "hex": "#832830",
+        "dE00_median_lab": 6.66,
+        "px_dE00": 8.87,
+        "bands": {
+          "shadow": {
+            "L": 15.53,
+            "C": 29.18,
+            "h": 20.6
+          },
+          "mid": {
+            "L": 31.79,
+            "C": 45.37,
+            "h": 24.2
+          },
+          "highlight": {
+            "L": 35.66,
+            "C": 49.36,
+            "h": 25.9
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/slap__03_open-palm-slap.png",
+      "cand_name": "slap__03_open-palm-slap.png",
+      "moved_px": 11033,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 28.12,
+        "C": 37.68,
+        "h": 12.1,
+        "lab": [
+          28.12,
+          36.83,
+          7.91
+        ],
+        "hex": "#762538",
+        "dE00_median_lab": 0.99,
+        "px_dE00": 3.35,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 28.19,
+            "h": 9.4
+          },
+          "mid": {
+            "L": 28.81,
+            "C": 38.73,
+            "h": 12.3
+          },
+          "highlight": {
+            "L": 32.33,
+            "C": 41.05,
+            "h": 13.6
+          }
+        }
+      },
+      "px_dE00_before": 8.87,
+      "px_dE00_p90_before": 13.46,
+      "px_dE00_after": 3.35,
+      "px_dE00_p90_after": 8.2
+    },
+    {
+      "role": "Jump (W)",
+      "anim": "jump",
+      "path": "assets/sprites/feedback/aligned-crisp/10_fire_airborne_full.png",
+      "native": 502.0,
+      "graded": false,
+      "bound": "FEEDBACK_ART[&'jump']",
+      "size": [
+        502,
+        496
+      ],
+      "mask_px": 2870,
+      "before": {
+        "L": 15.18,
+        "C": 35.39,
+        "h": 30.9,
+        "lab": [
+          15.18,
+          30.34,
+          18.23
+        ],
+        "hex": "#4f0c0c",
+        "dE00_median_lab": 12.69,
+        "px_dE00": 12.78,
+        "bands": {
+          "shadow": {
+            "L": 10.13,
+            "C": 27.83,
+            "h": 26.8
+          },
+          "mid": {
+            "L": 15.98,
+            "C": 36.45,
+            "h": 31.4
+          },
+          "highlight": {
+            "L": 20.05,
+            "C": 42.09,
+            "h": 32.5
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/jump__10_fire_airborne_full.png",
+      "cand_name": "jump__10_fire_airborne_full.png",
+      "moved_px": 2870,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 27.36,
+        "C": 36.03,
+        "h": 15.9,
+        "lab": [
+          27.36,
+          34.62,
+          9.91
+        ],
+        "hex": "#722633",
+        "dE00_median_lab": 2.55,
+        "px_dE00": 4.29,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.95,
+            "h": 11.8
+          },
+          "mid": {
+            "L": 28.82,
+            "C": 37.23,
+            "h": 16.4
+          },
+          "highlight": {
+            "L": 32.32,
+            "C": 40.07,
+            "h": 17.5
+          }
+        }
+      },
+      "px_dE00_before": 12.78,
+      "px_dE00_p90_before": 15.07,
+      "px_dE00_after": 4.29,
+      "px_dE00_p90_after": 8.18
+    },
+    {
+      "role": "C crouch",
+      "anim": "crouch",
+      "path": "assets/sprites/feedback/aligned-crisp/07_crouch_full.png",
+      "native": 572.0,
+      "graded": false,
+      "bound": "FEEDBACK_ART[&'crouch'] (original C)",
+      "size": [
+        572,
+        411
+      ],
+      "mask_px": 3432,
+      "before": {
+        "L": 12.65,
+        "C": 32.42,
+        "h": 25.1,
+        "lab": [
+          12.65,
+          29.32,
+          13.75
+        ],
+        "hex": "#46070e",
+        "dE00_median_lab": 12.51,
+        "px_dE00": 12.67,
+        "bands": {
+          "shadow": {
+            "L": 8.09,
+            "C": 26.49,
+            "h": 20.1
+          },
+          "mid": {
+            "L": 14.19,
+            "C": 34.53,
+            "h": 26.2
+          },
+          "highlight": {
+            "L": 26.86,
+            "C": 48.72,
+            "h": 27.4
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/crouch__07_crouch_full.png",
+      "cand_name": "crouch__07_crouch_full.png",
+      "moved_px": 3432,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 26.07,
+        "C": 34.46,
+        "h": 11.8,
+        "lab": [
+          26.07,
+          33.73,
+          7.0
+        ],
+        "hex": "#6d2435",
+        "dE00_median_lab": 1.99,
+        "px_dE00": 3.96,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.76,
+            "h": 9.1
+          },
+          "mid": {
+            "L": 28.72,
+            "C": 36.91,
+            "h": 12.5
+          },
+          "highlight": {
+            "L": 32.33,
+            "C": 41.08,
+            "h": 13.9
+          }
+        }
+      },
+      "px_dE00_before": 12.67,
+      "px_dE00_p90_before": 15.29,
+      "px_dE00_after": 3.96,
+      "px_dE00_p90_after": 8.18
+    },
+    {
+      "role": "Guard entry 1",
+      "anim": "guard_entry",
+      "path": "assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/01_df.png",
+      "native": 512.0,
+      "graded": false,
+      "bound": "t9 -> &'guard_entry'[0]",
+      "size": [
+        512,
+        512
+      ],
+      "mask_px": 16662,
+      "before": {
+        "L": 31.01,
+        "C": 33.56,
+        "h": 23.8,
+        "lab": [
+          31.01,
+          30.54,
+          13.44
+        ],
+        "hex": "#783336",
+        "dE00_median_lab": 6.07,
+        "px_dE00": 8.73,
+        "bands": {
+          "shadow": {
+            "L": 17.25,
+            "C": 25.23,
+            "h": 23.6
+          },
+          "mid": {
+            "L": 32.58,
+            "C": 35.36,
+            "h": 23.7
+          },
+          "highlight": {
+            "L": 39.32,
+            "C": 37.51,
+            "h": 24.4
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/guard__mic-defence_01.png",
+      "cand_name": "guard__mic-defence_01.png",
+      "moved_px": 16662,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 27.7,
+        "C": 35.47,
+        "h": 12.2,
+        "lab": [
+          27.7,
+          34.64,
+          7.54
+        ],
+        "hex": "#732737",
+        "dE00_median_lab": 1.16,
+        "px_dE00": 3.34,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.62,
+            "h": 10.1
+          },
+          "mid": {
+            "L": 28.82,
+            "C": 37.05,
+            "h": 12.2
+          },
+          "highlight": {
+            "L": 32.33,
+            "C": 39.21,
+            "h": 13.5
+          }
+        }
+      },
+      "px_dE00_before": 8.73,
+      "px_dE00_p90_before": 14.57,
+      "px_dE00_after": 3.34,
+      "px_dE00_p90_after": 8.31
+    },
+    {
+      "role": "Guard entry 2",
+      "anim": "guard_entry",
+      "path": "assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/02_df.png",
+      "native": 512.0,
+      "graded": false,
+      "bound": "t10 -> &'guard_entry'[1]",
+      "size": [
+        512,
+        512
+      ],
+      "mask_px": 16201,
+      "before": {
+        "L": 28.13,
+        "C": 31.37,
+        "h": 23.6,
+        "lab": [
+          28.13,
+          28.59,
+          12.59
+        ],
+        "hex": "#6e2e30",
+        "dE00_median_lab": 5.84,
+        "px_dE00": 8.54,
+        "bands": {
+          "shadow": {
+            "L": 15.19,
+            "C": 22.98,
+            "h": 23.2
+          },
+          "mid": {
+            "L": 30.17,
+            "C": 33.6,
+            "h": 23.5
+          },
+          "highlight": {
+            "L": 37.94,
+            "C": 36.3,
+            "h": 24.4
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/guard__mic-defence_02.png",
+      "cand_name": "guard__mic-defence_02.png",
+      "moved_px": 16201,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 27.14,
+        "C": 34.87,
+        "h": 12.1,
+        "lab": [
+          27.14,
+          34.08,
+          7.37
+        ],
+        "hex": "#702636",
+        "dE00_median_lab": 1.44,
+        "px_dE00": 3.51,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.2,
+            "h": 9.9
+          },
+          "mid": {
+            "L": 28.7,
+            "C": 36.69,
+            "h": 12.1
+          },
+          "highlight": {
+            "L": 32.33,
+            "C": 39.05,
+            "h": 13.4
+          }
+        }
+      },
+      "px_dE00_before": 8.54,
+      "px_dE00_p90_before": 15.06,
+      "px_dE00_after": 3.51,
+      "px_dE00_p90_after": 8.35
+    },
+    {
+      "role": "Guard held 1",
+      "anim": "block",
+      "path": "assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/03.png",
+      "native": 512.0,
+      "graded": false,
+      "bound": "t11 -> &'block'[0]",
+      "size": [
+        512,
+        512
+      ],
+      "mask_px": 13479,
+      "before": {
+        "L": 24.13,
+        "C": 29.57,
+        "h": 23.7,
+        "lab": [
+          24.13,
+          26.92,
+          12.0
+        ],
+        "hex": "#612729",
+        "dE00_median_lab": 6.87,
+        "px_dE00": 9.0,
+        "bands": {
+          "shadow": {
+            "L": 13.53,
+            "C": 21.95,
+            "h": 23.1
+          },
+          "mid": {
+            "L": 26.01,
+            "C": 31.44,
+            "h": 23.8
+          },
+          "highlight": {
+            "L": 37.14,
+            "C": 36.27,
+            "h": 24.2
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/guard__mic-defence_03.png",
+      "cand_name": "guard__mic-defence_03.png",
+      "moved_px": 13479,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 26.87,
+        "C": 34.05,
+        "h": 12.2,
+        "lab": [
+          26.87,
+          33.25,
+          7.35
+        ],
+        "hex": "#6f2736",
+        "dE00_median_lab": 1.79,
+        "px_dE00": 3.58,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.02,
+            "h": 10.0
+          },
+          "mid": {
+            "L": 28.55,
+            "C": 36.12,
+            "h": 12.2
+          },
+          "highlight": {
+            "L": 32.33,
+            "C": 39.01,
+            "h": 13.4
+          }
+        }
+      },
+      "px_dE00_before": 9.0,
+      "px_dE00_p90_before": 15.64,
+      "px_dE00_after": 3.58,
+      "px_dE00_p90_after": 8.39
+    },
+    {
+      "role": "Guard held 2",
+      "anim": "block",
+      "path": "assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/04.png",
+      "native": 512.0,
+      "graded": false,
+      "bound": "t12 -> &'block'[1]",
+      "size": [
+        512,
+        512
+      ],
+      "mask_px": 13208,
+      "before": {
+        "L": 28.62,
+        "C": 32.43,
+        "h": 23.7,
+        "lab": [
+          28.62,
+          29.52,
+          12.94
+        ],
+        "hex": "#712e31",
+        "dE00_median_lab": 5.72,
+        "px_dE00": 8.8,
+        "bands": {
+          "shadow": {
+            "L": 15.69,
+            "C": 23.66,
+            "h": 23.5
+          },
+          "mid": {
+            "L": 30.64,
+            "C": 34.17,
+            "h": 23.5
+          },
+          "highlight": {
+            "L": 39.36,
+            "C": 37.23,
+            "h": 24.1
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/guard__mic-defence_04.png",
+      "cand_name": "guard__mic-defence_04.png",
+      "moved_px": 13208,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 27.31,
+        "C": 35.15,
+        "h": 12.1,
+        "lab": [
+          27.31,
+          34.34,
+          7.43
+        ],
+        "hex": "#712637",
+        "dE00_median_lab": 1.32,
+        "px_dE00": 3.44,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.39,
+            "h": 10.0
+          },
+          "mid": {
+            "L": 28.75,
+            "C": 36.79,
+            "h": 12.2
+          },
+          "highlight": {
+            "L": 32.33,
+            "C": 39.22,
+            "h": 13.4
+          }
+        }
+      },
+      "px_dE00_before": 8.8,
+      "px_dE00_p90_before": 14.87,
+      "px_dE00_after": 3.44,
+      "px_dE00_p90_after": 8.34
+    },
+    {
+      "role": "Guard recovery 1",
+      "anim": "guard_recovery",
+      "path": "assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/05_df.png",
+      "native": 512.0,
+      "graded": false,
+      "bound": "t13 -> &'guard_recovery'[0]",
+      "size": [
+        512,
+        512
+      ],
+      "mask_px": 15607,
+      "before": {
+        "L": 30.72,
+        "C": 33.36,
+        "h": 23.8,
+        "lab": [
+          30.72,
+          30.38,
+          13.46
+        ],
+        "hex": "#773335",
+        "dE00_median_lab": 6.05,
+        "px_dE00": 8.65,
+        "bands": {
+          "shadow": {
+            "L": 16.97,
+            "C": 25.01,
+            "h": 23.6
+          },
+          "mid": {
+            "L": 32.4,
+            "C": 35.3,
+            "h": 23.6
+          },
+          "highlight": {
+            "L": 39.05,
+            "C": 37.34,
+            "h": 24.5
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/guard__mic-defence_05.png",
+      "cand_name": "guard__mic-defence_05.png",
+      "moved_px": 15607,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 27.56,
+        "C": 35.39,
+        "h": 12.2,
+        "lab": [
+          27.56,
+          34.55,
+          7.54
+        ],
+        "hex": "#722737",
+        "dE00_median_lab": 1.22,
+        "px_dE00": 3.35,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.53,
+            "h": 10.2
+          },
+          "mid": {
+            "L": 28.77,
+            "C": 37.0,
+            "h": 12.2
+          },
+          "highlight": {
+            "L": 32.33,
+            "C": 39.17,
+            "h": 13.4
+          }
+        }
+      },
+      "px_dE00_before": 8.65,
+      "px_dE00_p90_before": 14.83,
+      "px_dE00_after": 3.35,
+      "px_dE00_p90_after": 8.32
+    },
+    {
+      "role": "Guard recovery 2",
+      "anim": "guard_recovery",
+      "path": "assets/sprites/feedback/selected-frames-2026-11-15/mic-defence/06.png",
+      "native": 512.0,
+      "graded": false,
+      "bound": "t14 -> &'guard_recovery'[1]",
+      "size": [
+        512,
+        512
+      ],
+      "mask_px": 16483,
+      "before": {
+        "L": 30.83,
+        "C": 33.7,
+        "h": 23.7,
+        "lab": [
+          30.83,
+          30.74,
+          13.53
+        ],
+        "hex": "#783235",
+        "dE00_median_lab": 6.01,
+        "px_dE00": 8.72,
+        "bands": {
+          "shadow": {
+            "L": 17.07,
+            "C": 24.96,
+            "h": 23.4
+          },
+          "mid": {
+            "L": 32.52,
+            "C": 35.59,
+            "h": 23.6
+          },
+          "highlight": {
+            "L": 39.14,
+            "C": 38.02,
+            "h": 24.4
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/guard__mic-defence_06.png",
+      "cand_name": "guard__mic-defence_06.png",
+      "moved_px": 16483,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 27.6,
+        "C": 35.59,
+        "h": 12.1,
+        "lab": [
+          27.6,
+          34.78,
+          7.49
+        ],
+        "hex": "#722737",
+        "dE00_median_lab": 1.13,
+        "px_dE00": 3.34,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.58,
+            "h": 10.1
+          },
+          "mid": {
+            "L": 28.78,
+            "C": 37.08,
+            "h": 12.2
+          },
+          "highlight": {
+            "L": 32.33,
+            "C": 39.29,
+            "h": 13.4
+          }
+        }
+      },
+      "px_dE00_before": 8.72,
+      "px_dE00_p90_before": 14.8,
+      "px_dE00_after": 3.34,
+      "px_dE00_p90_after": 8.33
+    },
+    {
+      "role": "Launch (C-recoil)",
+      "anim": "launched",
+      "path": "assets/sprites/feedback/aligned/03_c_recoil.png",
+      "native": 1536.0,
+      "graded": false,
+      "bound": "t28 -> &'launched'",
+      "size": [
+        1536,
+        1024
+      ],
+      "mask_px": 3039,
+      "before": {
+        "L": 13.83,
+        "C": 30.33,
+        "h": 28.3,
+        "lab": [
+          13.83,
+          26.66,
+          14.43
+        ],
+        "hex": "#470f10",
+        "dE00_median_lab": 12.66,
+        "px_dE00": 12.84,
+        "bands": {
+          "shadow": {
+            "L": 8.57,
+            "C": 24.07,
+            "h": 23.2
+          },
+          "mid": {
+            "L": 14.98,
+            "C": 32.54,
+            "h": 29.0
+          },
+          "highlight": {
+            "L": 23.79,
+            "C": 43.43,
+            "h": 30.4
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/launch__03_c_recoil.png",
+      "cand_name": "launch__03_c_recoil.png",
+      "moved_px": 3039,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 25.19,
+        "C": 34.2,
+        "h": 13.9,
+        "lab": [
+          25.19,
+          32.9,
+          8.49
+        ],
+        "hex": "#6a2330",
+        "dE00_median_lab": 3.09,
+        "px_dE00": 3.99,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 27.29,
+            "h": 9.7
+          },
+          "mid": {
+            "L": 27.56,
+            "C": 35.99,
+            "h": 13.9
+          },
+          "highlight": {
+            "L": 32.18,
+            "C": 40.08,
+            "h": 15.4
+          }
+        }
+      },
+      "px_dE00_before": 12.84,
+      "px_dE00_p90_before": 15.89,
+      "px_dE00_after": 3.99,
+      "px_dE00_p90_after": 8.28
+    },
+    {
+      "role": "Tumble (inverted C)",
+      "anim": "tumble",
+      "path": "assets/sprites/feedback/aligned/04_inverted_c_df.png",
+      "native": 1536.0,
+      "graded": false,
+      "bound": "t29 -> &'tumble'",
+      "size": [
+        1536,
+        1024
+      ],
+      "mask_px": 3746,
+      "before": {
+        "L": 15.72,
+        "C": 35.88,
+        "h": 28.2,
+        "lab": [
+          15.72,
+          31.6,
+          17.33
+        ],
+        "hex": "#510b10",
+        "dE00_median_lab": 11.79,
+        "px_dE00": 12.13,
+        "bands": {
+          "shadow": {
+            "L": 9.98,
+            "C": 29.21,
+            "h": 24.0
+          },
+          "mid": {
+            "L": 16.89,
+            "C": 38.66,
+            "h": 28.9
+          },
+          "highlight": {
+            "L": 25.16,
+            "C": 45.99,
+            "h": 29.2
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/tumble__04_inverted_c.png",
+      "cand_name": "tumble__04_inverted_c.png",
+      "moved_px": 3746,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 26.72,
+        "C": 35.28,
+        "h": 13.6,
+        "lab": [
+          26.72,
+          34.12,
+          8.59
+        ],
+        "hex": "#702534",
+        "dE00_median_lab": 2.13,
+        "px_dE00": 3.76,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 28.11,
+            "h": 9.7
+          },
+          "mid": {
+            "L": 28.55,
+            "C": 37.38,
+            "h": 13.8
+          },
+          "highlight": {
+            "L": 32.29,
+            "C": 40.35,
+            "h": 14.2
+          }
+        }
+      },
+      "px_dE00_before": 12.13,
+      "px_dE00_p90_before": 15.2,
+      "px_dE00_after": 3.76,
+      "px_dE00_p90_after": 8.16
+    },
+    {
+      "role": "Knockdown",
+      "anim": "knockdown",
+      "path": "assets/sprites/feedback/aligned/17_seated_landing.png",
+      "native": 1536.0,
+      "graded": false,
+      "bound": "t26 -> &'knockdown'",
+      "size": [
+        1536,
+        1024
+      ],
+      "mask_px": 3375,
+      "before": {
+        "L": 11.92,
+        "C": 33.68,
+        "h": 27.8,
+        "lab": [
+          11.92,
+          29.84,
+          15.67
+        ],
+        "hex": "#450407",
+        "dE00_median_lab": 13.44,
+        "px_dE00": 13.43,
+        "bands": {
+          "shadow": {
+            "L": 8.59,
+            "C": 29.41,
+            "h": 23.3
+          },
+          "mid": {
+            "L": 12.83,
+            "C": 34.9,
+            "h": 28.6
+          },
+          "highlight": {
+            "L": 18.3,
+            "C": 42.37,
+            "h": 31.9
+          }
+        }
+      },
+      "action": "graded",
+      "candidate": "assets/sprites/feedback/jacket-candidate-2026-12-09/knockdown__17_seated_landing.png",
+      "cand_name": "knockdown__17_seated_landing.png",
+      "moved_px": 3375,
+      "moved_outside_mask": 0,
+      "ink_moved": 0,
+      "alpha_identical": true,
+      "size_identical": true,
+      "after": {
+        "L": 26.52,
+        "C": 35.06,
+        "h": 12.8,
+        "lab": [
+          26.52,
+          34.28,
+          7.7
+        ],
+        "hex": "#6f2534",
+        "dE00_median_lab": 1.81,
+        "px_dE00": 4.16,
+        "bands": {
+          "shadow": {
+            "L": 18.15,
+            "C": 28.15,
+            "h": 9.6
+          },
+          "mid": {
+            "L": 28.82,
+            "C": 36.99,
+            "h": 13.6
+          },
+          "highlight": {
+            "L": 32.33,
+            "C": 40.15,
+            "h": 16.9
+          }
+        }
+      },
+      "px_dE00_before": 13.43,
+      "px_dE00_p90_before": 15.07,
+      "px_dE00_after": 4.16,
+      "px_dE00_p90_after": 8.1
+    },
+    {
+      "role": "KO",
+      "anim": "ko",
+      "path": "assets/sprites/legacy_feedback/night_grade/move_hit_knockout.png",
+      "native": 1536.0,
+      "graded": true,
+      "bound": "FEEDBACK_ART[&'ko']",
+      "size": [
+        1536,
+        1024
+      ],
+      "mask_px": 8261,
+      "before": {
+        "L": 21.47,
+        "C": 33.73,
+        "h": 13.0,
+        "lab": [
+          21.47,
+          32.65,
+          7.89
+        ],
+        "hex": "#601a29",
+        "dE00_median_lab": 5.29,
+        "px_dE00": 9.25,
+        "bands": {
+          "shadow": {
+            "L": 12.26,
+            "C": 24.73,
+            "h": 12.6
+          },
+          "mid": {
+            "L": 23.38,
+            "C": 36.65,
+            "h": 12.8
+          },
+          "highlight": {
+            "L": 49.07,
+            "C": 61.14,
+            "h": 14.9
+          }
+        }
+      },
+      "action": "skipped (already night-graded)"
+    },
+    {
+      "role": "K chain plant",
+      "anim": "box_chain_4",
+      "path": "assets/sprites/legacy_feedback/night_grade/box_03_plant.png",
+      "native": 1536.0,
+      "graded": true,
+      "bound": "Match2DArt.PITCHER_BOX_TEXTURES[4]",
+      "size": [
+        1024,
+        1536
+      ],
+      "mask_px": 67867,
+      "before": {
+        "L": 30.8,
+        "C": 31.87,
+        "h": 13.3,
+        "lab": [
+          30.8,
+          31.08,
+          7.02
+        ],
+        "hex": "#77323f",
+        "dE00_median_lab": 2.98,
+        "px_dE00": 7.27,
+        "bands": {
+          "shadow": {
+            "L": 16.38,
+            "C": 21.16,
+            "h": 9.5
+          },
+          "mid": {
+            "L": 32.47,
+            "C": 33.31,
+            "h": 13.6
+          },
+          "highlight": {
+            "L": 40.02,
+            "C": 39.03,
+            "h": 18.1
+          }
+        }
+      },
+      "action": "skipped (already night-graded)"
+    },
+    {
+      "role": "K chain palm",
+      "anim": "box_chain_5",
+      "path": "assets/sprites/legacy_feedback/night_grade/box_04_contact.png",
+      "native": 1536.0,
+      "graded": true,
+      "bound": "Match2DArt.PITCHER_BOX_TEXTURES[5]",
+      "size": [
+        1536,
+        1024
+      ],
+      "mask_px": 13791,
+      "before": {
+        "L": 25.29,
+        "C": 39.76,
+        "h": 18.4,
+        "lab": [
+          25.29,
+          37.8,
+          12.38
+        ],
+        "hex": "#711c2b",
+        "dE00_median_lab": 4.22,
+        "px_dE00": 6.71,
+        "bands": {
+          "shadow": {
+            "L": 12.66,
+            "C": 27.64,
+            "h": 16.1
+          },
+          "mid": {
+            "L": 27.11,
+            "C": 41.66,
+            "h": 18.5
+          },
+          "highlight": {
+            "L": 33.4,
+            "C": 47.68,
+            "h": 20.5
+          }
+        }
+      },
+      "action": "skipped (already night-graded)"
+    }
+  ],
+  "totals": {
+    "graded": 16,
+    "skipped": 4,
+    "outside_mask_max": 0,
+    "ink_moved_max": 0
+  }
+}

@@ -209,16 +209,102 @@ static func mirrored_for(key: StringName, anim: StringName, facing: int) -> bool
 static var crouch_candidate := false
 
 
+# =========================================================================
+# PART XXXVII (2026-12-09) — `&jacket_cand=1`: the jacket colour candidate, and nothing else.
+# =========================================================================
+## Feedback's jacket is drawn at a different hue and tone in every pose: the approved standing
+## idle's fabric measures Lab (27.5, 34.7, 6.2), h 10°, while the walk keys sit at h 25° and the
+## jump at h 35° — the same jacket reads orange in one pose and plum in the next. These copies
+## are the SAME drawings with only their jacket pixels moved onto the idle's measured anchors
+## (`tools/p37_jacket_grade.py`, evidence in `qa/p37-jacket/`): identical canvas, identical alpha,
+## identical sole row, so `NATIVE`, `SOLE` and the locked px/m all still describe them.
+##
+## Every pixel outside the jacket mask is byte-identical to its source, and the drawings that
+## were already night-graded (idle, KO, the K chain) are NOT here — they are the reference, and
+## re-grading them would double-apply the grade.
+##
+## Loaded lazily, and only when the flag is on: a normal boot decodes none of these files and
+## holds none of their ~33 MB of decoded RGBA. `&jacket_cand=1` pays that once, behind LOADING.
+const JACKET_CAND_DIR := "res://assets/sprites/feedback/jacket-candidate-2026-12-09/"
+const JACKET_CANDIDATE_FILES := {
+	&"walk": ["walk__walk_01_contact_a.png", "walk__walk_02_pass_a.png",
+		"walk__walk_03_contact_b.png", "walk__walk_04_pass_b.png"],
+	&"open_slap": ["slap__03_open-palm-slap.png"],
+	&"jump": ["jump__10_fire_airborne_full.png"],
+	&"crouch": ["crouch__07_crouch_full.png"],
+	&"guard_entry": ["guard__mic-defence_01.png", "guard__mic-defence_02.png"],
+	&"block": ["guard__mic-defence_03.png", "guard__mic-defence_04.png"],
+	&"guard_recovery": ["guard__mic-defence_05.png", "guard__mic-defence_06.png"],
+	&"launched": ["launch__03_c_recoil.png"],
+	&"tumble": ["tumble__04_inverted_c.png"],
+	&"knockdown": ["knockdown__17_seated_landing.png"],
+}
+
+static var jacket_candidate := false
+static var _jacket_flag_read := false
+static var _jacket_textures: Dictionary = {}
+
+
+## Read `&jacket_cand=1` once, from the page, the first time the art table is asked for. The
+## flag lives in `QaFlags` so this file, the idle-groove candidate and the mipmap candidate can
+## each be switched on their own without three workers editing `TestArena._ready`.
+static func _read_jacket_flag() -> void:
+	if _jacket_flag_read:
+		return
+	_jacket_flag_read = true
+	jacket_candidate = QaFlags.is_on("jacket_cand")
+
+
+## Test hook: arm or disarm the candidate without a browser. Used by
+## `tools/p37_jacket_check.gd`; nothing in the match calls it.
+static func force_jacket_candidate(on: bool) -> void:
+	_jacket_flag_read = true
+	jacket_candidate = on
+
+
+static func jacket_texture(file: String) -> Texture2D:
+	if _jacket_textures.has(file):
+		return _jacket_textures[file] as Texture2D
+	var tex := load(JACKET_CAND_DIR + file) as Texture2D
+	_jacket_textures[file] = tex
+	return tex
+
+
+## The candidate entries, in the same shape `FEEDBACK_ART` uses (`textures`), so
+## `apply_match_2d_art()` installs them with no new code path.
+static func jacket_candidate_table() -> Dictionary:
+	var table := {}
+	for anim in JACKET_CANDIDATE_FILES:
+		var list: Array = []
+		for file in JACKET_CANDIDATE_FILES[anim]:
+			var tex := jacket_texture(String(file))
+			if tex != null:
+				list.append(tex)
+		if not list.is_empty():
+			table[anim] = {"textures": list}
+	return table
+
+
 ## The 2D-match art table for a fighter: what `BaseFighter.apply_match_2d_art()` installs, and
 ## the only two keys the 2D match draws. An empty table means "keep the roster's own sheet".
 static func art_table(key: StringName) -> Dictionary:
 	if key == &"feedback":
-		if not crouch_candidate:
+		_read_jacket_flag()
+		if not crouch_candidate and not jacket_candidate:
 			return FEEDBACK_ART
+		var table: Dictionary = FEEDBACK_ART.duplicate()
 		# Only the C drawing is replaced. The candidate is the same canvas and the same sole row,
 		# so `SOLE`, `NATIVE`, the offset and the px/m are all still correct for it.
-		var table: Dictionary = FEEDBACK_ART.duplicate()
-		table[&"crouch"] = {"texture": FEEDBACK_CROUCH_CANDIDATE}
+		if crouch_candidate:
+			table[&"crouch"] = {"texture": FEEDBACK_CROUCH_CANDIDATE}
+		# PART XXXVII: the jacket copies replace the same animations, one for one. `jump` and
+		# `crouch` already exist in `FEEDBACK_ART`; `open_slap`, the guard set, `launched`,
+		# `tumble` and `knockdown` come from the scene's own sheet and are added here, which is
+		# what lets the guard and the J slap carry the graded fabric too.
+		if jacket_candidate:
+			var cand := jacket_candidate_table()
+			for anim in cand:
+				table[anim] = cand[anim]
 		return table
 	if key == &"lickshot":
 		return LICKSHOT_ART

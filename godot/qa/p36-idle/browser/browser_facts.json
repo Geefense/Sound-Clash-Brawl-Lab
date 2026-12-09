@@ -1,0 +1,29 @@
+{
+  "captured": "2026-12-09, cloud browser (Freebuff Browser panel), deployed 067ecca signed out",
+  "label": "CLOUD ONLY - not Chromebook pixels",
+  "url": "https://geefense.github.io/Sound-Clash-Brawl-Preview/?fighter=2d&shot=night_painted&stage=wide&v=p36a",
+  "runs": [
+    {
+      "requested_viewport": [1280, 720],
+      "page_reported": {"innerWidth": 1280, "innerHeight": 720, "devicePixelRatio": 1.0,
+                        "canvas_attribute": [1280, 720], "canvas_css": [1279, 719]},
+      "real_surface": {"window_css": [548, 550], "devicePixelRatio": 1.25,
+                       "cdp_screenshot_px": [1600, 900],
+                       "canvas_drawing_buffer_px": [540, 623],
+                       "letterboxed_game_area_px": [540, 304]},
+      "shots": ["cloud_title_1280.png", "cloud_match_1600x900_t0.png",
+                "cloud_match_1600x900_t2.png", "cloud_canvas_540x623_t0.png",
+                "cloud_canvas_540x623_t2.png"],
+      "note": "the round ran live: both 2D idles on stage_night_wide.png, SC_BOOT present"
+    },
+    {
+      "requested_viewport": [1366, 768],
+      "page_reported": {"innerWidth": 1366, "innerHeight": 768, "devicePixelRatio": 1.0,
+                        "canvas_attribute": [1366, 768], "canvas_css": [1365, 767]},
+      "real_surface": {"note": "the drawing buffer still followed the 548 px real window; that is why the canvas PNG stayed 540 px wide and its shots are not kept"},
+      "shots": [],
+      "conclusion": "at a 1366x768 window the Godot canvas element really is 1366x768, so the Chromebook has ONE GPU sample at 0.702 px/texel, not a second browser stretch"
+    }
+  ],
+  "not_measured": "Chromebook canvas pixels; see BROWSER.md for the exact files and formulas"
+}

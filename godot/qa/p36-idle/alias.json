@@ -1,0 +1,40 @@
+{
+  "camera": {
+    "fov_deg": 30.0,
+    "distance_m": 6.45
+  },
+  "fighters": {
+    "feedback": {
+      "drawing": "assets/sprites/legacy_feedback/night_grade/idle_01.png",
+      "screen_px_per_texel_720p": 0.6582,
+      "modes": {
+        "1366_chromebook": {
+          "scale_px_per_texel": 0.7024,
+          "alias_rms": 0.05719,
+          "shimmer": 0.01749
+        },
+        "1920_1080": {
+          "scale_px_per_texel": 0.9873,
+          "alias_rms": 0.07711,
+          "shimmer": 0.01783
+        }
+      }
+    },
+    "lickshot": {
+      "drawing": "assets/sprites/lickshot/idle_celebration_stance_df.png",
+      "screen_px_per_texel_720p": 0.6347,
+      "modes": {
+        "1366_chromebook": {
+          "scale_px_per_texel": 0.6773,
+          "alias_rms": 0.08051,
+          "shimmer": 0.03131
+        },
+        "1920_1080": {
+          "scale_px_per_texel": 0.952,
+          "alias_rms": 0.10636,
+          "shimmer": 0.03281
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1040 @@
+{
+  "note": "Offline measurement of the drawings the 2D match binds for Feedback. Screen pixels are for the 1280x720 canvas (idle drawn at 0.25).",
+  "basis": {
+    "px_per_m_source": 316.472,
+    "screen_px_per_m": 79.118,
+    "idle_drawn_scale": 0.25
+  },
+  "frames": [
+    {
+      "anim": "idle",
+      "role": "Idle",
+      "path": "assets/sprites/legacy_feedback/night_grade/idle_01.png",
+      "native": 1536.0,
+      "sole": 0.8779296875,
+      "graded": true,
+      "bound": "FEEDBACK_ART[&'idle'] (Match2DArt) offset (0,-388) scale 0.25",
+      "size": [
+        1536,
+        1024
+      ],
+      "import_cap": 1.0,
+      "alpha_bbox": [
+        623,
+        412,
+        865,
+        900
+      ],
+      "authored_bbox": [
+        623.0,
+        412.0,
+        865.0,
+        900.0
+      ],
+      "body_px_authored": 488.0,
+      "body_px_screen": 122.0,
+      "body_metres": 1.542,
+      "canvas_screen_px": [
+        384.0,
+        256.0
+      ],
+      "sha256": "278f1aa19e1eb88898eaff68cfd1b44905efde440ad4b75ac7a69b955ba4a0b3",
+      "jacket": {
+        "px": 6683,
+        "L_med": 27.49,
+        "C_med": 35.25,
+        "h_med": 10.1,
+        "L_p10": 12.74,
+        "L_p90": 32.71,
+        "median_lab": [
+          27.49,
+          34.73,
+          6.15
+        ],
+        "bands": {
+          "shadow": {
+            "px": 2206,
+            "L": 16.69,
+            "C": 25.2,
+            "h": 7.1
+          },
+          "mid": {
+            "px": 3129,
+            "L": 28.43,
+            "C": 36.99,
+            "h": 10.2
+          },
+          "highlight": {
+            "px": 1348,
+            "L": 32.65,
+            "C": 39.44,
+            "h": 11.9
+          }
+        },
+        "dE00_vs_idle": 0.0,
+        "dL_vs_idle": 0.0,
+        "dC_vs_idle": 0.0
+      },
+      "landmarks": {
+        "crown": 412,
+        "sole": 899,
+        "hat_w": 105,
+        "stance": 236,
+        "shoe_len": 87,
+        "shoe_h": 46,
+        "shoe_area": 2086,
+        "shoe_box": [
+          777,
+          846,
+          863,
+          891
+        ],
+        "crown_to_sole": 488
+      }
+    },
+    {
+      "anim": "walk",
+      "role": "Walk contact A",
+      "path": "assets/sprites/legacy_feedback/walk_01_contact_a_df.png",
+      "native": 620.0,
+      "sole": 0.9241935483870968,
+      "graded": false,
+      "bound": "FEEDBACK_ART[&'walk'][0] (Match2DArt), roster timing 1.3",
+      "size": [
+        460,
+        620
+      ],
+      "import_cap": 1.0,
+      "alpha_bbox": [
+        66,
+        112,
+        409,
+        572
+      ],
+      "authored_bbox": [
+        66.0,
+        112.0,
+        409.0,
+        572.0
+      ],
+      "body_px_authored": 460.0,
+      "body_px_screen": 115.0,
+      "body_metres": 1.454,
+      "canvas_screen_px": [
+        115.0,
+        155.0
+      ],
+      "sha256": "9771aadca0c90d94d5250ca8a500e05154ad5760c5a3b9aa058d9028ad192ed2",
+      "jacket": {
+        "px": 18148,
+        "L_med": 26.39,
+        "C_med": 22.06,
+        "h_med": 24.7,
+        "L_p10": 15.15,
+        "L_p90": 30.64,
+        "median_lab": [
+          26.39,
+          19.39,
+          9.04
+        ],
+        "bands": {
+          "shadow": {
+            "px": 5987,
+            "L": 18.15,
+            "C": 19.92,
+            "h": 23.9
+          },
+          "mid": {
+            "px": 8531,
+            "L": 26.93,
+            "C": 28.26,
+            "h": 24.6
+          },
+          "highlight": {
+            "px": 3630,
+            "L": 30.64,
+            "C": 15.2,
+            "h": 26.8
+          }
+        },
+        "dE00_vs_idle": 8.12,
+        "dL_vs_idle": -1.1,
+        "dC_vs_idle": -13.88
+      },
+      "landmarks": {
+        "crown": 112,
+        "sole": 571,
+        "hat_w": 83,
+        "stance": 189,
+        "shoe_len": 98,
+        "shoe_h": 39,
+        "shoe_area": 2583,
+        "shoe_box": [
+          69,
+          528,
+          166,
+          566
+        ],
+        "crown_to_sole": 460
+      }
+    },
+    {
+      "anim": "walk",
+      "role": "Walk pass A",
+      "path": "assets/sprites/legacy_feedback/walk_02_pass_a_df.png",
+      "native": 620.0,
+      "sole": 0.9241935483870968,
+      "graded": false,
+      "bound": "FEEDBACK_ART[&'walk'][1], roster timing 0.75",
+      "size": [
+        460,
+        620
+      ],
+      "import_cap": 1.0,
+      "alpha_bbox": [
+        129,
+        120,
+        351,
+        573
+      ],
+      "authored_bbox": [
+        129.0,
+        120.0,
+        351.0,
+        573.0
+      ],
+      "body_px_authored": 453.0,
+      "body_px_screen": 113.2,
+      "body_metres": 1.431,
+      "canvas_screen_px": [
+        115.0,
+        155.0
+      ],
+      "sha256": "d26226144acda0b7f9ef6a4e889aaaa654bc86dc34a7a110f97ff56f01eb44d6",
+      "jacket": {
+        "px": 16371,
+        "L_med": 26.38,
+        "C_med": 20.71,
+        "h_med": 24.5,
+        "L_p10": 15.35,
+        "L_p90": 29.99,
+        "median_lab": [
+          26.38,
+          18.26,
+          8.4
+        ],
+        "bands": {
+          "shadow": {
+            "px": 5403,
+            "L": 18.82,
+            "C": 20.69,
+            "h": 23.5
+          },
+          "mid": {
+            "px": 7692,
+            "L": 26.96,
+            "C": 27.19,
+            "h": 24.6
+          },
+          "highlight": {
+            "px": 3276,
+            "L": 29.99,
+            "C": 14.87,
+            "h": 26.1
+          }
+        },
+        "dE00_vs_idle": 8.57,
+        "dL_vs_idle": -1.11,
+        "dC_vs_idle": -15.17
+      },
+      "landmarks": {
+        "crown": 120,
+        "sole": 572,
+        "hat_w": 86,
+        "stance": 173,
+        "shoe_len": 46,
+        "shoe_h": 90,
+        "shoe_area": 2118,
+        "shoe_box": [
+          140,
+          434,
+          185,
+          523
+        ],
+        "crown_to_sole": 453
+      }
+    },
+    {
+      "anim": "walk",
+      "role": "Walk contact B",
+      "path": "assets/sprites/legacy_feedback/walk_03_contact_b_df.png",
+      "native": 620.0,
+      "sole": 0.9241935483870968,
+      "graded": false,
+      "bound": "FEEDBACK_ART[&'walk'][2], roster timing 1.3",
+      "size": [
+        460,
+        620
+      ],
+      "import_cap": 1.0,
+      "alpha_bbox": [
+        58,
+        102,
+        420,
+        572
+      ],
+      "authored_bbox": [
+        58.0,
+        102.0,
+        420.0,
+        572.0
+      ],
+      "body_px_authored": 470.0,
+      "body_px_screen": 117.5,
+      "body_metres": 1.485,
+      "canvas_screen_px": [
+        115.0,
+        155.0
+      ],
+      "sha256": "b9f09087b80bf65bbc313ef2e65b9e444a47333101c771f6383aeba94f305ca4",
+      "jacket": {
+        "px": 17971,
+        "L_med": 25.75,
+        "C_med": 20.28,
+        "h_med": 24.6,
+        "L_p10": 14.74,
+        "L_p90": 30.21,
+        "median_lab": [
+          25.75,
+          17.7,
+          8.39
+        ],
+        "bands": {
+          "shadow": {
+            "px": 5930,
+            "L": 17.57,
+            "C": 18.7,
+            "h": 23.7
+          },
+          "mid": {
+            "px": 8443,
+            "L": 26.38,
+            "C": 27.09,
+            "h": 24.6
+          },
+          "highlight": {
+            "px": 3598,
+            "L": 30.21,
+            "C": 16.26,
+            "h": 27.0
+          }
+        },
+        "dE00_vs_idle": 8.97,
+        "dL_vs_idle": -1.74,
+        "dC_vs_idle": -15.68
+      },
+      "landmarks": {
+        "crown": 102,
+        "sole": 571,
+        "hat_w": 84,
+        "stance": 179,
+        "shoe_len": 100,
+        "shoe_h": 37,
+        "shoe_area": 2416,
+        "shoe_box": [
+          61,
+          531,
+          160,
+          567
+        ],
+        "crown_to_sole": 470
+      }
+    },
+    {
+      "anim": "walk",
+      "role": "Walk pass B",
+      "path": "assets/sprites/legacy_feedback/walk_04_pass_b_df.png",
+      "native": 620.0,
+      "sole": 0.9241935483870968,
+      "graded": false,
+      "bound": "FEEDBACK_ART[&'walk'][3], roster timing 0.75",
+      "size": [
+        460,
+        620
+      ],
+      "import_cap": 1.0,
+      "alpha_bbox": [
+        123,
+        111,
+        354,
+        571
+      ],
+      "authored_bbox": [
+        123.0,
+        111.0,
+        354.0,
+        571.0
+      ],
+      "body_px_authored": 460.0,
+      "body_px_screen": 115.0,
+      "body_metres": 1.454,
+      "canvas_screen_px": [
+        115.0,
+        155.0
+      ],
+      "sha256": "a5c0945cf6aa87a4abe4f7a11473f8652a56b9fff2d652a40624acb08417c303",
+      "jacket": {
+        "px": 17459,
+        "L_med": 26.5,
+        "C_med": 17.51,
+        "h_med": 24.6,
+        "L_p10": 15.29,
+        "L_p90": 29.91,
+        "median_lab": [
+          26.5,
+          15.21,
+          7.38
+        ],
+        "bands": {
+          "shadow": {
+            "px": 5762,
+            "L": 18.62,
+            "C": 19.97,
+            "h": 23.5
+          },
+          "mid": {
+            "px": 8202,
+            "L": 27.0,
+            "C": 15.58,
+            "h": 24.6
+          },
+          "highlight": {
+            "px": 3495,
+            "L": 29.91,
+            "C": 14.5,
+            "h": 25.1
+          }
+        },
+        "dE00_vs_idle": 10.22,
+        "dL_vs_idle": -0.99,
+        "dC_vs_idle": -18.36
+      },
+      "landmarks": {
+        "crown": 111,
+        "sole": 570,
+        "hat_w": 85,
+        "stance": 183,
+        "shoe_len": 97,
+        "shoe_h": 38,
+        "shoe_area": 2128,
+        "shoe_box": [
+          139,
+          529,
+          235,
+          566
+        ],
+        "crown_to_sole": 460
+      }
+    },
+    {
+      "anim": "open_slap",
+      "role": "J slap",
+      "path": "assets/sprites/feedback/selected-frames-2026-11-18/03_open-palm-slap_df.png",
+      "native": 512.0,
+      "sole": 1.0,
+      "graded": false,
+      "bound": "BaseFighter.tscn t44 -> SpriteFrames &'open_slap' (J)",
+      "size": [
+        491,
+        512
+      ],
+      "import_cap": 1.0,
+      "alpha_bbox": [
+        0,
+        0,
+        490,
+        512
+      ],
+      "authored_bbox": [
+        0.0,
+        0.0,
+        490.0,
+        512.0
+      ],
+      "body_px_authored": 512.0,
+      "body_px_screen": 128.0,
+      "body_metres": 1.618,
+      "canvas_screen_px": [
+        122.8,
+        128.0
+      ],
+      "sha256": "c87f8445f3ecb599a68f7cc4ebfe128deae6327a1504963162370fc4775aa217",
+      "jacket": {
+        "px": 18726,
+        "L_med": 30.72,
+        "C_med": 28.2,
+        "h_med": 24.2,
+        "L_p10": 14.43,
+        "L_p90": 35.64,
+        "median_lab": [
+          30.72,
+          26.27,
+          10.77
+        ],
+        "bands": {
+          "shadow": {
+            "px": 6180,
+            "L": 18.71,
+            "C": 27.33,
+            "h": 21.3
+          },
+          "mid": {
+            "px": 8799,
+            "L": 31.55,
+            "C": 12.75,
+            "h": 24.4
+          },
+          "highlight": {
+            "px": 3747,
+            "L": 35.64,
+            "C": 47.55,
+            "h": 26.1
+          }
+        },
+        "dE00_vs_idle": 5.89,
+        "dL_vs_idle": 3.23,
+        "dC_vs_idle": -6.88
+      },
+      "landmarks": {
+        "crown": 0,
+        "sole": 511,
+        "hat_w": 135,
+        "stance": 337,
+        "shoe_len": 44,
+        "shoe_h": 15,
+        "shoe_area": 176,
+        "shoe_box": [
+          65,
+          475,
+          108,
+          489
+        ],
+        "crown_to_sole": 512
+      }
+    },
+    {
+      "anim": "jump",
+      "role": "Jump (W)",
+      "path": "assets/sprites/feedback/aligned-crisp/10_fire_airborne_full.png",
+      "native": 502.0,
+      "sole": 0.9818548387096774,
+      "graded": false,
+      "bound": "FEEDBACK_ART[&'jump'] (Match2DArt), no offset/scale",
+      "size": [
+        502,
+        496
+      ],
+      "import_cap": 1.0,
+      "alpha_bbox": [
+        29,
+        10,
+        458,
+        485
+      ],
+      "authored_bbox": [
+        29.0,
+        10.0,
+        458.0,
+        485.0
+      ],
+      "body_px_authored": 475.0,
+      "body_px_screen": 118.8,
+      "body_metres": 1.501,
+      "canvas_screen_px": [
+        125.5,
+        124.0
+      ],
+      "sha256": "2daf33bca1bf7b684296fda70436f1cad9d5c7f63a435460171e36598a7a2d0d",
+      "jacket": {
+        "px": 14281,
+        "L_med": 22.06,
+        "C_med": 17.84,
+        "h_med": 35.4,
+        "L_p10": 10.92,
+        "L_p90": 35.07,
+        "median_lab": [
+          22.06,
+          14.19,
+          10.47
+        ],
+        "bands": {
+          "shadow": {
+            "px": 4711,
+            "L": 13.22,
+            "C": 28.93,
+            "h": 30.6
+          },
+          "mid": {
+            "px": 6713,
+            "L": 25.26,
+            "C": 15.5,
+            "h": 36.2
+          },
+          "highlight": {
+            "px": 2857,
+            "L": 35.07,
+            "C": 17.84,
+            "h": 37.0
+          }
+        },
+        "dE00_vs_idle": 12.64,
+        "dL_vs_idle": -5.43,
+        "dC_vs_idle": -17.64
+      },
+      "landmarks": {
+        "crown": 10,
+        "sole": 484,
+        "hat_w": 173,
+        "stance": 402,
+        "shoe_len": 0,
+        "shoe_h": 0,
+        "shoe_area": 0,
+        "shoe_box": null,
+        "crown_to_sole": 475
+      }
+    },
+    {
+      "anim": "crouch",
+      "role": "C crouch",
+      "path": "assets/sprites/feedback/aligned-crisp/07_crouch_full.png",
+      "native": 572.0,
+      "sole": 0.9781021897810219,
+      "graded": false,
+      "head_cut": 0.36,
+      "bound": "FEEDBACK_ART[&'crouch'] (Match2DArt), no offset/scale",
+      "size": [
+        572,
+        411
+      ],
+      "import_cap": 1.0,
+      "alpha_bbox": [
+        57,
+        11,
+        562,
+        401
+      ],
+      "authored_bbox": [
+        57.0,
+        11.0,
+        562.0,
+        401.0
+      ],
+      "body_px_authored": 390.0,
+      "body_px_screen": 97.5,
+      "body_metres": 1.232,
+      "canvas_screen_px": [
+        143.0,
+        102.8
+      ],
+      "sha256": "e8be2a37e1681e45f00691344a13f5e2116e5e8bb257434cb1051cb55c09df6b",
+      "jacket": {
+        "px": 4266,
+        "L_med": 12.81,
+        "C_med": 31.03,
+        "h_med": 25.5,
+        "L_p10": 7.34,
+        "L_p90": 27.81,
+        "median_lab": [
+          12.81,
+          28.27,
+          13.74
+        ],
+        "bands": {
+          "shadow": {
+            "px": 1408,
+            "L": 8.07,
+            "C": 26.42,
+            "h": 20.1
+          },
+          "mid": {
+            "px": 2002,
+            "L": 14.33,
+            "C": 34.11,
+            "h": 26.4
+          },
+          "highlight": {
+            "px": 856,
+            "L": 27.81,
+            "C": 48.0,
+            "h": 27.6
+          }
+        },
+        "dE00_vs_idle": 11.97,
+        "dL_vs_idle": -14.68,
+        "dC_vs_idle": -3.84
+      },
+      "landmarks": {
+        "crown": 11,
+        "sole": 400,
+        "hat_w": 92,
+        "stance": 421,
+        "shoe_len": 122,
+        "shoe_h": 25,
+        "shoe_area": 614,
+        "shoe_box": [
+          181,
+          233,
+          302,
+          257
+        ],
+        "crown_to_sole": 390
+      }
+    },
+    {
+      "anim": "launched",
+      "role": "Launch (C-recoil)",
+      "path": "assets/sprites/feedback/aligned/03_c_recoil.png",
+      "native": 1536.0,
+      "sole": 0.7236328125,
+      "graded": false,
+      "bound": "BaseFighter.tscn t28 -> SpriteFrames &'launched'",
+      "size": [
+        1536,
+        1024
+      ],
+      "import_cap": 1.0,
+      "alpha_bbox": [
+        644,
+        313,
+        1132,
+        739
+      ],
+      "authored_bbox": [
+        644.0,
+        313.0,
+        1132.0,
+        739.0
+      ],
+      "body_px_authored": 426.0,
+      "body_px_screen": 106.5,
+      "body_metres": 1.346,
+      "canvas_screen_px": [
+        384.0,
+        256.0
+      ],
+      "sha256": "238b4a272f97fdb210dbdc1a4b9d3a7636a189b2c9af7e91c418f131c2046538",
+      "jacket": {
+        "px": 5272,
+        "L_med": 14.74,
+        "C_med": 30.0,
+        "h_med": 28.9,
+        "L_p10": 7.66,
+        "L_p90": 26.28,
+        "median_lab": [
+          14.74,
+          26.52,
+          15.55
+        ],
+        "bands": {
+          "shadow": {
+            "px": 1740,
+            "L": 8.62,
+            "C": 24.07,
+            "h": 23.6
+          },
+          "mid": {
+            "px": 2477,
+            "L": 16.12,
+            "C": 34.29,
+            "h": 29.6
+          },
+          "highlight": {
+            "px": 1055,
+            "L": 26.28,
+            "C": 43.49,
+            "h": 30.6
+          }
+        },
+        "dE00_vs_idle": 12.04,
+        "dL_vs_idle": -12.75,
+        "dC_vs_idle": -4.53
+      },
+      "landmarks": {
+        "crown": 313,
+        "sole": 738,
+        "hat_w": 233,
+        "stance": 411,
+        "shoe_len": 84,
+        "shoe_h": 80,
+        "shoe_area": 822,
+        "shoe_box": [
+          1045,
+          656,
+          1128,
+          735
+        ],
+        "crown_to_sole": 426
+      }
+    },
+    {
+      "anim": "tumble",
+      "role": "Tumble (inverted C)",
+      "path": "assets/sprites/feedback/aligned/04_inverted_c_df.png",
+      "native": 1536.0,
+      "sole": 0.8916015625,
+      "graded": false,
+      "bound": "BaseFighter.tscn t29 -> SpriteFrames &'tumble'",
+      "size": [
+        1536,
+        1024
+      ],
+      "import_cap": 1.0,
+      "alpha_bbox": [
+        358,
+        494,
+        837,
+        900
+      ],
+      "authored_bbox": [
+        358.0,
+        494.0,
+        837.0,
+        900.0
+      ],
+      "body_px_authored": 406.0,
+      "body_px_screen": 101.5,
+      "body_metres": 1.283,
+      "canvas_screen_px": [
+        384.0,
+        256.0
+      ],
+      "sha256": "6fc2c81500356ea00353e1a4abaebf4564ca2bcc27e29f0dc8734435abca7d65",
+      "jacket": {
+        "px": 5432,
+        "L_med": 15.88,
+        "C_med": 34.14,
+        "h_med": 28.6,
+        "L_p10": 8.57,
+        "L_p90": 29.45,
+        "median_lab": [
+          15.88,
+          30.24,
+          17.28
+        ],
+        "bands": {
+          "shadow": {
+            "px": 1793,
+            "L": 9.84,
+            "C": 28.38,
+            "h": 24.5
+          },
+          "mid": {
+            "px": 2552,
+            "L": 17.13,
+            "C": 38.5,
+            "h": 29.1
+          },
+          "highlight": {
+            "px": 1087,
+            "L": 29.46,
+            "C": 40.82,
+            "h": 30.0
+          }
+        },
+        "dE00_vs_idle": 11.39,
+        "dL_vs_idle": -11.61,
+        "dC_vs_idle": -0.44
+      },
+      "landmarks": {
+        "crown": 494,
+        "sole": 899,
+        "hat_w": 321,
+        "stance": 410,
+        "shoe_len": 56,
+        "shoe_h": 65,
+        "shoe_area": 488,
+        "shoe_box": [
+          388,
+          587,
+          443,
+          651
+        ],
+        "crown_to_sole": 406
+      }
+    },
+    {
+      "anim": "knockdown",
+      "role": "Knockdown",
+      "path": "assets/sprites/feedback/aligned/17_seated_landing.png",
+      "native": 1536.0,
+      "sole": 0.87890625,
+      "graded": false,
+      "head_cut": 0.0,
+      "bound": "BaseFighter.tscn t26 -> SpriteFrames &'knockdown' (no 2D override)",
+      "size": [
+        1536,
+        1024
+      ],
+      "import_cap": 1.0,
+      "alpha_bbox": [
+        426,
+        511,
+        1111,
+        901
+      ],
+      "authored_bbox": [
+        426.0,
+        511.0,
+        1111.0,
+        901.0
+      ],
+      "body_px_authored": 390.0,
+      "body_px_screen": 97.5,
+      "body_metres": 1.232,
+      "canvas_screen_px": [
+        384.0,
+        256.0
+      ],
+      "sha256": "607572acbb950e8053fc00f61478e09bbdd267d5a7e6d4e054b11dfe586878b8",
+      "jacket": {
+        "px": 7323,
+        "L_med": 14.62,
+        "C_med": 30.5,
+        "h_med": 30.7,
+        "L_p10": 8.07,
+        "L_p90": 34.92,
+        "median_lab": [
+          14.62,
+          27.61,
+          14.53
+        ],
+        "bands": {
+          "shadow": {
+            "px": 2409,
+            "L": 9.14,
+            "C": 29.46,
+            "h": 24.6
+          },
+          "mid": {
+            "px": 3449,
+            "L": 15.92,
+            "C": 36.92,
+            "h": 31.2
+          },
+          "highlight": {
+            "px": 1465,
+            "L": 34.92,
+            "C": 12.23,
+            "h": 46.2
+          }
+        },
+        "dE00_vs_idle": 11.42,
+        "dL_vs_idle": -12.87,
+        "dC_vs_idle": -4.07
+      },
+      "landmarks": {
+        "crown": 511,
+        "sole": 900,
+        "hat_w": 53,
+        "stance": 653,
+        "shoe_len": 57,
+        "shoe_h": 109,
+        "shoe_area": 2532,
+        "shoe_box": [
+          492,
+          716,
+          548,
+          824
+        ],
+        "crown_to_sole": 390
+      }
+    },
+    {
+      "anim": "ko",
+      "role": "KO",
+      "path": "assets/sprites/legacy_feedback/night_grade/move_hit_knockout.png",
+      "native": 1536.0,
+      "sole": 0.900390625,
+      "graded": true,
+      "head_cut": 0.0,
+      "bound": "FEEDBACK_ART[&'ko'] (Match2DArt) offset (0,-437) scale 0.25",
+      "size": [
+        1536,
+        1024
+      ],
+      "import_cap": 1.0,
+      "alpha_bbox": [
+        443,
+        637,
+        1067,
+        923
+      ],
+      "authored_bbox": [
+        443.0,
+        637.0,
+        1067.0,
+        923.0
+      ],
+      "body_px_authored": 286.0,
+      "body_px_screen": 71.5,
+      "body_metres": 0.904,
+      "canvas_screen_px": [
+        384.0,
+        256.0
+      ],
+      "sha256": "2175389ba0d1c048d8dc086207a0e22708d5431a1c89a4c55c4068bc0a5f9767",
+      "jacket": {
+        "px": 9282,
+        "L_med": 21.54,
+        "C_med": 32.07,
+        "h_med": 13.6,
+        "L_p10": 9.67,
+        "L_p90": 56.9,
+        "median_lab": [
+          21.54,
+          31.0,
+          8.4
+        ],
+        "bands": {
+          "shadow": {
+            "px": 3062,
+            "L": 12.07,
+            "C": 23.99,
+            "h": 13.0
+          },
+          "mid": {
+            "px": 4363,
+            "L": 23.59,
+            "C": 36.67,
+            "h": 13.2
+          },
+          "highlight": {
+            "px": 1857,
+            "L": 56.9,
+            "C": 57.62,
+            "h": 16.5
+          }
+        },
+        "dE00_vs_idle": 4.9,
+        "dL_vs_idle": -5.95,
+        "dC_vs_idle": -3.15
+      },
+      "landmarks": {
+        "crown": 637,
+        "sole": 922,
+        "hat_w": 80,
+        "stance": 613,
+        "shoe_len": 39,
+        "shoe_h": 104,
+        "shoe_area": 931,
+        "shoe_box": [
+          445,
+          795,
+          483,
+          898
+        ],
+        "crown_to_sole": 286
+      }
+    }
+  ]
+}

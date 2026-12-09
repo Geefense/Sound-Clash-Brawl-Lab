@@ -13940,6 +13940,24 @@ preset is **Web Preview**, which ships `sprite_test/` and compiles clean.
 - combined: `&mips=1&groove=1&jacket_cand=1`
 - Chromebook capture (unchanged hook): `&qa_capture=open`
 
+### What the deployed build showed (signed out, live)
+
+`c903f24` is live: the served `index.pck` moved from 93,215,884 B to **96,044,440 B**. At an
+emulated 1366 × 768 viewport the canvas backing is 1366 × 768 at DPR 1.0 (CSS 1365 × 767); the
+panel's own surface is 540 × 623 CSS at DPR 1.25, so panel screenshots are a rescale and not
+device pixels. Baseline link: title → click → `J` → `L` → `Enter` → the Night Stage Wide match
+with both illustrated fighters, HUD and clock; `window.SC_CAPTURE` stayed **undefined**, so the
+capture hook is still inert without its flag. Holding `C` drew the **original C** on clean soles.
+The combined link `&mips=1&groove=1&jacket_cand=1&qa_capture=open` played a normal round with all
+three candidates on at once and no conflict: 153 frames / 10 s, 15.3 fps, p50 65.28 p95 69.05
+p99 71.2 max 75.6 ms (cloud panel — 15.3 fps against PART XXXVI's 8.8 fps is panel variance, not
+a speed-up), with `p1_drawn_y` moving **1.2082–1.2229 m** and **132 drawing changes in 10 s**
+where PART XXXVI recorded 0, so the visible billboard really is carrying the groove.
+`&jacket_cand=1` correctly changes nothing at idle (the idle is the reference), and the panel
+could not settle the crouch comparison — consecutive frames of one build already differ by about
+14,600 px — so the jacket evidence stays headless and offline. Evidence:
+`godot/qa/p37-browser/` (NOTES.md and six frames).
+
 ### Limits of this pass
 
 - **No Chromebook numbers.** All frame-time numbers are PART XXXVI's cloud-panel ones; this pass

@@ -488,22 +488,6 @@ var _rim_material: ShaderMaterial = null
 const GROOVE_LIFT := 2.0                  # px the body pops up on each eighth note
 const GROOVE_SQUASH := 0.018              # ±1.8 % vertical squash on the same pop
 const GROOVE_DECAY := 3.4                 # how fast the pop settles (higher = snappier)
-## PART XXXVII (2026-12-09) — the groove the VISIBLE 2D billboard carries (`&groove=1`).
-##
-## The constants above describe the pop the 2D sprite gets (`_apply_visual_polish()`), and in a
-## `&fighter=2d` match that sprite is hidden: `FighterBillboard3D` draws a quad and never reads
-## the sprite's scale, so the shipped grooved body was never on screen. Worse, the pop is a
-## sawtooth on the beat grid — `exp(-phase * 3.4)` starts at 1.0 on the beat and decays to
-## 0.033 at the end of the eighth note, then jumps back to 1.0 — so even on the hidden sprite
-## the body steps ~1.94 px in one frame at every beat. That is the judder this curve replaces.
-##
-## `groove_cycle_scale()` is one smooth cycle per BEAT (0.4545 s at 132 BPM), peak compression
-## exactly on the beat, C1-continuous where it wraps: `p` is a raised cosine, so its value and
-## its slope are both zero-curvature at the ends and there is no step at any frame boundary.
-## Only the vertical scale moves, and it is applied about the measured sole row, so both feet
-## stay on the sand and nothing slides sideways. 1.2 % of a 1.542 m body is 2.8 px of head
-## travel at 1280x720 (208.3 px/m), which reads as breathing without a bounce.
-const GROOVE_CYCLE_SQUASH := 0.012
 const LUNGE_ATTACK_PX := 6.0              # forward micro-lunge at the active frame
 const LUNGE_WINDUP_PX := 2.5              # the tiny pull-back during startup
 const SQUASH_STARTUP := 0.93              # anticipation: shorter and wider
@@ -2350,41 +2334,6 @@ func _groove_phase() -> float:
 	if beat_service != null:
 		return fposmod(beat_service.beat_phase() * 2.0, 1.0)
 	return fposmod(float(_tick_count) / 13.64, 1.0)
-
-
-# -------------------------------------------------------------------------
-# PART XXXVII — the visible idle cycle (`&groove=1`), read by the 2D billboard
-# -------------------------------------------------------------------------
-## Vertical scale for one point on the beat grid: 1.0 at the half-beat (fully up) and
-## `1 - GROOVE_CYCLE_SQUASH` on the beat (settled into the knees). Pure function of `phase`,
-## so the offline curve check and the browser run the same numbers.
-static func groove_cycle_scale(phase: float) -> float:
-	var p := 0.5 + 0.5 * cos(TAU * fposmod(phase, 1.0))
-	return 1.0 - GROOVE_CYCLE_SQUASH * pow(p, 1.4)
-
-
-## 0..1 inside the current BEAT (not the eighth note the hidden pop uses). The same
-## `BeatService` clock the game judges input with, and the same tick fallback `_groove_phase()`
-## uses (27.27 ticks per beat at 132 BPM / 60 Hz), so a standalone fighter still breathes.
-func groove_cycle_phase() -> float:
-	if beat_service != null:
-		return beat_service.beat_phase()
-	return fposmod(float(_tick_count) / 27.2727, 1.0)
-
-
-## The vertical scale the visible 2D body should carry this frame. 1.0 in every state but
-## IDLE/CROUCH and while the engine clock is frozen (`&qa_freeze=hit1`), so a capture that
-## stops the world also stops the breathing.
-func visible_groove_scale() -> float:
-	if state != State.IDLE and state != State.CROUCH:
-		return 1.0
-	# Guard is a flag, not a state (AGENTS.md §5): a held or recovering guard shows the
-	# mic-defence drawing, which is not an idle and must keep its authored height exactly.
-	if guarding or _guard_recovering:
-		return 1.0
-	if Engine.time_scale == 0.0:
-		return 1.0
-	return groove_cycle_scale(groove_cycle_phase())
 
 
 ## How much the import cap shrank this animation's frames (1.0 when uncapped). The

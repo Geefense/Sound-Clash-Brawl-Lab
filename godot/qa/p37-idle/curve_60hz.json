@@ -1,6 +1,6 @@
 {
   "beat_sec": 0.454545454545455,
-  "note": "BaseFighter.groove_cycle_scale() sampled at 60 Hz over 4 s (132 BPM); written by tools/p37_groove_check.gd",
+  "note": "IdleGroove.cycle_scale() sampled at 60 Hz over 4 s (132 BPM); written by tools/p37_groove_check.gd",
   "samples": [
     {
       "phase": 0.0,

@@ -193,7 +193,7 @@ func _process(_delta: float) -> void:
 func _step_groove() -> void:
 	if fighter == null or quad == null or mat == null or mat.albedo_texture == null:
 		return
-	var next_scale := fighter.visible_groove_scale()
+	var next_scale := IdleGroove.scale_for(fighter)
 	if absf(next_scale - _groove_scale) < 0.00001:
 		return
 	_groove_scale = next_scale

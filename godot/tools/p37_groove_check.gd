@@ -80,7 +80,7 @@ func _check_curve() -> Array:
 	for i in SAMPLES + 1:
 		var t := float(i) / 60.0
 		var phase := fposmod(t / BEAT_SEC, 1.0)
-		var s := BaseFighter.groove_cycle_scale(phase)
+		var s := IdleGroove.cycle_scale(phase)
 		rows.append({"t": snappedf(t, 0.0001), "phase": snappedf(phase, 0.000001),
 			"squash": snappedf(s, 0.000001)})
 		lo = minf(lo, s)
@@ -91,17 +91,17 @@ func _check_curve() -> Array:
 				max_step = step
 				max_step_at = i
 		prev = s
-	var amp := BaseFighter.GROOVE_CYCLE_SQUASH
-	_check(is_equal_approx(BaseFighter.groove_cycle_scale(0.0), 1.0 - amp),
+	var amp := IdleGroove.CYCLE_SQUASH
+	_check(is_equal_approx(IdleGroove.cycle_scale(0.0), 1.0 - amp),
 		"the curve peaks on the beat (1 - %.4f at phase 0)" % amp)
-	_check(is_equal_approx(BaseFighter.groove_cycle_scale(0.5), 1.0),
+	_check(is_equal_approx(IdleGroove.cycle_scale(0.5), 1.0),
 		"the curve is fully up at the half-beat (1.0 at phase 0.5)")
 	_check(lo >= 1.0 - amp - 0.000001 and hi <= 1.0 + 0.000001,
 		"every sample is inside [1 - %.4f, 1] (got %.6f .. %.6f)" % [amp, lo, hi])
 	# One 60 Hz frame before the wrap, measured against the beat itself: this is the step the
 	# hidden pop takes (1.93 px) and the smooth curve must not.
-	var wrap_step := absf(BaseFighter.groove_cycle_scale(1.0 - 1.0 / 60.0 / BEAT_SEC)
-		- BaseFighter.groove_cycle_scale(0.0))
+	var wrap_step := absf(IdleGroove.cycle_scale(1.0 - 1.0 / 60.0 / BEAT_SEC)
+		- IdleGroove.cycle_scale(0.0))
 	# The wrap step is compared with the curve's own steepest interior step: a sawtooth would
 	# make the wrap the largest step of the cycle, and this curve's wrap is tiny (0.07 px).
 	_check(wrap_step < max_step * 0.5,
@@ -185,7 +185,7 @@ func _check_live() -> void:
 				"pos_y": snappedf(bb.quad.position.y, 0.000001),
 				"sole_m": snappedf(bb.drawn_sole_m(), 0.000001)})
 	Engine.max_fps = 0
-	var amp := BaseFighter.GROOVE_CYCLE_SQUASH
+	var amp := IdleGroove.CYCLE_SQUASH
 	_check(seen.size() > 30, "flag on: the quad's vertical scale moves every frame (%d values)" % seen.size())
 	_check(lo >= 1.0 - amp - 0.0005 and hi <= 1.0 + 0.0005,
 		"flag on: the scale stays inside [1 - %.4f, 1] (got %.5f .. %.5f)" % [amp, lo, hi])
@@ -214,9 +214,9 @@ func _check_live() -> void:
 			p2_lo = minf(p2_lo, s2)
 			p2_hi = maxf(p2_hi, s2)
 		bb2.set("_groove_on", false)
-		_check(p2_hi - p2_lo > BaseFighter.GROOVE_CYCLE_SQUASH * 0.5,
+		_check(p2_hi - p2_lo > IdleGroove.CYCLE_SQUASH * 0.5,
 			"L!ckshot breathes on the same flag (%.4f travel of %.4f)" % [
-				p2_hi - p2_lo, BaseFighter.GROOVE_CYCLE_SQUASH])
+				p2_hi - p2_lo, IdleGroove.CYCLE_SQUASH])
 	await QAMatch.close(self, arena)
 
 
@@ -243,7 +243,7 @@ func _check_states(arena: Node, bb: FighterBillboard3D) -> void:
 	p1.command.crouch = false
 	_check(crouch_frames > 0, "the hold reached CROUCH (%d frames)" % crouch_frames)
 	_check(crouch_frames > 0 and crouch_hi <= 1.000001
-			and crouch_lo >= 1.0 - BaseFighter.GROOVE_CYCLE_SQUASH - 0.000001,
+			and crouch_lo >= 1.0 - IdleGroove.CYCLE_SQUASH - 0.000001,
 		"CROUCH grooves inside the same band (%.5f .. %.5f)" % [crouch_lo, crouch_hi])
 	for i in 8:
 		await physics_frame
@@ -275,9 +275,9 @@ func _billboard(arena: Node, side: String) -> FighterBillboard3D:
 
 func _write_curve(rows: Array) -> void:
 	_write_json(OUT_PATH, {
-		"note": "BaseFighter.groove_cycle_scale() sampled at 60 Hz over 4 s (132 BPM); written by tools/p37_groove_check.gd",
+		"note": "IdleGroove.cycle_scale() sampled at 60 Hz over 4 s (132 BPM); written by tools/p37_groove_check.gd",
 		"beat_sec": BEAT_SEC,
-		"squash_amplitude": BaseFighter.GROOVE_CYCLE_SQUASH,
+		"squash_amplitude": IdleGroove.CYCLE_SQUASH,
 		"samples": rows,
 	})
 

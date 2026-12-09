@@ -37,7 +37,7 @@ the measured sole row.
 
 | File | Change |
 | --- | --- |
-| `scripts/BaseFighter.gd` | `GROOVE_CYCLE_SQUASH` (0.012), `groove_cycle_scale()`, `groove_cycle_phase()`, `visible_groove_scale()`. Additive; `_apply_visual_polish()` and its constants are untouched. |
+| `scripts/IdleGroove.gd` | new: `CYCLE_SQUASH` (0.012), `cycle_scale()`, `cycle_phase()`, `scale_for()`. The curve first landed in `BaseFighter.gd` and `animation_feel_audit` refused it — that audit pins `BaseFighter.gd` byte-for-byte to prove the combat body was not touched — so it was moved out and `BaseFighter.gd` is back to its shipped bytes. |
 | `scripts/fighters/FighterBillboard3D.gd` | `_groove_on` / `_groove_scale`; the flag read in `bind()`; `_step_groove()` from `_process`; `_place()` scales Y about the sole row and leaves X alone; `drawn_sole_m()` uses the same factor. |
 | `scripts/QaFlags.gd` | Shared opt-in reader for the three PART XXXVII candidates (pre-placed by the lead, unedited here). |
 | `tools/p37_groove_check.gd` | New headless check, 29 assertions + the two JSON evidence files. |

@@ -92,8 +92,9 @@ redraw references instead. That is the "otherwise" branch of the assignment.
   The C marks were checked against the rendered sheet; the grounded marks were corrected once
   after a check render showed them off the parts.
 - Ratios across different view angles are marked as such and are not used to justify a scale.
-- The bundle zip is 17 MB because it carries the exact PNGs. The extracted folder is not
-  committed; re-run `tools/p37_art_bundle.py` to rebuild both.
+- The bundle zip is 17 MB because it carries the exact PNGs, and `godot/.gitignore` ignores
+  `*.zip`, so the zip is a build artifact, not a tracked file. Rebuild it with
+  `tools/p37_art_bundle.py`; the committed pieces are the manifest, the sheets and the briefs.
 - The 3D Feedback body and L!ckshot are outside this pack: the illustrated `&fighter=2d` path
   is the only one these PNGs belong to.
 

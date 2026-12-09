@@ -13792,3 +13792,163 @@ Holding `C` with no candidate flag drew the **original C** (clean soles, no shea
 time above is a cloud number; the panel's own surface is 540 × 623 CSS at DPR 1.25 and is a rescale,
 so the real 1366 × 768 idle patch crops are still pending the owner's own screenshots
 (`godot/qa/p36-idle/BROWSER.md`). Evidence: `godot/qa/p36-browser/` (NOTES.md and four frames).
+## PART XXXVII — Overnight graphics pass: mipmaps, visible idle groove, jacket grade, art bundle (2026-12-09)
+
+Owner report: the opening idles still look soft and choppy on the Chromebook; Feedback's C and
+knockdown look too big; his jacket changes shade between poses. Start point was the **verified
+deployed tip of `preview/sprite-test`, `66f2d0f`** (PART XXXVI; confirmed with `git ls-remote`
+before any work). Four workers ran in parallel worktrees from that commit — branch
+`freebuff/p37-render`, `freebuff/p37-idle`, `freebuff/p37-jacket`, `freebuff/p37-art` — and only
+the lead merged (`p37-merge`), edited these two files and pushed.
+
+**Nothing is adopted.** Every runtime candidate is behind its own opt-in URL flag and off by
+default; the artwork, dimensions, proportions, combat values, 60-tick round start, BOX 9/4/18
+timing, hitstop, grounded combat, Night Stage Wide, HUD, practice drill and the original C are
+unchanged. Each flag is read through one shared inert helper, `godot/scripts/QaFlags.gd`
+(`is_on()` is true only for the exact value `1`, and always false headless), so three workers
+never had to edit `TestArena._ready` and no candidate can arm itself in a test or a normal run.
+
+### 1. Idle sharpness — mipmaps are a crawl fix, not a sharpness fix (`&mips=1`)
+
+The billboard has always asked for `TEXTURE_FILTER_LINEAR_WITH_MIPMAPS` while every fighter PNG
+imports with `mipmaps/generate=false`, so the sampler had one level. The candidate builds
+mipmapped `ImageTexture` copies once per drawing (`Match2DArt.mip_texture()`, cached) with the
+base size untouched, so px/m, sole row, pivot and on-screen size cannot move; flag off returns
+the shipped object.
+
+At the 1366 × 768 Chromebook canvas (0.702 / 0.677 px per texel) mipmaps cut edge crawl
+(`shimmer`) by **39 % / 49 %** (Feedback / L!ckshot) and cost **24 % / 35 %** of ink detail
+(Laplacian −55 % / −69 %); alpha-scissor texels under the 0.22 cut roughly double, with no dark
+fringe (the import's `fix_alpha_border` already bleeds body colour outward). At 1920 × 1080
+(0.987 px/texel) there is almost no minification and mips change nothing. NEAREST is worse on
+both counts. Cost: +33 % per drawing (42.55 MB on 127.81 MB for the whole match) built in 149.7 ms
+behind LOADING — the copies roughly double resident fighter art, so the cheap adoption route is
+the import flag, which is the owner's decision. **Verdict: if the Chromebook crawl bothers him
+more than softness, adopt; otherwise the idle is already sampled about as well as 1.42×
+minification allows.** Evidence: `godot/qa/p37-render/` (`NOTES.md`, `ladder.json`,
+`ab_idle_normal.png`, feature sheets), `tools/p37_mips_check.gd` (19 checks, 0 failures),
+`tools/p37_mips_ladder.py`.
+
+### 2. Smooth idle movement — the shipped groove never reached the screen (`&groove=1`)
+
+Confirmed in code, not inferred: in a `&fighter=2d` match `BaseFighter` hides its
+`AnimatedSprite2D` and `FighterBillboard3D` draws the quad from `sprite.offset` and the frame
+texture only. `_apply_visual_polish()` writes the idle groove into `sprite.position`/`scale`, so
+it animated a node the camera never shows, and the quad refreshed only when
+(animation, frame, flip, tune) changed, so a poll could not carry motion either. The shipped pop
+is also a sawtooth on the eighth-note grid (`exp(-phase * 3.4)` restarts at 1.0 each beat): a
+**1.93 px step in one frame** if it were ever shown.
+
+The candidate carries one smooth cycle per **beat** (0.4545 s at 132 BPM, phase-locked to the
+same `BeatService` the game judges input with), 1.2 % vertical scale, applied about the measured
+sole row with no horizontal motion, so both feet stay planted. Measured headless: 29 checks /
+0 failures, steepest 60 Hz step **0.50 px** of a 319 px body, beat wrap **0.07 px**, sole row on
+y 0.0 within 6e-8 m every frame, x drift 0.000, head travel 0.0147 m ≈ 3.1 px at 720p, CROUCH
+inside the same band, held guard exactly 1.0, and the flag-off quad transform identical on all 30
+sampled frames.
+
+The curve first landed inside `BaseFighter.gd` and `animation_feel_audit` failed it — that audit
+pins `BaseFighter.gd` byte-for-byte to prove the combat body was not touched, and it is right to
+— so the curve now lives in the new `godot/scripts/IdleGroove.gd` and `BaseFighter.gd` is back to
+its shipped bytes. Evidence: `godot/qa/p37-idle/` (`NOTES.md`, `curve_60hz.json`,
+`live_billboard.json`, `clips/*_idle_ab.gif` at 4 s / 30 fps / match scale), 
+`tools/p37_groove_check.gd`.
+
+### 3. Jacket colour — 16 ungraded drawings graded to the idle's own pixels (`&jacket_cand=1`)
+
+Verified binding: the master reference is `assets/sprites/legacy_feedback/night_grade/idle_01.png`
+(1536×1024, SHA-256 `278f1aa1…`). Anchors sampled from its own jacket pixels (6,683 px): fabric
+`#75273a` (Lab 28.2, 36.2, 6.3), fold `#4d1827`, highlight `#852d41`, piping `#b2a795`. Already
+night-graded and skipped (measured, never re-graded): idle, KO and the whole K chain. The drift is
+real: walk h 24–25°, jump 31°, guard 23.7° against the idle's 9.9°, and the crouch/launch/tumble/
+knockdown jackets are painted at L* 12–16 while the rest of those bodies sits at the idle's L* 25–30.
+
+16 same-size candidates (no resize, crop or shift — px/m, sole row and pivot derive from those
+numbers) now grade **median-ΔE00 5.7–13.4 → 0.99–3.09** (per-pixel p50 2.7–4.3) with **0 changed
+pixels outside the mask and 0 ink pixels moved**. The mask is a connected-region fabric mask
+(chroma ≥ 22, grown 5 px), not the box+colour mask PART XXXVI used — that one was grading the
+dark-slate trousers, which on the jump drawing are the largest region in the box. The `night_grade/`
+walk copies were tested as a reuse and rejected: darker (L* 23.5–24.2 vs 25.8–26.5) and further
+from the idle than the bound keys. Opt-in build pays 20.5 MB decoded; a normal boot decodes none.
+Evidence: `godot/qa/p37-jacket/` (`NOTES.md`, `measure.json`, two match-scale lineups, native
+crops, `03_mask_proof.png`, `00_mask_check.png`), `tools/p37_jacket_check.gd`,
+`tools/p37_jacket_grade.py`.
+
+### 4. Proportions and the artwork bundle — two PART XXXVI numbers corrected
+
+`godot/qa/p37-art/feedback_match_art_bundle_2026-12-09.zip` (17.3 MB, 35 files, git-ignored by
+the Godot `*.zip` rule — rebuild with `tools/p37_art_bundle.py`) holds the **29
+exact active Feedback PNGs** with their `assets/...` paths, a `manifest.json` (canvas, alpha box,
+authored px/m, drawn and on-screen height, sole row or pivot, animation and tick assignment,
+SHA-256 — 0 mismatches), a labelled `contact_sheet.png` at game size (222.2 px/m) on a common
+ground line, and `REDRAW_BRIEF.md` / `C_REDRAW_BRIEF.md` / `KNOCKDOWN_BRIEF.md`. No candidate art
+was invented: no available editor could use the exact PNGs and keep ink, folds and transparency,
+so the brief's "otherwise" branch is what shipped — bundle plus annotated redraw references.
+
+Two corrections to PART XXXVI, both from measuring at native density instead of a capped decode:
+
+- **C's crouch height already meets the target.** Body 390 px = 1.232 m (0.80× the idle), inside
+  the 1.22–1.25 m band. C is a **part-scale** problem: brim 1.82×, head 1.85×, shoulder 1.86×,
+  shoe 1.72×, stance 2.67×. PART XXXVI's 0.88× hat-brim figure does not reproduce from either the
+  full-resolution crop or the 512-capped import and is superseded — but the conclusion (redraw,
+  not rescale) stands.
+- **The K chain never draws the foot-off-ground drawing.** `FighterRoster.PITCHER_BOX_FILES` plays
+  `box_01_knee_lift` → `_lean50` → `_lean100` → `box_02_stride_out` → `box_03_plant` →
+  `box_04_contact` (the palm at ticks 9–12) → `box_05_followthrough`;
+  `Feedback_Baseball_Pitch_BOX_Foot_Off_Ground.png` is still wired as the scene's `box_active`
+  frame but `_apply_box_chain_frame()` replaces it while `USE_PITCHER_BOX_CHAIN` is on. It is in
+  the bundle, labelled "wired, but not played", so nobody redraws the wrong frame. **Owner
+  decision needed on which contact drawing is canonical** (AGENTS §9 item 6 records the foot-off
+  frame as approved and wired).
+
+The seated landing's parts are 1.62–1.78× the idle's while its body is 0.69×, so **no uniform
+scale candidate is offered** — a scale that matched the brim would leave a 0.65 m body. Contact
+rows measured from the alpha: seated landing on lower back/hip row 900, KO on the near crepe heel
+row 922. Evidence: `godot/qa/p37-art/` (`NOTES.md`, `measurements.json`, `c_landmarks.json`,
+`knockdown_landmarks.json`, `c_comparison.png`, `knockdown_comparison.png`).
+
+### Checks on the merged tree
+
+| check | result |
+| --- | --- |
+| `live_match_check` | 935 checks, 0 FAIL |
+| `sprite_stage_check` | 599 checks, 0 FAIL |
+| `facing_audit` | 480 checks, 0 FAIL |
+| `animation_feel_audit` | 444 checks, 0 FAIL (it caught the `BaseFighter.gd` edit; fixed by `IdleGroove.gd`) |
+| `load_clock_check` | 17 checks, 0 failed |
+| `p34_flag_check` | 15 pass + 9 forward + 9 apex + 8 trace cases, 0 FAIL |
+| `p35_edge_flag_check` | 23 checks, 0 failed |
+| `p36_capture_check` | 37 checks, 0 failures (hook unchanged, inert without its flag) |
+| `p37_mips_check` | 19 checks, 0 failures |
+| `p37_groove_check` | 29 checks, 0 failed |
+| `p37_jacket_check` | PASS, 0 failures |
+| `headless_roster_check` | ALL CHECKS PASSED |
+| `pack_smoke` Web Preview | 637 files, 307 paths, 64 scripts, 4 scenes, 145 literals, **0 failures** |
+| `pack_smoke` Web | 613 files, 295 paths, 58 scripts, 3 scenes, 83 literals, **0 failures** |
+
+The **Web** preset still prints `Could not find script for class "MatchQaCapture"` at
+`TestArena.gd:788`. That is pre-existing: the preset's `exclude_filter` drops
+`scripts/sprite_test/*`, and neither that filter nor line 788 changed in this pass. The deployed
+preset is **Web Preview**, which ships `sprite_test/` and compiles clean.
+
+### Links (live after the lead's push; all off by default)
+
+- baseline: `?fighter=2d&shot=night_painted&stage=wide`
+- mipmaps: `&mips=1`
+- smooth idle: `&groove=1`
+- jacket colour: `&jacket_cand=1`
+- combined: `&mips=1&groove=1&jacket_cand=1`
+- Chromebook capture (unchanged hook): `&qa_capture=open`
+
+### Limits of this pass
+
+- **No Chromebook numbers.** All frame-time numbers are PART XXXVI's cloud-panel ones; this pass
+  did not add a browser frame-time measurement, and the panel's 540 × 623 CSS surface at DPR 1.25
+  still cannot stand in for 1366 × 768 device pixels.
+- The workers ran headless and offline only; the lead verified the flags in a signed-out browser,
+  not the owner's eye test.
+- The groove is a scale cycle on one drawing: it cannot bend a knee or shift weight inside the
+  painting. More movement needs a second approved idle drawing on the beat.
+- The jacket grade is colour only; it cannot fix a jacket that is *shaped* differently, and a very
+  dark pose deliberately stays a little darker than the idle.
+- C, the seated landing and the KO are **measurement + instructions only**. Nothing was redrawn.

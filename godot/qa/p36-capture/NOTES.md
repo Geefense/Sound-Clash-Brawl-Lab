@@ -9,8 +9,27 @@ drawn body**, or a **slow rendered frame**.
 | what | label |
 | --- | --- |
 | the recorder, its parse and its numbers below | **measured headless** in the cloud Linux VM (`Godot 4.5`, 2D match, 60 fps cap) |
-| the deployed build with this hook in it | **not seen** — the lead deploys and checks it signed out |
+| the deployed build with this hook in it (`666ccd7`) | **seen live, signed out** — block and `SC_CAPTURE` both present; see the last section |
 | Chromebook pacing (p95 / p99 / over 33 ms on the real machine) | **PENDING** — needs the owner's own capture |
+
+## Live check on the deployed build (`666ccd7`) — cloud numbers
+
+Signed out, `?fighter=2d&shot=night_painted&stage=wide&qa_capture=open`, window driven to
+1366 × 768, round started through Character Select. The block appeared after the window closed and
+`SC_CAPTURE` was readable. Cloud browser only — **these are not Chromebook numbers**:
+
+| | value |
+| --- | --- |
+| frames observed | 88 over 10.02 s (8.8 fps) |
+| p50 / p95 / p99 / max | 127.78 / 143.94 / 144.44 / 145.24 ms |
+| over 20 / 33 / 50 ms | 88 / 88 / 88 |
+| `p1_frames_per_anim` | **1** (single drawing) |
+| `p1_anim_steps` / `p1_draw_steps` / `p1_pos_steps` | 0 / 0 / 24 |
+| `p1_bob_range_px` | 1.86 |
+| `source` | `mostly rendered frames (88 over 33 ms, 1 kind(s) of change)` |
+
+The **same link without the flag** ran a normal round with `SC_CAPTURE` undefined and no block:
+the hook is inert in the deployed build. Evidence: `../p36-browser/`.
 
 The cloud VM is a Linux container drawing with llvmpipe. Its frame times say nothing about a
 Chromebook. Only the owner's capture does.

@@ -13773,3 +13773,22 @@ and `qa/` are excluded from every preset, so none of the sheets or checkers ship
 
 Diagnostics, kept out of both links: `&jump_cross=1&jump_fwd=250`, `&edge_cue=1`, `&jump_trace=1`,
 `&qa_park=`, `&qa_auto=`, `&qa_slow=`, `&crouch_cand=1`.
+
+### Browser check on the deployed build (`666ccd7`)
+
+Deployed once, fast-forward `067ecca` → `666ccd7`, CI success. Loaded **signed out** at normal speed,
+Night Stage Wide, `&fighter=2d`, in the Cloud browser with the window driven to **1366 × 768**.
+
+Seen: the page reports **DPR 1.0, zoom 100 %, canvas backing 1366 × 768, CSS 1365 × 767**, so the
+canvas is drawn 1:1 and Godot really renders 1.067× the 720p pixels (0.702 px per source texel).
+`&qa_capture=open` ran a normal round and closed its window with
+`CAPTURE 10.0 s 88 frames 8.8 fps / p50 127.8 p95 143.9 p99 144.4 max 145.2 ms`, and `SC_CAPTURE`
+returned `p1_frames_per_anim 1`, **0 animation steps, 0 drawing changes, 1.86 px bob** — the 2D idle
+is a still drawing and the visible steps are rendered frames. The same link **without** the flag ran
+a normal round with `SC_CAPTURE` undefined and no block, so the hook is inert in the deployed build.
+Holding `C` with no candidate flag drew the **original C** (clean soles, no shear, no wavy feet).
+
+**Not seen:** Chromebook pacing. The cloud browser draws at ~1 fps with llvmpipe, so every frame
+time above is a cloud number; the panel's own surface is 540 × 623 CSS at DPR 1.25 and is a rescale,
+so the real 1366 × 768 idle patch crops are still pending the owner's own screenshots
+(`godot/qa/p36-idle/BROWSER.md`). Evidence: `godot/qa/p36-browser/` (NOTES.md and four frames).

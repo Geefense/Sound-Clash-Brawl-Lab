@@ -54,8 +54,12 @@ the hat brim and of the jacket/sleeve edge. `blur` = 25–75 % width of the stro
 | 2 canvas 720p (0.658) | 79 × 71 | 1.23 | 0.0305 | 24.7 | 15 / 70 |
 | 2 same size LANCZOS | 79 × 71 | 0.89 | **0.0391** | **50.9** | 14 / 70 |
 | 2 same size NEAREST | 79 × 71 | 2.15 | 0.0480 | 90.4 | 14 / 70 |
-| 4 browser 1366 (×1.067) | 85 × 75 | 0.88 | 0.0220 | 9.5 | 15 / 74 |
-| 4 browser 1920 (×1.5) | 118 × 105 | 0.91 | **0.0137** | **3.5** | 22 / 104 |
+| 4 browser-sized 1366 (×1.067, offline sim) | 85 × 75 | 0.88 | 0.0220 | 9.5 | 15 / 74 |
+| 4 browser-sized 1920 (×1.5, offline sim) | 118 × 105 | 0.91 | **0.0137** | **3.5** | 22 / 104 |
+
+The two stage-4 rows are an **offline bilinear simulation of the larger canvas**, not pixels read
+from a browser. The lead's live check below fixes what that canvas is; the pixel crops still need
+the owner's Chromebook (see `BROWSER.md`).
 
 **Feedback jacket edge**: native hf 0.0305 / lap 38.4 → 720p 0.0272 / 21.4 → 1920 0.0124 / 3.2.
 
@@ -93,17 +97,25 @@ stages, not one bug.
 3. Nothing in this pass justifies redrawing the idle. The idle art is 1.5× denser than the
    720p canvas shows; the loss is in the sampling, not the drawing.
 
-## Seen live / measured offline / still pending
+## Stage 4 — what the lead verified on the deployed build (`666ccd7`)
 
-- **Seen live** (cloud browser, deployed `067ecca`, signed out): the 1280 × 720 run with both
-  2D idles on `stage_night_wide.png`, canvas backing 1280 × 720 with CSS 1279 × 719, DPR 1.0 in
-  the emulated viewport and 1.25 on the real cloud surface; at a 1366 × 768 viewport the canvas
-  element becomes **1366 × 768**. Screenshots in `browser/`.
+Loaded signed out in the Cloud browser with the window driven to the Chromebook size. What the page
+reported at that moment: **viewport 1366 × 768, `devicePixelRatio` 1.0, zoom 100 %, canvas backing
+1366 × 768, canvas CSS 1365 × 767**. So the browser draws the canvas **1:1** — it does not rescale
+it, and Godot really does render 1.067× the pixels of the 1280 × 720 canvas; the fighter is drawn at
+**0.702 px per source texel** on the Chromebook's 1366-wide canvas.
+
+The cloud panel's own surface cannot supply those pixels, which is why no patch number is quoted from
+it: the panel is **540 × 623 CSS at DPR 1.25**, and with a 1366-wide CSS window its 1.25 ratio gives a
+**1707 × 960** backing — both are cloud artefacts, not Chromebook ones.
+
+- **Seen live** (cloud, signed out, deployed `666ccd7`): both 2D idles on `stage_night_wide.png` at a
+  1366 × 768 window, and `&qa_capture=open` reporting `p1_frames_per_anim 1`, **0 animation steps,
+  0 drawing changes** and 1.86 px of bob over 10.02 s. Screenshots in `browser/` and
+  `../p36-browser/`.
 - **Measured offline**: every number in the tables above.
-- **Pending manual** (Chromebook): the real 1366 × 768 canvas pixels. This cloud browser's real
-  window is 548 × 550 CSS, so its canvas is letterboxed to 540 × 304 and reads as a ~2.9×
-  upscale. Do not quote cloud patch numbers as Chromebook numbers. `BROWSER.md` lists the exact
-  files and formulas to finish stage 3.
+- **Pending manual** (Chromebook): the real 1366 × 768 patch pixels, i.e. the two crops. `BROWSER.md`
+  lists the exact files and formulas; nothing in the tables above waits on anything else.
 
 ## Files
 

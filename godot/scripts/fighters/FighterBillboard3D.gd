@@ -65,6 +65,14 @@ var _ghost_on := false
 ## still `BaseFighter`'s 2D sprite — the 8-drawing pitcher chain during K — so nothing
 ## here reads or writes a combat value.
 var match_2d := false
+## PART XXXVII (2026-12-09) — `&groove=1`: the idle/CROUCH breathing cycle on the VISIBLE body.
+## The 2D match hides the fighter's `AnimatedSprite2D`, and the groove `BaseFighter`
+## `_apply_visual_polish()` writes into it therefore never reached the screen. With this flag on,
+## `_process` asks the fighter for `visible_groove_scale()` and `_place()` lays the quad out with
+## that vertical scale about the measured sole row. Off by default; with it off `_groove_scale`
+## stays 1.0 and `_place()` is the shipped arithmetic, unchanged.
+var _groove_on := false
+var _groove_scale := 1.0
 ## `FighterModel3D.measured_height()` for Feedback on the real TestArena, in metres.
 const MATCH_2D_HEIGHT := 1.542
 const FIGHTER_ART_SCALE := 1.24
@@ -88,6 +96,10 @@ func bind(target: BaseFighter, _key: StringName = &"") -> bool:
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	quad.material_override = mat
 	add_child(quad)
+	# PART XXXVII: an opt-in candidate, read once per bind. `QaFlags` is false in headless and
+	# without the exact `&groove=1`, so a normal match (and every existing check) keeps the
+	# static body it already had.
+	_groove_on = QaFlags.is_on("groove")
 	# PART XXXII (2026-12-07): the quad was refreshed by `_process` polling alone, behind a latch
 	# on (animation, frame, flip, tune). Every pose this game draws as ONE drawing — K's plant
 	# and its palm, J, guard — changes the ANIMATION name without ever emitting `frame_changed`,
@@ -143,7 +155,7 @@ func drawn_sole_m() -> float:
 	if quad == null or _sole_row < 0.0 or mat == null or mat.albedo_texture == null:
 		return -1.0
 	var h := float(mat.albedo_texture.get_height())
-	return quad.position.y + (h * 0.5 - _sole_row) * _drawn_pixel_size()
+	return quad.position.y + (h * 0.5 - _sole_row) * _drawn_pixel_size() * _groove_len()
 
 
 ## The metres-per-decoded-pixel the quad was actually laid out with: the authored size, times the
@@ -169,6 +181,23 @@ func _on_sprite_pose_changed() -> void:
 
 func _process(_delta: float) -> void:
 	_refresh(false)
+	# PART XXXVII: the groove moves every frame without changing animation, frame or flip, so it
+	# cannot ride the refresh latch above — the latch is exactly why the body looked frozen
+	# between poses. `_step_groove()` re-lays the same drawing out; it never re-selects one.
+	if _groove_on:
+		_step_groove()
+
+
+## Carry the fighter's visible idle cycle onto the quad. One `_place()` per frame is a few
+## vector ops, and the early-out keeps the cost at zero while the curve sits on its extremum.
+func _step_groove() -> void:
+	if fighter == null or quad == null or mat == null or mat.albedo_texture == null:
+		return
+	var next_scale := fighter.visible_groove_scale()
+	if absf(next_scale - _groove_scale) < 0.00001:
+		return
+	_groove_scale = next_scale
+	_place()
 
 
 func _refresh(force: bool) -> void:
@@ -282,6 +311,13 @@ func _refresh_match_2d() -> void:
 ## Lay the quad out from the texture-pixel placement above. The mesh is a centred quad, so the
 ## node position is the texture centre: top-left = offset - size/2 (y-up), and the quad hangs
 ## down from there.
+## The vertical scale currently on the quad: the idle cycle when `&groove=1` asked for it and
+## 1.0 in every other case. `_place()` and `drawn_sole_m()` read this one number, so a grooved
+## frame can never be measured against a sole it was not laid out with.
+func _groove_len() -> float:
+	return _groove_scale if _groove_on else 1.0
+
+
 func _place() -> void:
 	if quad == null or _mesh == null or mat.albedo_texture == null:
 		return
@@ -292,14 +328,19 @@ func _place() -> void:
 	# i.e. its pivot) and can never slide or float. 1.0 without `&qa_tune=1`.
 	var px := _pixel_size * MatchTuneTuner.multiplier(fighter.fighter_key,
 		fighter.sprite.animation)
+	# PART XXXVII: the idle cycle shrinks the drawing vertically only, about the measured sole
+	# row, so the shoes stay on the sand and the body compresses into the knees. 1.0 with the
+	# flag off, which makes the arithmetic below identical to the shipped layout.
+	var groove := _groove_len()
 	var size := Vector2(w, h) * px
 	var left := _offset.x - (w * 0.5 if _centered else 0.0)
 	var top := _offset.y + (h * 0.5 if _centered else 0.0)
 	var where := Vector3(left * px + size.x * 0.5,
 		top * px - size.y * 0.5, 0.0)
-	# A measured sole row wins over the authored centre: put that row exactly on y 0.
+	# A measured sole row wins over the authored centre: put that row exactly on y 0. The
+	# groove scales that row's offset, not the row itself: row `_sole_row` still lands on y 0.
 	if _sole_row >= 0.0:
-		where.y = (_sole_row - h * 0.5) * px
+		where.y = (_sole_row - h * 0.5) * px * groove
 	# Facing mirror is about the fighter's own origin, not the texture's centre: a drawing
 	# whose body sits off-centre in its canvas must not jump to the other side of the
 	# opponent when it turns (the hit-reaction side warp). The texture itself mirrors through
@@ -310,7 +351,7 @@ func _place() -> void:
 	quad.position = where
 	# The mesh is a unit quad, so the node scale carries the texture's size.
 	# `billboard_keep_scale` keeps that scale when the quad turns to face the camera.
-	quad.scale = Vector3(size.x, size.y, 1.0)
+	quad.scale = Vector3(size.x, size.y * groove, 1.0)
 	# Face mirroring is a UV flip, NOT a negative X on the node scale.
 	# 2026-12-04: billboarding rebuilds the model-view basis from the camera and applies the node
 	# scale through `length()` terms, which are always positive — so `scale.x = -size.x` drew the

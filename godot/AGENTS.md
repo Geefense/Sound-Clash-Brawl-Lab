@@ -13662,3 +13662,114 @@ the sand just outside the right limit, clear of both bodies and the HUD, with `S
 browser run reproduces the parked 160 px case, and a real match cannot be driven by hand at ~1 fps.
 The rule against the Counter-Puncher is headless evidence only. The left corner was not captured
 with the cue on. Evidence: `godot/qa/p35-browser/` (NOTES.md and four frames).
+
+## PART XXXVI — Idle sharpness, Chromebook capture, C/knockdown/jacket review (2026-12-09)
+
+Owner report: the opening idles look soft and choppy on the Chromebook; Feedback's C and knockdown
+still look too big; his jacket changes shade between idle, walk, slap, jump and crouch; the previous
+crouch edit made his feet look wavy. This was a **capture and analysis pass**. Start point was the
+verified deployed tip of `preview/sprite-test`, **`067ecca`** (confirmed against
+`git ls-remote`; the local ref now matches it). Three workers ran in parallel worktrees from that
+commit (`freebuff/p36-idle`, `freebuff/p36-capture`, `freebuff/p36-art`); only the lead merged.
+The three branches merged with **no conflicts**.
+
+**Nothing was adopted.** The original C drawing and both idles are wired exactly as before, the
+match still runs at normal speed, and every proposal below is a sheet under `godot/qa/p36-*`.
+Jump (`&jump_cross=1&jump_fwd=250`) and the corner cue (`&edge_cue=1`) stay opt-in; the new capture
+hook `&qa_capture=open` is inert unless the URL says exactly that.
+
+### A — where the 2D idle loses sharpness (`godot/qa/p36-idle/`)
+
+The idle is **one drawing per fighter**, so there is no separate opening frame: `FEEDBACK_ART[&"idle"]`
+and the roster both name a single texture, and nothing swaps at round start. What changes is the idle
+bob. Bound drawings: Feedback `assets/sprites/legacy_feedback/night_grade/idle_01.png` (1536×1024,
+`Match2DArt.gd:20`) and L!ckshot `assets/sprites/lickshot/idle_celebration_stance_df.png` (279×523,
+`Match2DArt.gd:104`). Both import with `size_limit=0` and **`mipmaps/generate=false`**, while the
+billboard material asks for `TEXTURE_FILTER_LINEAR_WITH_MIPMAPS` (`FighterBillboard3D.gd:88`) — the
+request for mips is half met because only one level exists. The fight camera gives **208.3 px/m**
+(fov 30°, 6.45 m, `Arena3D.gd:30,38`), so the art is drawn **smaller than its own pixels**:
+**0.658 px/texel** on the 1280×720 canvas and **0.702** at 1366×768.
+
+Blur and jaggies are reported separately (`measure.json`, `alias.json`). Feedback's hat brim keeps
+hf 0.0365 / Laplacian 50.6 at native size, falls to 0.0305 / 24.7 at 720p and to **0.0137 / 3.5 in a
+1920 window — a 93 % loss of detail energy**. The 1.42× minification with a single bilinear tap adds
+**0.057 alias RMS** (L!ckshot 0.080) and 0.017 shimmer when the drawn scale drifts 0.55 %. At the
+same size LANCZOS reaches hf 0.0391 / lap 50.9 and NEAREST 0.0480 / 90.4, but NEAREST gets its energy
+from hard blocky steps in the painted ink lines. **Recommended, not applied:** keep linear and set
+`mipmaps/generate=true` on the two fighter sprite folders; it needs the owner's Chromebook eye first.
+Sheets: `sheet_<fighter>_stages.png`, `ab_<fighter>_normal.png`, `alias_pair_<fighter>_1366.png`.
+
+### B — `&qa_capture=open` (`godot/qa/p36-capture/`)
+
+`scripts/sprite_test/QaCapture.gd` (`class_name MatchQaCapture`) is added by **five flag-gated lines**
+in `TestArena._ready`, because the match scene is `TestArena`, not `SpriteStageTest`. `make()` returns
+null for every value except the exact pair `qa_capture=open`, so a shipped match allocates nothing,
+records nothing and draws nothing. It records, once per rendered frame for both fighters: frame time,
+physics ticks, animation and frame index, FSM state, the 2D groove lift and squash, the drawn quad's
+world y and its screen x/y/height; then a five-line block after the 10 s window and the whole trace at
+`window.SC_CAPTURE` (published once, so the recording never calls into JavaScript while the match runs).
+Normal speed and manual controls stay in force.
+
+`p36_capture_check`: **37 checks, 0 failures** — no node and `make()` null for seven near-miss URLs,
+and with the flag 596 frames over 10.01 s, p95/p99 16.67 ms, max 65.03 ms, 2 frames over 33 ms and 1
+over 50 ms, with the round clock still draining 60 → 50.
+
+**Finding worth the owner's attention:** on the `&fighter=2d` path Feedback's idle is a **one-frame**
+animation, and `FighterBillboard3D` re-lays out only when the animation, frame or flip changes. The
+trace measures **1.93 px of groove travel on the sprite node but 0 drawing changes and 0 position
+changes** for the whole 10 s. The groove is written to a sprite the billboard hides, so the opening
+idle is a **still drawing** — a rendering question for review, not something this pass changed.
+
+### C — C, knockdown and jacket (`godot/qa/p36-art/`)
+
+Bound paths, sizes and per-animation scale/offset were read from `Match2DArt` and `BaseFighter.tscn`
+(not from `texture.get_size()`), table in `NOTES.md`. The approved idle reference is still
+`night_grade/idle_01.png`; `night_grade/grade.json`'s SHA for it is **stale** (the drawing was
+re-baked after the record was written) while 20 of 21 neighbours still match.
+
+**C is a drawing difference, not a scale problem.** `07_crouch_full.png` is an exact crop of
+`07_crouch.png`, so C and the idle share the 0.003160 m/px density. Measured against the idle at the
+same density: body **0.80×**, hat brim **0.88×**, Wallabee **1.40×**, stance width **1.78×**. The
+landmarks disagree, so no single scale number is justified and the earlier ×0.75 idea would shrink an
+already-smaller head. **Needs a redraw** (head up, boot shorter, stance narrower), shown in
+`04_c_landmarks.png`; shoes and ankles are untouched, with no row shifting or warping. Knockdown
+(97.5 px tall, 171 px long) and K.O. (71.5 px, 156 px) sit correctly on their own sole rows.
+
+**Jacket is a grade split.** Idle and K.O. are bound from `night_grade/` (graded); walk, slap, jump,
+C, launch, tumble and knockdown are bound ungraded (`_df` / `aligned` copies). Idle jacket reads
+L*27.5 C*35.3 h10°, the ungraded frames h24–35° with **ΔE00 8.1–12.6** (K.O. 4.9). The half-strength
+jacket-only candidate brings nine of eleven frames to ΔE00 3.1–7.4 with **0 pixels changed outside
+the mask and 0 ink pixels moved**; the slap gets slightly worse (5.9 → 6.2) and full strength turns
+violet, so it is a direction test, not a fix. **Recommendation:** grade the ungraded drawings (or bind
+graded copies) and re-measure — that corrects the whole sprite, not just the jacket. Sheets
+`02`/`03` are current versus proposed at normal game size and at native size; `00_mask_check.png`
+proves the mask boundary.
+
+### Checks on the merged tree
+
+| check | baseline `067ecca` | merged |
+| --- | --- | --- |
+| `live_match_check` | 935, 0 FAIL | **935, 0 FAIL** |
+| `sprite_stage_check` | 599, 0 FAIL | **599, 0 FAIL** |
+| `facing_audit` | 480, 0 FAIL | **480, 0 FAIL** |
+| `animation_feel_audit` | 444, 0 FAIL | **444, 0 FAIL** |
+| `load_clock_check` | 17, 0 FAIL | **17, 0 FAIL** (round still 60.0 s) |
+| `p34_flag_check` | 41 cases, 0 FAIL | **41 cases, 0 FAIL** |
+| `p35_edge_flag_check` | 23, 0 failed | **23, 0 failed** |
+| `p36_capture_check` | — | **37, 0 failures** |
+| `headless_roster_check` | ALL PASSED | **ALL PASSED** |
+| `pack_smoke` Web Preview | 599 / 288 / 61 / 4 / 145 | **601 / 289 / 62 / 4 / 145, 0 failures** |
+| `pack_smoke` Web | 577 / 277 / 56 / 3 / 83 | **577 / 277 / 56 / 3 / 83, 0 failures** |
+
+The two extra Web Preview pack files are `scripts/sprite_test/QaCapture.gd` and its `.uid`; `tools/`
+and `qa/` are excluded from every preset, so none of the sheets or checkers ship.
+
+### Links (normal speed, no diagnostic flags)
+
+```
+?fighter=2d&shot=night_painted&stage=wide                                  baseline, original C
+?fighter=2d&shot=night_painted&stage=wide&qa_capture=open                  10 s idle capture
+```
+
+Diagnostics, kept out of both links: `&jump_cross=1&jump_fwd=250`, `&edge_cue=1`, `&jump_trace=1`,
+`&qa_park=`, `&qa_auto=`, `&qa_slow=`, `&crouch_cand=1`.

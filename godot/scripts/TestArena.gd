@@ -783,6 +783,11 @@ func _ready() -> void:
 	_setup_3d_presentation()
 	if _perf:
 		_setup_perf_overlay()
+	# PART XXXVI B: `&qa_capture=open` — the 10 s round trace. `make()` returns null for every
+	# other value, so a shipped match has no recorder node, no readout and no per-frame work.
+	var capture := MatchQaCapture.make(query, self, rounds)
+	if capture != null:
+		add_child(capture)
 	_setup_render_quality()
 	# `&shot=night_painted`: the painting goes on before round 1 lights the yard, and
 	# `set_time_of_day` then pins every phase request to the Night it was painted for.

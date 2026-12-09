@@ -1,0 +1,456 @@
+{
+  "camera": {
+    "fov_deg": 30.0,
+    "distance_m": 6.45,
+    "px_per_m_720p": 208.301
+  },
+  "note": "stage 3 (live canvas) comes from p36_idle_live_measure.py on a real screenshot",
+  "fighters": {
+    "feedback": {
+      "texture": "assets/sprites/legacy_feedback/night_grade/idle_01.png",
+      "texture_px": [
+        1536,
+        1024
+      ],
+      "figure_px": 488.0,
+      "figure_m": 1.542,
+      "native_px_per_m": 316.47,
+      "drawn_px_per_m_720p": 208.3,
+      "screen_figure_px_720p": 321.2,
+      "screen_px_per_texel_720p": 0.6582,
+      "screen_px_per_texel_1366": 0.7024,
+      "screen_px_per_texel_1920": 0.9873,
+      "patches_native_px": {
+        "hat": [
+          686,
+          412,
+          806,
+          519
+        ],
+        "jacket": [
+          747,
+          597,
+          867,
+          724
+        ],
+        "figure": [
+          623,
+          412,
+          865,
+          900
+        ]
+      },
+      "measurements": {
+        "hat": {
+          "1_native": {
+            "blur_px": 2.449,
+            "hf": 0.0365,
+            "lap_var": 50.64,
+            "sil": {
+              "rows": 106,
+              "steps_2px": 21,
+              "edge_rms": 5.207243475715786
+            }
+          },
+          "2_canvas1280": {
+            "blur_px": 1.232,
+            "hf": 0.0305,
+            "lap_var": 24.683,
+            "sil": {
+              "rows": 70,
+              "steps_2px": 15,
+              "edge_rms": 4.352146191316215
+            }
+          },
+          "4_browser1366": {
+            "blur_px": 0.88,
+            "hf": 0.022,
+            "lap_var": 9.454,
+            "sil": {
+              "rows": 75,
+              "steps_2px": 15,
+              "edge_rms": 4.6286777306533855
+            }
+          },
+          "4_browser1920": {
+            "blur_px": 0.905,
+            "hf": 0.0137,
+            "lap_var": 3.483,
+            "sil": {
+              "rows": 105,
+              "steps_2px": 22,
+              "edge_rms": 5.214803424605913
+            }
+          },
+          "2_lanczos": {
+            "blur_px": 0.887,
+            "hf": 0.0391,
+            "lap_var": 50.913,
+            "sil": {
+              "rows": 70,
+              "steps_2px": 14,
+              "edge_rms": 4.101649596414192
+            }
+          },
+          "2_nearest": {
+            "blur_px": 2.155,
+            "hf": 0.048,
+            "lap_var": 90.434,
+            "sil": {
+              "rows": 70,
+              "steps_2px": 14,
+              "edge_rms": 4.316520930237275
+            }
+          }
+        },
+        "jacket": {
+          "1_native": {
+            "blur_px": 3.165,
+            "hf": 0.0305,
+            "lap_var": 38.4,
+            "sil": {
+              "rows": 127,
+              "steps_2px": 0,
+              "edge_rms": 0.0
+            }
+          },
+          "2_canvas1280": {
+            "blur_px": 3.19,
+            "hf": 0.0272,
+            "lap_var": 21.435,
+            "sil": {
+              "rows": 84,
+              "steps_2px": 0,
+              "edge_rms": 0.0
+            }
+          },
+          "4_browser1366": {
+            "blur_px": 3.978,
+            "hf": 0.02,
+            "lap_var": 9.259,
+            "sil": {
+              "rows": 89,
+              "steps_2px": 0,
+              "edge_rms": 0.0
+            }
+          },
+          "4_browser1920": {
+            "blur_px": 3.27,
+            "hf": 0.0124,
+            "lap_var": 3.214,
+            "sil": {
+              "rows": 126,
+              "steps_2px": 0,
+              "edge_rms": 0.0
+            }
+          },
+          "2_lanczos": {
+            "blur_px": 2.262,
+            "hf": 0.0348,
+            "lap_var": 42.177,
+            "sil": {
+              "rows": 84,
+              "steps_2px": 0,
+              "edge_rms": 0.0
+            }
+          },
+          "2_nearest": {
+            "blur_px": 3.44,
+            "hf": 0.0406,
+            "lap_var": 66.53,
+            "sil": {
+              "rows": 84,
+              "steps_2px": 0,
+              "edge_rms": 0.0
+            }
+          }
+        }
+      },
+      "stage_sizes": {
+        "1_native": {
+          "hat": [
+            120,
+            107
+          ],
+          "jacket": [
+            120,
+            127
+          ]
+        },
+        "2_canvas1280": {
+          "hat": [
+            79,
+            71
+          ],
+          "jacket": [
+            79,
+            84
+          ]
+        },
+        "4_browser1366": {
+          "hat": [
+            85,
+            75
+          ],
+          "jacket": [
+            84,
+            89
+          ]
+        },
+        "4_browser1920": {
+          "hat": [
+            118,
+            105
+          ],
+          "jacket": [
+            118,
+            126
+          ]
+        },
+        "2_lanczos": {
+          "hat": [
+            79,
+            71
+          ],
+          "jacket": [
+            79,
+            84
+          ]
+        },
+        "2_nearest": {
+          "hat": [
+            79,
+            71
+          ],
+          "jacket": [
+            79,
+            84
+          ]
+        }
+      }
+    },
+    "lickshot": {
+      "texture": "assets/sprites/lickshot/idle_celebration_stance_df.png",
+      "texture_px": [
+        279,
+        523
+      ],
+      "figure_px": 511.0,
+      "figure_m": 1.557,
+      "native_px_per_m": 328.2,
+      "drawn_px_per_m_720p": 208.3,
+      "screen_figure_px_720p": 324.3,
+      "screen_px_per_texel_720p": 0.6347,
+      "screen_px_per_texel_1366": 0.6773,
+      "screen_px_per_texel_1920": 0.952,
+      "patches_native_px": {
+        "hat": [
+          31,
+          8,
+          163,
+          120
+        ],
+        "jacket": [
+          133,
+          200,
+          253,
+          332
+        ],
+        "figure": [
+          8,
+          8,
+          271,
+          515
+        ]
+      },
+      "measurements": {
+        "hat": {
+          "1_native": {
+            "blur_px": 3.08,
+            "hf": 0.0607,
+            "lap_var": 166.275,
+            "sil": {
+              "rows": 112,
+              "steps_2px": 20,
+              "edge_rms": 2.020351004607413
+            }
+          },
+          "2_canvas1280": {
+            "blur_px": 0.901,
+            "hf": 0.0483,
+            "lap_var": 70.16,
+            "sil": {
+              "rows": 71,
+              "steps_2px": 12,
+              "edge_rms": 1.899656719561172
+            }
+          },
+          "4_browser1366": {
+            "blur_px": 0.303,
+            "hf": 0.0337,
+            "lap_var": 23.742,
+            "sil": {
+              "rows": 76,
+              "steps_2px": 14,
+              "edge_rms": 1.8959416115995225
+            }
+          },
+          "4_browser1920": {
+            "blur_px": 0.364,
+            "hf": 0.0219,
+            "lap_var": 8.474,
+            "sil": {
+              "rows": 107,
+              "steps_2px": 17,
+              "edge_rms": 2.3278847950548625
+            }
+          },
+          "2_lanczos": {
+            "blur_px": 0.254,
+            "hf": 0.0658,
+            "lap_var": 178.523,
+            "sil": {
+              "rows": 71,
+              "steps_2px": 12,
+              "edge_rms": 1.899656719561172
+            }
+          },
+          "2_nearest": {
+            "blur_px": 2.62,
+            "hf": 0.0784,
+            "lap_var": 287.176,
+            "sil": {
+              "rows": 71,
+              "steps_2px": 14,
+              "edge_rms": 2.1298431594974243
+            }
+          }
+        },
+        "jacket": {
+          "1_native": {
+            "blur_px": 3.295,
+            "hf": 0.0449,
+            "lap_var": 86.707,
+            "sil": {
+              "rows": 132,
+              "steps_2px": 0,
+              "edge_rms": 0.0
+            }
+          },
+          "2_canvas1280": {
+            "blur_px": 3.5,
+            "hf": 0.0372,
+            "lap_var": 35.979,
+            "sil": {
+              "rows": 84,
+              "steps_2px": 0,
+              "edge_rms": 0.0
+            }
+          },
+          "4_browser1366": {
+            "blur_px": 3.0,
+            "hf": 0.0269,
+            "lap_var": 13.585,
+            "sil": {
+              "rows": 89,
+              "steps_2px": 0,
+              "edge_rms": 0.0
+            }
+          },
+          "4_browser1920": {
+            "blur_px": 1.776,
+            "hf": 0.0167,
+            "lap_var": 4.65,
+            "sil": {
+              "rows": 125,
+              "steps_2px": 0,
+              "edge_rms": 0.0
+            }
+          },
+          "2_lanczos": {
+            "blur_px": 0.679,
+            "hf": 0.0483,
+            "lap_var": 86.456,
+            "sil": {
+              "rows": 84,
+              "steps_2px": 0,
+              "edge_rms": 0.0
+            }
+          },
+          "2_nearest": {
+            "blur_px": 3.012,
+            "hf": 0.0594,
+            "lap_var": 155.638,
+            "sil": {
+              "rows": 84,
+              "steps_2px": 0,
+              "edge_rms": 0.0
+            }
+          }
+        }
+      },
+      "stage_sizes": {
+        "1_native": {
+          "hat": [
+            132,
+            112
+          ],
+          "jacket": [
+            120,
+            132
+          ]
+        },
+        "2_canvas1280": {
+          "hat": [
+            84,
+            71
+          ],
+          "jacket": [
+            76,
+            84
+          ]
+        },
+        "4_browser1366": {
+          "hat": [
+            89,
+            76
+          ],
+          "jacket": [
+            81,
+            89
+          ]
+        },
+        "4_browser1920": {
+          "hat": [
+            125,
+            107
+          ],
+          "jacket": [
+            114,
+            125
+          ]
+        },
+        "2_lanczos": {
+          "hat": [
+            84,
+            71
+          ],
+          "jacket": [
+            76,
+            84
+          ]
+        },
+        "2_nearest": {
+          "hat": [
+            84,
+            71
+          ],
+          "jacket": [
+            76,
+            84
+          ]
+        }
+      }
+    }
+  }
+}

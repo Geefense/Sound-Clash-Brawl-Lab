@@ -1,0 +1,12 @@
+config_version=5
+[application]
+config/name="Champion Sound Clash • Bun Fi Bun V33"
+run/main_scene="res://bun33/Review.tscn"
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="viewport"
+window/stretch/aspect="keep"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.web="gl_compatibility"
